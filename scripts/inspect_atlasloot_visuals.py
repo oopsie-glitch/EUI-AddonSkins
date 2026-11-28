@@ -26,3 +26,12 @@ with zipfile.ZipFile(io.BytesIO(data)) as z:
         assert marker in dropdown
     assert 'frame:SetCheckedTexture(' in select and 'button:SetChecked(true)' in select
 print('PASS: native dropdown ID/owner/pooling and native hover/checked texture contracts')
+
+with zipfile.ZipFile(io.BytesIO(data)) as z:
+    select=source('AtlasLootContinued/GUI/Template_Select.lua')
+    gui=source('AtlasLootContinued/GUI/GUI.lua')
+    for marker in ('button.info = nil','frame.obj = self','frame:SetParent(self.frame)',
+                   'frame.scrollbar.obj = self','frame.scrollbar:SetMinMaxValues(0, 1000)'):
+        assert marker in select
+    assert 'frame.difficulty = GUI:CreateSelect()' in gui
+print('PASS: empty selector ownership, shared difficulty constructor and native legacy scrollbar contract')

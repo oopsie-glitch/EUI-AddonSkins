@@ -209,6 +209,10 @@ local function DefineSkin()
             if pending then pending = false; module.refresh() end
         end)
         Discover()
+        -- EUI/API activation can happen with an already-open private menu.
+        -- Enumerate only Posty's contiguous named level pool once at install.
+        local level = 1
+        while H.Allowed(_G["PostyDDList" .. level]) do Menu(level); level = level + 1 end
     end)
 end
 ns.RegisterSkinDefinition("PostyForever", DefineSkin)

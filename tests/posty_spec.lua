@@ -183,6 +183,10 @@ local module
 ns.RegisterModule=function(id,label,available,install)
     module={id=id,skin=S,available=available,install=install};assert(label=='Posty Forever')
 end
+if source then
+    E.Postal_DropDownMenu.initialize=function(_,level) E.PostyDDM_AddButton({text='Already open'},level) end
+    E.PostyDDM_Toggle(1,nil,E.Postal_DropDownMenu,E.Postal_ModuleMenuButton)
+end
 local before=count.frames
 assert(loadfile('EUIAddonSkins/Skins/PostyForever.lua','t',E))('EUIAddonSkins',ns)
 assert(count.frames==before,'definition allocated UI before activation')
@@ -196,6 +200,7 @@ if os.getenv('POSTY_BENCH') then
     print(string.format('POSTY_BENCH activation %.6f %.6f %d %d %d %d',(os.clock()-coldStart)*1000,collectgarbage('count')-coldHeap,
         count.frames-coldBefore.frames,count.textures-coldBefore.textures,count.hooks-coldBefore.hooks,0))
 end
+if source then assert(E.PostyDDList1.skinned,'late skin activation missed existing menu');E.PostyDDM_Close() end
 app:OnInitialize();assert(E.Postal_ModuleMenuButton.skinned,'late Ace initialization missed core menu')
 assert(E.MailFrame.skinned==nil and E.InboxFrame.skinned==nil and E.SendMailFrame.skinned==nil,'borrowed mailbox changed')
 assert(E.PostalInboxCB1.tick.vertex[1]==1 and E.PostalInboxCB1.tick.vertex[2]==1,'square check double-tinted by public checkbox helper')

@@ -86,6 +86,10 @@ return function(ctx)
     entry.check=entry:CreateTexture()
     entry.highlight=entry:CreateTexture()
     entry.GetHighlightTexture=function(self)return self.highlight end
+    row.info=nil
+    owner.refresh();flush()
+    assert(not row.checkbox,'AtlasLoot pooled row without info used generic Checkbox')
+    row.info={id='boss'}
     owner.refresh();flush()
     assert(not row.button and not entry.button and not row:GetBackdrop() and not entry:GetBackdrop(),
         'Full-width rows must not use the framed Button primitive')
@@ -102,9 +106,43 @@ return function(ctx)
     row:Enable();row.info={id='recycled'};entry.id='other';owner.refresh();flush()
     assert(row.euiAtlasSelection.color[4]==.14 and entry.euiAtlasSelection.color[4]==.14)
     assert(#row.regions+#entry.regions==rowObjects,'Recycled rows allocated artwork')
+    -- Difficulty is the same native selector, but its always-selected header
+    -- should stay matte; selection remains visible in the native coin/underline.
+    gui.frame.difficulty=list.obj
+    owner.refresh();flush()
+    assert(row.euiAtlasSelection.color[4]==0 and row.checkedArt.color[4]==.65)
+    gui.frame.difficulty=nil
+    owner.refresh();flush()
+    local scrollbar=frame('Slider','AtlasLoot-Select-Test-scrollbar',list)
+    list.scrollbar=scrollbar;scrollbar.obj=list.obj
+    scrollbar.thumb=scrollbar:CreateTexture()
+    scrollbar.thumb:SetSize(16,24)
+    scrollbar.GetThumbTexture=function(self)return self.thumb end
+    scrollbar.value,scrollbar.minimum,scrollbar.maximum=250,0,1000
+    local nativeScroll=function()return 'native-scroll' end
+    scrollbar:SetScript('OnValueChanged',nativeScroll)
+    scrollbar.ScrollUpButton=frame('Button',nil,scrollbar)
+    scrollbar.ScrollDownButton=frame('Button',nil,scrollbar)
+    for _,button in ipairs({scrollbar.ScrollUpButton,scrollbar.ScrollDownButton})do
+        button.normal,button.pushed,button.disabledArt,button.highlight=
+            button:CreateTexture(),button:CreateTexture(),button:CreateTexture(),button:CreateTexture()
+        button.GetPushedTexture=function(self)return self.pushed end
+        button.GetDisabledTexture=function(self)return self.disabledArt end
+        button.GetHighlightTexture=function(self)return self.highlight end
+    end
+    owner.refresh();flush()
+    assert(scrollbar.thumb.alpha==0 and scrollbar.thumb.width==16 and scrollbar.thumb.height==24)
+    assert(scrollbar.euiAtlasGrip.width==4 and scrollbar.euiAtlasTrack.width==2)
+    assert(scrollbar.hooks.OnValueChanged==nativeScroll and scrollbar.value==250 and scrollbar.maximum==1000)
+    assert(not scrollbar.ScrollUpButton.glyph and not scrollbar.ScrollDownButton.glyph)
+    assert(scrollbar.ScrollUpButton.normal.rotation==-math.pi/2 and scrollbar.ScrollDownButton.normal.rotation==math.pi/2)
+    assert(scrollbar.ScrollUpButton.disabledArt.color[1]<scrollbar.ScrollUpButton.normal.color[1])
+    local scrollRegions=#scrollbar.regions
+    local scrollValueHook=scrollbar.hooks.OnValueChanged
     children=#root.children -- include newly constructed native rows before warm measurement
     local hooks,regions,writes=ctx.hooks(),#c.regions,c.topBG.writes+c.itemBG.writes+c.downBG.writes
     for _=1,100 do owner.refresh();flush()end
+    assert(#scrollbar.regions==scrollRegions and scrollbar.hooks.OnValueChanged==scrollValueHook)
     assert(ctx.hooks()==hooks and #c.regions==regions and root.euiAtlasOuter==outer and #root.children==children)
     assert(c.topBG.writes+c.itemBG.writes+c.downBG.writes==writes,'Warm refresh rewrote unchanged surfaces')
     db.mainFrame.bgColor.a=0

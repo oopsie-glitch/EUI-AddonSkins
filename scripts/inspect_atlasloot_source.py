@@ -144,8 +144,22 @@ end
     for p in paths: Path(p).write_text(candidate[p])
     run(regression)
     print("PASS: borderless-row regression fails previous pass and passes candidate")
+    before_polish={}
+    for p in paths:
+        with urllib.request.urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/c39e7616055ccb53c9e158579b695cfe14b0028f/"+p,timeout=60) as response:
+            before_polish[p]=response.read().decode()
+    late=common+"\nlocal late=frame('CheckButton',nil,selectFrame);late.obj=selector;late.label=late:CreateFontString(nil,'OVERLAY','GameFontNormal');modules.AtlasLootContinued.refresh();flush();assert(not late.checkbox,'AtlasLoot pooled row without info used generic Checkbox')\n"
+    for p in paths:Path(p).write_text(before_polish[p])
+    try:run(late)
+    except RuntimeError as e:
+        assert "AtlasLoot pooled row without info used generic Checkbox" in str(e),str(e)
+        print("EXPECTED_EMPTY_ROW_FAILURE",str(e))
+    else:raise AssertionError("Previous implementation unexpectedly passed empty pooled-row regression")
+    for p in paths:Path(p).write_text(candidate[p])
+    run(late)
+    print("PASS: empty pooled-row regression fails previous implementation and passes candidate")
     results={}
-    for label, files in (("PR104",baseline),("PR105-first-pass",prior),("PR105-gradient-pass",approved),("candidate",candidate)):
+    for label, files in (("PR104",baseline),("PR105-first-pass",prior),("PR105-gradient-pass",approved),("PR105-before-polish",before_polish),("candidate",candidate)):
         for p in paths: Path(p).write_text(files[p])
         trials=[run("print=function()end\n"+bench,True) for _ in range(5)]
         results[label]={k:statistics.median(t[k] for t in trials) for k in trials[0]}

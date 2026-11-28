@@ -120,7 +120,7 @@ local function RowColor(H, texture, r,g,b,a)
         texture.euiAtlasR,texture.euiAtlasG,texture.euiAtlasB,texture.euiAtlasA=r,g,b,a
     end
 end
-local function Row(C, f, selected, checkButton)
+local function Row(C, f, selected, checkButton, difficulty)
     local H,S=C.H,C.S
     if not f.euiAtlasSelection then
         f.euiAtlasSelection=f:CreateTexture(nil,"BACKGROUND")
@@ -128,7 +128,7 @@ local function Row(C, f, selected, checkButton)
     end
     local disabled=f.IsEnabled and not f:IsEnabled()
     local r,g,b=S.GetAccentColor()
-    RowColor(H,f.euiAtlasSelection,r,g,b,selected and (disabled and .06 or .14) or 0)
+    RowColor(H,f.euiAtlasSelection,r,g,b,selected and not difficulty and (disabled and .06 or .14) or 0)
     local hover=f.GetHighlightTexture and H.Texture(f:GetHighlightTexture())
     if hover then
         if not hover.euiAtlasHover then
@@ -154,6 +154,63 @@ local function Row(C, f, selected, checkButton)
     if f.GetBackdrop and f:GetBackdrop() then f:SetBackdrop(nil) end
     H.Font(f.label)
 end
+
+-- The public ScrollBar helper targets MinimalScrollBar, not this legacy Slider.
+-- Keep the native full-size thumb/hit area, paint a narrow grip following it.
+local function LegacyListScroll(C, f)
+    local H,S=C.H,C.S
+    local thumb=f.GetThumbTexture and H.Texture(f:GetThumbTexture())
+    if not thumb then return end
+    if not f.euiAtlasGrip then
+        for _,t in ipairs(H.Regions(f)) do
+            if H.Texture(t) and t:GetAlpha()~=0 then t:SetAlpha(0) end
+        end
+        local track=f:CreateTexture(nil,"BACKGROUND")
+        track:SetPoint("TOP",f,"TOP");track:SetPoint("BOTTOM",f,"BOTTOM");track:SetWidth(2)
+        f.euiAtlasTrack=track
+        local grip=f:CreateTexture(nil,"OVERLAY")
+        grip:SetPoint("TOP",thumb,"TOP");grip:SetPoint("BOTTOM",thumb,"BOTTOM");grip:SetWidth(4)
+        f.euiAtlasGrip=grip
+    end
+    if thumb:GetAlpha()~=0 then thumb:SetAlpha(0) end
+    local br,bg,bb=S.GetPanelColor()
+    local r,g,b=S.GetAccentColor()
+    RowColor(H,f.euiAtlasTrack,br+(1-br)*.1,bg+(1-bg)*.1,bb+(1-bb)*.1,.5)
+    RowColor(H,f.euiAtlasGrip,br+(r-br)*.35,bg+(g-bg)*.35,bb+(b-bb)*.35,.8)
+    local name=f.GetName and f:GetName()
+    local function Arrow(button, up)
+        if not H.Allowed(button) then return end
+        -- Same installed EUI arrow artwork used by the public PageButton helper.
+        -- Reuse native state textures so pressing/disabling remains native.
+        for _,key in ipairs({"GetNormalTexture","GetPushedTexture","GetDisabledTexture"}) do
+            local t=button[key] and H.Texture(button[key](button))
+            if t then
+                if not t.euiAtlasScrollArrow then
+                    t:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-left.png")
+                    t:SetTexCoord(0,1,0,1)
+                    t:ClearAllPoints();t:SetPoint("CENTER",button,"CENTER");t:SetSize(10,10)
+                    t:SetRotation(up and -math.pi/2 or math.pi/2)
+                    t.euiAtlasScrollArrow=true
+                end
+                local mix=key=="GetDisabledTexture" and .3 or key=="GetPushedTexture" and .9 or .7
+                local ar,ag,ab=br+(1-br)*mix,bg+(1-bg)*mix,bb+(1-bb)*mix
+                if t.euiArrowR~=ar or t.euiArrowG~=ag or t.euiArrowB~=ab then
+                    t:SetVertexColor(ar,ag,ab,1);t.euiArrowR,t.euiArrowG,t.euiArrowB=ar,ag,ab
+                end
+            end
+        end
+        local hover=button.GetHighlightTexture and H.Texture(button:GetHighlightTexture())
+        if hover then
+            if not hover.euiAtlasScrollHover then
+                hover:SetBlendMode("BLEND");hover.euiAtlasScrollHover=true
+            end
+            RowColor(H,hover,1,1,1,.08)
+        end
+    end
+    Arrow(f.ScrollUpButton or name and _G[name.."ScrollUpButton"],true)
+    Arrow(f.ScrollDownButton or name and _G[name.."ScrollDownButton"],false)
+end
+
 local function DropdownSelected(f)
     -- 13014 reparents pooled rows into a category below dropdown.frame.
     -- Match its native selected ID, never text color or a retained old owner.
@@ -205,6 +262,10 @@ Visit = function(C, f, kind, refresh)
         return true -- Keep the native title opacity; do not stack a generic panel.
     end
     if kind == "Slider" then
+        if f.obj and f.obj.frame and f.obj.frame.scrollbar==f then
+            LegacyListScroll(C,f)
+            return true
+        end
         H.LegacySlider(f)
         H.Script(f, "OnValueChanged", refresh)
         return true
@@ -241,8 +302,10 @@ Visit = function(C, f, kind, refresh)
         end
         return true
     end
-    if kind == "CheckButton" and f.obj and f.obj.frame == f:GetParent() and f.info and f.label then
-        Row(C,f,f:GetChecked(),true)
+    if kind == "CheckButton" and f.obj and f.obj.frame == f:GetParent() and f.label then
+        -- info is nil while pooled rows are cleared/first populated. Ownership
+        -- survives that transition; never let the generic Checkbox painter in.
+        Row(C,f,f:GetChecked(),true,GUI() and GUI().frame and f.obj==GUI().frame.difficulty)
         H.Hook(f,"SetChecked",refresh)
         return true
     end

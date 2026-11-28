@@ -17,3 +17,9 @@ with zipfile.ZipFile(io.BytesIO(data)) as z:
     assert 'frame.button:SetScript("OnClick", DropDownButtonOnClick)' in dropdown
     assert 'self.frame:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], bgColor[4])' in dropdown
 print('PASS: pinned 13014 cosmetic layer ownership, native opacity/image options, selection and dropdown lifecycle')
+
+with zipfile.ZipFile(io.BytesIO(data)) as z:
+    name='AtlasLootContinued/GUI/Template_DropDown.lua'
+    lines=source(name).splitlines()
+    print('OWNED_SOURCE',name)
+    for i in range(180,min(len(lines),455)):print(str(i+1)+': '+lines[i])

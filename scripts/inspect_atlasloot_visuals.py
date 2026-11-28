@@ -17,3 +17,14 @@ with zipfile.ZipFile(io.BytesIO(data)) as z:
     assert 'frame.button:SetScript("OnClick", DropDownButtonOnClick)' in dropdown
     assert 'self.frame:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], bgColor[4])' in dropdown
 print('PASS: pinned 13014 cosmetic layer ownership, native opacity/image options, selection and dropdown lifecycle')
+
+with zipfile.ZipFile(io.BytesIO(data)) as z:
+    for name in z.namelist():
+        if '/GUI/' in name and 'Item' in name and name.endswith('.lua'):
+            print('OWNED_SOURCE',name)
+            lines=source(name).splitlines()
+            indexes=set()
+            for i,line in enumerate(lines):
+                if any(t in line for t in ('CreateFrame(', 'SetBackdrop', 'SetColorTexture(', 'CreateTexture(')):
+                    indexes.update(range(max(0,i-1),min(len(lines),i+3)))
+            for i in sorted(indexes):print(str(i+1)+': '+lines[i])

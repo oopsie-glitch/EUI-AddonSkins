@@ -696,7 +696,7 @@ end, function(S, module)
     -- late appearance writes must not reveal that superseded layer again.
     local houseTabs = {}
     local function HouseTab(tab, selected)
-        if not H.Allowed(tab) then return end
+        if not H.Allowed(tab) or not S.Tab then return end
         local state = houseTabs[tab]
         if not state then
             state = {art = {}, text = tab.Text or (tab.GetFontString and tab:GetFontString())}

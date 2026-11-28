@@ -49,7 +49,7 @@ print('PASS: real native LibAHTab/PanelTemplates, both restoration cases, three 
 # Repeated whole fixture trials are not a live FPS measurement.
 bench=fixture.replace("for i=1,1000 do", "local bench_start=os.clock();collectgarbage('collect');local bench_memory=collectgarbage('count')\n    for i=1,1000 do")
 bench=bench.replace("assert(created==objects and hookCount==hooks,'shared tab lifecycle grew')",
-    "local elapsed=(os.clock()-bench_start)*1000;collectgarbage('collect');local retained=collectgarbage('count')-bench_memory;assert(created==objects and hookCount==hooks,'shared tab lifecycle grew');return string.format('{\\\"ms\\\":%.6f,\\\"retained_kib\\\":%.6f,\\\"object_growth\\\":%d,\\\"hook_growth\\\":%d}',elapsed,retained,created-objects,hookCount-hooks)")
+    "do local elapsed=(os.clock()-bench_start)*1000;collectgarbage('collect');local retained=collectgarbage('count')-bench_memory;assert(created==objects and hookCount==hooks,'shared tab lifecycle grew');return string.format('{\\\"ms\\\":%.6f,\\\"retained_kib\\\":%.6f,\\\"object_growth\\\":%d,\\\"hook_growth\\\":%d}',elapsed,retained,created-objects,hookCount-hooks) end")
 # Skip new assertions only for the before comparison; candidate checks ran above.
 os.environ.pop('AUCTION_POLISH_TEST');os.environ['CHEAP_TAB_ORDER']='before'
 results={}

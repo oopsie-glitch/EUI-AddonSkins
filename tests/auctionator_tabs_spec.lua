@@ -203,7 +203,7 @@ if source then
     -- Run the pinned library, including native CreateTab and selection callbacks.
     local lib={}
     LibStub=setmetatable({NewLibrary=function()return lib end},{__call=function()return lib end})
-    GetBuildInfo=function()return '1.0','', '',16001 end
+    GetBuildInfo=function()return 'source-fixture','', '',os.getenv('AUCTION_CLIENT')=='retail' and 120001 or 16001 end
     WOW_PROJECT_ID,WOW_PROJECT_MAINLINE=1,1
     PanelTemplates_DeselectTab=function(t)t.nativeSelected=false end
     PanelTemplates_SelectTab=function(t)t.nativeSelected=true end

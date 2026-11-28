@@ -1,11 +1,15 @@
 -- Native-control fixtures: actions, geometry, status colours, redraws and reuse.
 local enabled, combat, accent, timers, events = true, false, 0.4, {}, {}
-local ns = {IsEnabled = function() return enabled end, AttachAccent = function(_, f) f.accent = true end,
+local hooksCreated = 0
+local ns = {IsEnabled = function(module)
+    return enabled and (not module or not module.skin or not module.skin.IsEnabled or module.skin.IsEnabled())
+end, AttachAccent = function(_, f) f.accent = true end,
     AccentBarColor = function(S) return S.GetAccentColor() end}
 C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}
 InCombatLockdown = function() return combat end
 geterrorhandler = function() return function(e) error(e) end end
 hooksecurefunc = function(object, name, callback)
+    hooksCreated = hooksCreated + 1
     local original = object[name]
     object[name] = function(...)
         local values = table.pack(original(...)); callback(...); return table.unpack(values, 1, values.n)
@@ -54,6 +58,8 @@ local function frame(kind, name, parent)
     function f:EnableMouse(value) self.mouseEnabled = value end
     function f:SetAlpha(value) self.alpha = value end
     function f:GetAlpha() return self.alpha or 1 end
+    function f:GetFrameLevel() return self.frameLevel or 1 end
+    function f:SetFrameLevel(value) self.frameLevel=value end
     function f:ClearAllPoints() self.points = {} end
     function f:SetSize(w, h) self.width, self.height = w, h end
     function f:SetWidth(w) self.width = w end
@@ -105,7 +111,7 @@ function S.Font(t, r, g, b) local _, size = t:GetFont(); t:SetFont('eui', size o
 function S.Button(f, keys)
     local keep = {}; for _, key in ipairs(keys or {}) do keep[f[key] or false] = true end
     for _, t in ipairs(f.regions) do if t.kind == 'Texture' and not keep[t] then t:SetAlpha(0) end end
-    f.button = true
+    f.button = f.button or true
 end
 function S.SquareIcon(t, parent) if t:GetNumMaskTextures() > 0 then return end; t:SetTexCoord(0.08, 0.92, 0.08, 0.92); t.borderParent = parent end
 function S.PageButton(f, label) f.glyph = label end
@@ -2038,6 +2044,7 @@ item.icon, item.overlay, item.phaseIndicator = item:CreateTexture(), item:Create
 item.icon.path = 'loot-icon'; item.overlay:SetVertexColor(0.6, 0.2, 0.9, 1)
 item.label = item:CreateFontString(nil, 'ARTWORK', 'GameFontNormal'); item.label:SetTextColor(0.6, 0.2, 0.9, 1)
 local selectFrame = frame('ScrollFrame', 'AtlasLoot-Select-1', atlasRoot)
+selectFrame:SetBackdrop({bgFile='native-fill',edgeFile='native-border',edgeSize=16})
 local selector = {frame = selectFrame, SetSelected = function() end, Update = function() end}; selectFrame.obj = selector
 local selection = frame('CheckButton', nil, selectFrame); selection.obj, selection.info = selector, {id = 'boss'}
 selection.label, selection.coin = selection:CreateFontString(nil, 'OVERLAY', 'GameFontNormal'), selection:CreateTexture()
@@ -2062,14 +2069,15 @@ atlasRoot:SetBackdropBorderColor(1, 1, 1, 1)
 assert(atlasRoot.border[1] == 0.055, 'AtlasLoot native redraw must not restore a white outer border')
 assert(item.icon.crop and item.overlay.alpha == 1 and item.phaseIndicator.alpha == 1 and item.overlay.color[3] == 0.9)
 assert(item.label.textColor[3] == 0.9 and not item.button and not modelArt.crop)
-assert(selection.euiAtlasSelection.color[4] == 0.2 and selection.coin.alpha == 1 and not selection.checkbox)
-assert(dropdown.dropdown and dropdown.button.glyph == 'v')
-assert(selectFrame.panelOptions.noBorder and selectFrame.panelOptions.inset and favourites.GUI.frame.shellOptions.noBorder)
+assert(selection.euiAtlasSelection.color[4] == 0.14 and selection.coin.alpha == 1 and not selection.checkbox)
+assert(dropdown.button and not dropdown.dropdown and dropdown.button.glyph == 'v')
+assert(dropdown.euiAtlasBottom.color[4]==.3 and dropdown.euiAtlasBottom.height==1)
+assert(selectFrame.backdrop.edgeSize == 1 and selectFrame.color[1] == .02 and favourites.GUI.frame.shellOptions.noBorder)
 local pageButton = frame('Button', 'AtlasLoot-nextPageButton', atlasRoot)
 modules.AtlasLootContinued.refresh(); flush(); assert(pageButton.glyph == '>')
 assert(dropdown.par:Toggle() == 'popup-native')
-assert(popup.panelOptions.noBorder and popup.panelOptions.inset)
-assert(popup.panel and popupRow.button and popupRow.check.alpha == 1 and popupRow.label.textColor[2] == 0.8,
+assert(popup.backdrop.edgeSize == 1 and popup.color[1] == .02)
+assert(not popupRow.button and popupRow.euiAtlasSelection and popupRow.check.alpha == 1 and popupRow.label.textColor[2] == 0.8,
     'AtlasLoot popup must be styled synchronously, without waiting for a timer')
 flush(); selection:SetChecked(false); flush(); assert(selection.euiAtlasSelection.color[4] == 0)
 local hook, objects = atlasGUI.Toggle, #selection.regions
@@ -2081,6 +2089,19 @@ enabled = false; local untouched = frame('CheckButton', nil, atlasRoot)
 atlasGUI:Toggle(); flush(); assert(not untouched.checkbox)
 enabled = true
 print('PASS: AtlasLoot windows, synchronous pooled menus, selectors, colours/overlays/maps/models, dynamic controls and idempotence')
+assert(loadfile('tests/atlasloot_visual_cases.lua'))()({
+    frame=frame,texture=texture,S=S,ns=ns,flush=flush,module=modules.AtlasLootContinued,
+    combat=function(v)combat=v end,
+    hooks=function()return hooksCreated end,
+})
+assert(loadfile('tests/atlasloot_mode_cases.lua'))()({
+    frame=frame,S=S,flush=flush,install=modules.AtlasLootContinued.install,
+    hooks=function()return hooksCreated end,events=function()return #events end,
+    pending=function()return #timers end,scans=function(root)return auditScans[root] or 0 end,
+    combat=function(v)combat=v end,
+    event=function(name)for _,f in ipairs(events)do if f.events and f.events[name] and f.hooks.OnEvent then f.hooks.OnEvent(f,name)end end end,
+})
+
 do
 -- GTFO: skin only its settings canvases; sound/gameplay methods stay untouched.
 GTFO = nil

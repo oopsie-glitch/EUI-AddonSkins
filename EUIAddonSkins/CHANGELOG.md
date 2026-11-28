@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.9 — Posty Forever and compatibility improvements
+
+- Added Posty Forever styling for batch mail controls, Black Book and filter menus, Quick Attach, Quick Recipients, forwarding and copy windows.
+- Reduced repeated Posty menu styling and unnecessary recipient updates while hidden, preserving native mail actions and settings.
+- Restricted AtlasLoot Continued styling to its displayed Classic UI. Forever Bronze and Atlas Nav remain native.
+- Refined AtlasLoot Classic backgrounds, lists, dropdowns, footer controls and scrollbars while preserving native layout and item colors.
+- Improved Auctionator tab artwork isolation and first-open styling without overriding native tab sizing or third-party tab positions.
+- Fixed unsafe secret-boolean checks in DBM aura-icon styling.
+
 ## 1.6.8 — New skins and native Details! customization
 
 - Added Hunter's Field Guide styling for the Forever journal and Classic controls.

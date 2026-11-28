@@ -39,6 +39,7 @@ EllesmereUI skins for World of Warcraft addons.
 - OneForAll (Forever; supplied Retail-loadable builds require in-game verification)
 - PallyPower
 - Pawn
+- Posty Forever (WoW Forever; owned controls and private menus)
 - Premade Groups Filter
 - Quest Completist
 - Questie

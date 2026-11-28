@@ -1,0 +1,423 @@
+-- Owned UI fixture; the optional source run executes the actual private dropdown.
+local E = setmetatable({}, {__index = _G}); E._G = E
+local enabled, combat, build, accent = true, false, 16001, {0.9, 0.6, 0.3}
+local count = {frames=0,textures=0,fonts=0,hooks=0,events=0,writes=0,reads=0,geometry=0,paints=0,callbacks=0,fontWrites=0}
+local function put(t,k,v) count.writes=count.writes+1;t[k]=v end
+local function points(o)
+    function o:SetPoint(...) self.points={...};count.geometry=count.geometry+1 end
+    function o:ClearAllPoints() self.points=nil;count.geometry=count.geometry+1 end
+    function o:SetAllPoints(f) self.all=f or true end
+    function o:SetSize(w,h) self.w=w;self.h=h;count.geometry=count.geometry+1 end
+    function o:SetWidth(w) self.w=w;count.geometry=count.geometry+1 end
+    function o:SetHeight(h) self.h=h;count.geometry=count.geometry+1 end
+    function o:GetWidth() return self.w or 16 end
+    function o:GetHeight() return self.h or 16 end
+    function o:GetSize() return self:GetWidth(),self:GetHeight() end
+    function o:SetAlpha(a) put(self,'alpha',a) end
+    function o:GetAlpha() return self.alpha or 1 end
+    function o:GetParent() return self.parent end
+    function o:IsForbidden() return self.forbidden or false end
+    function o:IsProtected() return self.protected or false end
+    function o:Show() local was=self.shown; self.shown=true;if not was and self.scripts and self.scripts.OnShow then self.scripts.OnShow(self) end end
+    function o:Hide() local was=self.shown;self.shown=false;if was and self.scripts and self.scripts.OnHide then self.scripts.OnHide(self) end end
+    function o:SetShown(v) if v then self:Show() else self:Hide() end end
+    function o:IsShown() return self.shown~=false end
+    function o:IsVisible() return self:IsShown() end
+    return o
+end
+local function texture(parent,name,layer)
+    count.textures=count.textures+1
+    local t=points({parent=parent,kind='Texture',name=name,layer=layer,shown=true})
+    function t:GetObjectType() return self.kind end
+    function t:IsObjectType(k) return k==self.kind end
+    function t:SetTexture(v) put(self,'path',v) end
+    function t:GetTexture() return self.path end
+    function t:SetColorTexture(...) put(self,'color',{...});self.path='solid' end
+    function t:SetVertexColor(...) put(self,'vertex',{...}) end
+    function t:SetTexCoord(...) put(self,'coords',{...}) end
+    function t:SetBlendMode(v) put(self,'blend',v) end
+    function t:GetDrawLayer() return self.layer end
+    if name then E[name]=t end
+    return t
+end
+local function text(parent,name)
+    count.fonts=count.fonts+1
+    local f=points({parent=parent,kind='FontString',face='native',size=12,color={1,1,1,1},text=''})
+    function f:GetObjectType() return self.kind end
+    function f:GetFont() return self.face,self.size,self.flags end
+    function f:SetFont(a,b,c) assert(type(b)=='number' and b>0);self.face=a;self.size=b;self.flags=c;count.writes=count.writes+1;count.fontWrites=count.fontWrites+1 end
+    function f:SetText(v) self.text=v end
+    function f:GetText() return self.text end
+    function f:GetStringWidth() return #self.text*(self.face=='eui-font' and 7 or 6) end
+    function f:SetTextColor(...) put(self,'color',{...}) end
+    function f:GetTextColor() return table.unpack(self.color) end
+    function f:SetJustifyH() end
+    if name then E[name]=f end
+    return f
+end
+local frames={}
+local function frame(kind,name,parent)
+    count.frames=count.frames+1
+    local f=points({kind=kind or 'Frame',name=name,parent=parent,children={},regions={},scripts={},enabled=true,shown=false})
+    frames[#frames+1]=f
+    if parent then parent.children[#parent.children+1]=f end
+    if name then E[name]=f end
+    function f:GetObjectType() return self.kind end
+    function f:GetName() return self.name end
+    function f:GetChildren() count.reads=count.reads+1;return table.unpack(self.children) end
+    function f:GetRegions() count.reads=count.reads+1;return table.unpack(self.regions) end
+    function f:CreateTexture(n,l) local t=texture(self,n,l);self.regions[#self.regions+1]=t;return t end
+    function f:CreateFontString(n) local t=text(self,n);self.regions[#self.regions+1]=t;return t end
+    function f:SetScript(n,fn) self.scripts[n]=fn end
+    function f:HasScript() return true end
+    function f:HookScript(n,fn) count.hooks=count.hooks+1;local old=self.scripts[n];self.scripts[n]=function(...) count.callbacks=count.callbacks+1;if old then old(...) end;fn(...) end end
+    function f:RegisterEvent(n) self.events=self.events or {};if not self.events[n] then count.events=count.events+1;self.events[n]=true end end
+    function f:SetBackdrop(v) put(self,'backdrop',v) end
+    function f:GetBackdrop() return self.backdrop end
+    function f:SetBackdropColor(...) put(self,'bg',{...}) end
+    function f:SetBackdropBorderColor(...) put(self,'edge',{...}) end
+    function f:SetFrameStrata() end
+    function f:SetToplevel() end
+    function f:SetClampedToScreen() end
+    function f:EnableMouse() end
+    function f:GetFrameLevel() return 4 end
+    function f:SetID(v) self.id=v end
+    function f:GetID() return self.id end
+    function f:SetHighlightTexture(t) if type(t)=='string' then t=self:CreateTexture(nil,'HIGHLIGHT');t:SetTexture('native') end;self.highlight=t end
+    function f:GetHighlightTexture() return self.highlight end
+    function f:SetNormalTexture(t) if type(t)=='string' then t=self:CreateTexture(nil,'ARTWORK');t:SetTexture('native') end;self.normal=t end
+    function f:GetNormalTexture() return self.normal end
+    function f:GetCheckedTexture() return self.tick end
+    function f:SetFontString(t) self.Text=t end
+    function f:GetFontString() return self.Text end
+    function f:SetText(t) self.Text:SetText(t) end
+    function f:SetNormalFontObject() end
+    function f:SetHighlightFontObject() end
+    function f:SetDisabledFontObject() end
+    function f:IsEnabled() return self.enabled end
+    function f:Enable() local old=self.enabled;self.enabled=true;if not old and self.scripts.OnEnable then self.scripts.OnEnable(self) end end
+    function f:Disable() local old=self.enabled;self.enabled=false;if old and self.scripts.OnDisable then self.scripts.OnDisable(self) end end
+    function f:IsMouseOver() return self.mouseOver end
+    return f
+end
+E.CreateFrame=frame;E.InCombatLockdown=function() return combat end
+E.issecretvalue=function(v) return type(v)=='table' and v.secret==true end
+E.GetBuildInfo=function() return '', '', '', build end
+E.hooksecurefunc=function(obj,key,fn)
+    count.hooks=count.hooks+1
+    local old=obj[key];obj[key]=function(...)
+        local result=table.pack(old(...));count.callbacks=count.callbacks+1;fn(...);return table.unpack(result,1,result.n)
+    end
+end
+E.geterrorhandler=function() return function(err) error(err) end end
+E.C_Timer={After=function() error('Posty integration added a timer') end}
+E.UISpecialFrames={};E.tinsert=table.insert
+E.GameTooltip=setmetatable({}, {__index=function() return function() end end})
+E.UIParent=frame('Frame','UIParent');E.MailFrame=frame('Frame','MailFrame',E.UIParent)
+E.SendMailFrame=frame('Frame','SendMailFrame',E.MailFrame)
+E.InboxFrame=frame('Frame','InboxFrame',E.MailFrame)
+local modules={}
+for _,name in ipairs({'OpenAll','Select','BlackBook','QuickAttach','QuickRecipients','CarbonCopy','Forward','Express','DoNotWant','Wire','Rake','TradeBlock'}) do
+    modules[name]={OnEnable=function() return 'native',nil,'result' end}
+end
+local app={modules=modules,db={profile={untouched=true}}};E.PostyForever=app
+function app:IterateModules() return pairs(self.modules) end
+function app:GetModule(name) return self.modules[name] end
+app.CreateAboutFrame=function()
+    app.aboutFrame=frame('Frame','PostalAboutFrame',E.UIParent)
+    app.aboutFrame.editBox=frame('EditBox',nil,app.aboutFrame)
+    local close=frame('Button',nil,app.aboutFrame)
+    app.CreateAboutFrame=nil
+end
+local function button(name,parent,icon)
+    local b=frame('Button',name,parent);b.Text=b:CreateFontString();b.Text:SetText(name or 'Recipient')
+    b:SetSize(120,25);b:SetPoint('LEFT',parent,'RIGHT',2,0)
+    b.icon=icon and b:CreateTexture(nil,'ARTWORK');if b.icon then b.icon:SetTexture('native-item-icon') end
+    b:SetNormalTexture('native-button');b:Show()
+    b.scripts.OnClick=function() b.clicks=(b.clicks or 0)+1 end
+    return b
+end
+for _,name in ipairs({'PostalOpenAllButton','PostalSelectOpenButton','PostalSelectReturnButton','OpenMailForwardButton',
+    'Postal_ModuleMenuButton','Postal_OpenAllMenuButton','Postal_BlackBookButton'}) do button(name,E.MailFrame) end
+for i=1,17 do button('Postal_QuickAttachButton'..i,E.SendMailFrame,true) end
+for i=1,7 do
+    local c=frame('CheckButton','PostalInboxCB'..i,E.InboxFrame);c:SetSize(24,24);c.tick=c:CreateTexture(nil,'ARTWORK');c.text=c:CreateFontString()
+    local exp=frame('Frame','MailItem'..i..'ExpireTime',E.InboxFrame);exp.returnicon=button(nil,exp,true)
+end
+E.PostyQR_Frame=frame('Frame','PostyQR_Frame',E.SendMailFrame);E.PostyQR_Frame:Show()
+button('PostyQR_AddButton',E.PostyQR_Frame,true)
+local recipient=button(nil,E.PostyQR_Frame,true);recipient.entry={name='Class Name'};recipient.Text:SetText('|cff00ff00Class Name|r')
+modules.QuickRecipients.Refresh=function() return 7,nil,9 end
+local nativeRecipientRefresh=modules.QuickRecipients.Refresh
+E.PostyQR_Frame:SetScript('OnShow',function() modules.QuickRecipients:Refresh() end)
+modules.CarbonCopy.CreateButton=function(self) self.button=button(nil,E.MailFrame,true);self.CreateButton=nil end
+E.Postal_DropDownMenu=frame('Frame','Postal_DropDownMenu')
+local source=os.getenv('POSTY_SOURCE')
+if source then assert(loadfile(source..'/core/DropDown.lua','t',E))()
+else
+    E.PostyDDM_Toggle=function() end
+end
+local S={}
+local function paint(f) assert(not combat,'cosmetic write during combat');count.paints=count.paints+1;f.skinned=true end
+S.GetFont=function() return 'eui-font','OUTLINE' end
+S.Font=function(fs) fs:SetFont('eui-font',select(2,fs:GetFont()),'OUTLINE') end
+S.GetPanelColor=function() return .08,.08,.08,.92 end
+S.GetAccentColor=function() return table.unpack(accent) end
+S.Panel=paint;S.Shell=paint;S.CloseButton=paint;S.ScrollBar=paint
+S.Button=function(f,keys)
+    paint(f);local keep={};for _,k in ipairs(keys or {}) do if f[k] then keep[f[k]]=true end end
+    for _,r in ipairs(f.regions) do if r.kind=='Texture' and not keep[r] then r:SetAlpha(0) end end
+end
+S.Checkbox=function(f) paint(f);if f.tick then f.tick:SetVertexColor(table.unpack(accent)) end end
+S.PageButton=paint
+S.StateButtonLabel=function(f) f.stateLabel=true end
+local looks;S.OnLooksChanged=function(fn) assert(not looks);looks=fn end
+local ns={IsEnabled=function() return enabled end,AccentBarColor=S.GetAccentColor,AccentBarShown=function() return true end}
+assert(loadfile('EUIAddonSkins/Widgets.lua','t',E))('EUIAddonSkins',ns)
+local registration
+ns.RegisterSkinDefinition=function(id,fn) assert(id=='PostyForever');registration=fn end
+app.OnInitialize=function()
+    button('Postal_ModuleMenuButton',E.MailFrame)
+    app.OnInitialize=nil
+end
+local module
+ns.RegisterModule=function(id,label,available,install)
+    module={id=id,skin=S,available=available,install=install};assert(label=='Posty Forever')
+end
+if source then
+    E.Postal_DropDownMenu.initialize=function(_,level) E.PostyDDM_AddButton({text='Already open'},level) end
+    E.PostyDDM_Toggle(1,nil,E.Postal_DropDownMenu,E.Postal_ModuleMenuButton)
+end
+local before=count.frames
+assert(loadfile(os.getenv('POSTY_SKIN') or 'EUIAddonSkins/Skins/PostyForever.lua','t',E))('EUIAddonSkins',ns)
+assert(count.frames==before,'definition allocated UI before activation')
+registration()
+E.PostyForever=nil;assert(not module.available());E.PostyForever=app
+build=120105;assert(not module.available(),'Retail activated Forever skin');build=16001;assert(module.available())
+collectgarbage('collect');local coldHeap=collectgarbage('count');local coldStart=os.clock()
+local coldBefore={frames=count.frames,textures=count.textures,hooks=count.hooks}
+module.install(S,module)
+if os.getenv('POSTY_BENCH') then
+    print(string.format('POSTY_BENCH activation %.6f %.6f %d %d %d %d',(os.clock()-coldStart)*1000,collectgarbage('count')-coldHeap,
+        count.frames-coldBefore.frames,count.textures-coldBefore.textures,count.hooks-coldBefore.hooks,0))
+end
+
+if os.getenv('POSTY_AUDIT') then
+    -- Fresh-state first mailbox show with one lazily constructed recipient.
+    -- Constructor/body are source-shaped; this is not a real client login.
+    collectgarbage('collect')
+    local before={};for k,v in pairs(count) do before[k]=v end
+    local heap=collectgarbage('count');collectgarbage('stop');local start=os.clock()
+    E.PostyQR_Frame:Hide()
+    local firstRow=button(nil,E.PostyQR_Frame,true);firstRow.entry={name='First open'}
+    E.PostyQR_Frame:Show()
+    local ms=(os.clock()-start)*1000;local allocated=collectgarbage('count')-heap
+    collectgarbage('restart');collectgarbage('collect')
+    local out={'POSTY_AUDIT','cold-first-open',string.format('%.6f',ms),string.format('%.6f',allocated),string.format('%.6f',collectgarbage('count')-heap)}
+    for _,k in ipairs({'frames','textures','fonts','hooks','events','writes','geometry','reads','callbacks','fontWrites'}) do out[#out+1]=tostring(count[k]-before[k]) end
+    print(table.concat(out,' '))
+    assert(firstRow.skinned,'first mailbox opening missed recipient')
+end
+
+if source then assert(E.PostyDDList1.skinned,'late skin activation missed existing menu');E.PostyDDM_Close() end
+app:OnInitialize();assert(E.Postal_ModuleMenuButton.skinned,'late Ace initialization missed core menu')
+assert(E.MailFrame.skinned==nil and E.InboxFrame.skinned==nil and E.SendMailFrame.skinned==nil,'borrowed mailbox changed')
+assert(E.PostalInboxCB1.tick.vertex[1]==1 and E.PostalInboxCB1.tick.vertex[2]==1,'square check double-tinted by public checkbox helper')
+assert(E.PostalOpenAllButton.skinned and E.Postal_BlackBookButton.skinned)
+assert(E.Postal_QuickAttachButton17.icon:GetTexture()=='native-item-icon' and E.Postal_QuickAttachButton17.icon:GetAlpha()==1)
+assert(recipient.Text:GetText()=='|cff00ff00Class Name|r')
+assert(app.db.profile.untouched and next(app.db.profile)=='untouched')
+local function native() E.MailFrame:Show();E.MailFrame:Hide() end
+local function reopen() native();E.PostyQR_Frame:Show();E.PostyQR_Frame:Hide();modules.QuickRecipients:Refresh() end
+local function menu()
+    if not source then return end
+    E.Postal_DropDownMenu.initialize=function(_,level)
+        if level==1 then
+            E.PostyDDM_AddButton({text='Check',isNotRadio=true,checked=true,keepShownOnClick=true},1)
+            E.PostyDDM_AddButton({text='|cff00ff00Class Name|r',hasArrow=true,value='nested'},1)
+        else
+            E.PostyDDM_AddButton({text='Radio',checked=true},level)
+            E.PostyDDM_AddButton({text='Disabled',disabled=true},level)
+        end
+    end
+    E.PostyDDM_Toggle(1,nil,E.Postal_DropDownMenu,E.Postal_ModuleMenuButton)
+end
+menu()
+if source then
+    local l=E.PostyDDList1;local check=l.buttons[1]
+    assert(l.skinned and check.Check:GetTexture()=='solid' and check.Check:IsShown())
+    assert(l.buttons[2].Text:GetText()=='|cff00ff00Class Name|r')
+    assert(l.buttons[2]:GetWidth()>=l.buttons[2].Text:GetStringWidth()+40,'native menu measured before EUI font application')
+    check.scripts.OnClick(check);assert(not check.Check:IsShown() and check.UnCheck:IsShown())
+    l.buttons[2].scripts.OnEnter(l.buttons[2]);assert(E.PostyDDList2:IsShown() and E.PostyDDList2.skinned)
+    assert(not E.PostyDDList2.buttons[2]:IsEnabled(),'disabled native state lost')
+    local pointsBefore=l.points;module.refresh();assert(l.points==pointsBefore,'menu layout changed')
+    E.PostyDDM_Close();assert(not l:IsShown() and E.PostyDDM_OPEN_MENU==nil)
+    menu();l:Hide();assert(E.PostyDDM_OPEN_MENU==nil,'Escape/OnHide lifecycle changed')
+    menu();E.Postal_ModuleMenuButton.mouseOver=false
+    for _,f in ipairs(frames) do if f.events and f.events.GLOBAL_MOUSE_DOWN then f.scripts.OnEvent() end end
+    assert(not l:IsShown(),'outside dismissal broken')
+end
+local late=button(nil,E.PostyQR_Frame,true);late.entry={name='Late'}
+local a,b,c=modules.QuickRecipients:Refresh();assert(a==7 and b==nil and c==9 and late.skinned)
+modules.CarbonCopy:CreateButton();assert(modules.CarbonCopy.button.skinned and modules.CarbonCopy.button.icon:GetAlpha()==1)
+app:CreateAboutFrame();assert(E.PostalAboutFrame.skinned,'first construction not styled')
+app.aboutFrame:Show();app.aboutFrame:Hide()
+local borrowed=frame('Frame','ChatterCopyFrame',E.UIParent)
+app.aboutFrame=borrowed;module.refresh();assert(not borrowed.skinned,'borrowed Chatter frame styled')
+app.aboutFrame=E.PostalAboutFrame
+local f,cgeometry=E.PostalOpenAllButton,count.geometry
+local w,h,p=f.w,f.h,f.points
+f.scripts.OnClick(f);assert(f.clicks==1)
+local r1,r2,r3=modules.OpenAll:OnEnable();assert(r1=='native' and r2==nil and r3=='result')
+assert(f.w==w and f.h==h and f.points==p,'native button geometry changed')
+local snapshots={frames=count.frames,textures=count.textures,fonts=count.fonts,hooks=count.hooks,events=count.events,paints=count.paints,writes=count.writes}
+for i=1,1000 do reopen() end
+for k,v in pairs(snapshots) do assert(count[k]==v,'warm path grew '..k..': '..count[k]..' vs '..v) end
+E.PostyQR_Frame:Show()
+combat=true
+local oldWrites,oldHooks=count.writes,count.hooks
+local pendingRow=button(nil,E.PostyQR_Frame,true);pendingRow.entry={name='Combat'}
+oldWrites=count.writes
+modules.QuickRecipients:Refresh()
+if source then
+    menu()
+    E.PostyDDM_Toggle(3,'nested',nil,nil,nil,nil,nil,E.PostyDDList1.buttons[2])
+    assert(not E.PostyDDList3.skinned,'first combat menu styled')
+    oldWrites=count.writes
+end
+looks()
+assert(not pendingRow.skinned and count.writes==oldWrites and count.hooks==oldHooks,'combat cosmetics not deferred')
+combat=false
+for _,f in ipairs(frames) do if f.events and f.events.PLAYER_REGEN_ENABLED then f.scripts.OnEvent(f,'PLAYER_REGEN_ENABLED') end end
+assert(pendingRow.skinned,'combat recovery missed lazy control')
+if source then assert(E.PostyDDList3.skinned,'combat recovery missed first-created menu');E.PostyDDM_Close() end
+for i=1,50 do accent={i%2,.6,.3};looks() end
+local objects=count.frames+count.textures+count.fonts;local hooks=count.hooks
+for i=1,2000 do accent={i%2,.6,.3};looks() end
+assert(count.frames+count.textures+count.fonts==objects and count.hooks==hooks,'theme resource growth')
+enabled=false
+local writes,reads=count.writes,count.reads
+modules.OpenAll:OnEnable();modules.QuickRecipients:Refresh();looks()
+assert(count.writes==writes and count.reads==reads,'disabled skin did work')
+local beforeMenuPaints=count.paints;menu();assert(count.paints==beforeMenuPaints,'disabled menu styled')
+if source then E.PostyDDM_Close() end
+enabled=true
+local function snapshot() local t={};for k,v in pairs(count) do t[k]=v end;return t end
+local function trial(label,fn,n)
+    collectgarbage('collect');local heap=collectgarbage('count');local s=snapshot();local start=os.clock()
+    for i=1,n do fn() end
+    local ms=(os.clock()-start)*1000;collectgarbage('collect')
+    local growth=collectgarbage('count')-heap
+    print(string.format('POSTY_BENCH %s %.6f %.6f %d %d %d %d',label,ms,growth,
+        count.frames-s.frames,count.textures-s.textures,count.hooks-s.hooks,count.writes-s.writes))
+end
+if os.getenv('POSTY_BENCH') then
+    trial('native-reopen',function()
+        native();E.PostyQR_Frame:Show();E.PostyQR_Frame:Hide()
+        nativeRecipientRefresh(modules.QuickRecipients)
+    end,1000)
+    trial('skin-reopen',reopen,1000)
+    trial('theme',looks,1000)
+    if source then
+        enabled=false;trial('native-menus',function() menu();E.PostyDDM_Close() end,1000)
+        enabled=true;trial('skin-menus',function() menu();E.PostyDDM_Close() end,1000)
+    end
+end
+
+-- Hostile font tuples must be left alone, never compared arithmetically.
+local fs=E.PostalOpenAllButton.Text
+local oldFace,oldSize,oldFlags=fs:GetFont()
+fs.face={secret=true};fs.size={secret=true};fs.flags={secret=true}
+local fontWrites=count.fontWrites;looks()
+assert(count.fontWrites==fontWrites,'unsafe secret font tuple used')
+fs.face=oldFace;fs.size=oldSize;fs.flags=oldFlags;looks()
+local optimized = os.getenv('POSTY_EXPECT_OPTIMIZED') ~= '0'
+-- First-show visibility is native: Posty's OnShow refresh must skin children
+-- constructed while hidden, without a second skin OnShow hook.
+E.PostyQR_Frame:Hide()
+local hiddenRow=button(nil,E.PostyQR_Frame,true);hiddenRow.entry={name='Hidden'}
+local hiddenReads=count.reads
+modules.QuickRecipients:Refresh()
+if optimized then
+    assert(not hiddenRow.skinned and count.reads==hiddenReads,'POSTY_OPT_HIDDEN: hidden recipient traversal')
+end
+E.PostyQR_Frame:Show()
+assert(hiddenRow.skinned,'native OnShow failed to acquire hidden-created recipient')
+if source then
+    menu()
+    local check=E.PostyDDList1.buttons[1].Check
+    local oldPoints=check.points
+    E.PostyDDM_Close();menu()
+    if optimized then assert(check.points==oldPoints,'POSTY_OPT_GEOMETRY: repeated menu-art anchors') end
+    assert(check:GetTexture()=='solid' and check:GetWidth()==8,'native reset not repaired')
+    local row=E.PostyDDList1.buttons[1]
+    row.Check=row:CreateTexture(nil,'ARTWORK')
+    E.PostyDDM_Close();menu()
+    assert(row.Check:GetTexture()=='solid' and row.Check:GetWidth()==8 and row.Check.points,
+        'replacement check texture missed')
+    local point=row.Check.points
+    row.scripts.OnClick(row)
+    if optimized then assert(row.Check.points==point,'POSTY_OPT_CLICK: redundant check geometry') end
+    E.PostyDDM_Close()
+end
+local cycleObjects=count.frames+count.textures+count.fonts;local cycleHooks=count.hooks
+for i=1,1000 do
+    modules.QuickRecipients:OnEnable();E.PostyQR_Frame:Hide();E.PostyQR_Frame:Show()
+end
+assert(count.frames+count.textures+count.fonts==cycleObjects and count.hooks==cycleHooks,'module cycle resource growth')
+
+if os.getenv('POSTY_AUDIT') then
+    local function measured(label,fn,n)
+        collectgarbage('collect')
+        local before=snapshot();local heap=collectgarbage('count')
+        collectgarbage('stop')
+        local start=os.clock()
+        for i=1,n do fn() end
+        local ms=(os.clock()-start)*1000
+        local allocated=collectgarbage('count')-heap
+        collectgarbage('restart');collectgarbage('collect')
+        local retained=collectgarbage('count')-heap
+        local keys={'frames','textures','fonts','hooks','events','writes','geometry','reads','callbacks','fontWrites'}
+        local out={'POSTY_AUDIT',label,string.format('%.6f',ms),string.format('%.6f',allocated),string.format('%.6f',retained)}
+        for _,k in ipairs(keys) do out[#out+1]=tostring(count[k]-before[k]) end
+        print(table.concat(out,' '))
+    end
+    E.PostyQR_Frame:Show()
+    measured('recipient-visible',function() modules.QuickRecipients:Refresh() end,1000)
+    measured('reopen',function() E.PostyQR_Frame:Hide();E.PostyQR_Frame:Show() end,1000)
+    E.PostyQR_Frame:Hide()
+    measured('recipient-hidden',function() modules.QuickRecipients:Refresh() end,1000)
+    if source then
+        measured('menus',function() menu();E.PostyDDM_Close() end,1000)
+        measured('nested',function() menu();E.PostyDDList1.buttons[2].scripts.OnEnter(E.PostyDDList1.buttons[2]);E.PostyDDM_Close() end,1000)
+    end
+    measured('theme-hidden',function() accent={accent[1]==0 and 1 or 0,.6,.3};looks() end,1000)
+    measured('module-enable',function() modules.OpenAll:OnEnable();modules.QuickAttach:OnEnable() end,1000)
+
+    if source then
+        menu()
+        local row=E.PostyDDList1.buttons[1]
+        local values={}
+        local function add(v)
+            if type(v)=='table' then for _,n in ipairs(v) do add(n) end
+            else values[#values+1]=tostring(v) end
+        end
+        for _,tex in ipairs({row.Check,row.UnCheck,row:GetHighlightTexture(),E.PostalInboxCB1.tick}) do
+            add(tex:GetSize());add(tex.h);add(tex.color or {});add(tex.vertex or {});add(tex.coords or {});add(tex.blend or '')
+        end
+        add(E.PostalOpenAllButton:GetSize());add(E.PostalOpenAllButton.h)
+        add(E.PostyDDList1.buttons[2].Text:GetText());add(E.Postal_QuickAttachButton17.icon:GetTexture())
+        print('POSTY_VISUAL '..table.concat(values,'|'))
+        E.PostyDDM_Close()
+    end
+
+    measured('idle-closed',function() end,1000)
+    if source then
+        menu()
+        measured('warm-check-click',function() local b=E.PostyDDList1.buttons[1];b.scripts.OnClick(b) end,1000)
+        E.PostyDDM_Close()
+    end
+end
+
+print('PASS: Posty owned controls, exact-source private menus when supplied, native actions/geometry, dynamic rows, combat, disabled/Retail gates and bounded resources')

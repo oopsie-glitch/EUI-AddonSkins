@@ -79,6 +79,16 @@ local function texture(layer, w, h)
 end
 local function fontString(text, r, g, b)
     local fs = {text = text, color = {r or 1, g or 1, b or 1}}
+    anchors(fs)
+    -- Native SetPoint replaces the existing point; do not retain a diagnostic
+    -- history of every PanelTemplates CENTER update during warm switches.
+    function fs:SetPoint(...)
+        geometryWrites=geometryWrites+1
+        self.points={{...}}
+    end
+    function fs:GetAlpha() return self.alpha or 1 end
+    function fs:SetAlpha(a) self.alpha=a end
+    function fs:SetText(value) self.text=value end
     function fs:GetObjectType() return 'FontString' end
     function fs:GetText() return self.text end
     function fs:GetTextColor() return table.unpack(self.color) end
@@ -153,7 +163,12 @@ function S.Inset(f)
     end
 end
 function S.Tab(f, opts)
-    if not f.tab then f.plate = f:CreateTexture(nil, 'BACKGROUND') end
+    if not f.tab then
+        for _,region in ipairs(f.regions) do if region.kind=='Texture' then region:SetTexture('');region:SetAtlas('') end end
+        if f.Text then f.Text:SetTextColor(0,0,0,0) end
+        f.firstPaintWidth=f.w;f.fontReadyAtPaint=f.nativeFontReady
+        f.plate = f:CreateTexture(nil, 'BACKGROUND');f.plate:SetAllPoints(f)
+    end
     f.tab = true; if opts and opts.darkActive then f.darkActive = true end
 end
 function S.SetTabSelection(f, v) f.selected = v end
@@ -195,7 +210,7 @@ if source then
     -- Run the pinned library, including native CreateTab and selection callbacks.
     local lib={}
     LibStub=setmetatable({NewLibrary=function()return lib end},{__call=function()return lib end})
-    GetBuildInfo=function()return '1.0','', '',16001 end
+    GetBuildInfo=function()return 'source-fixture','', '',os.getenv('AUCTION_CLIENT')=='retail' and 120001 or 16001 end
     WOW_PROJECT_ID,WOW_PROJECT_MAINLINE=1,1
     PanelTemplates_DeselectTab=function(t)t.nativeSelected=false end
     PanelTemplates_SelectTab=function(t)t.nativeSelected=true end
@@ -204,7 +219,16 @@ if source then
     CreateFrame=function(...)
         local f=nativeCreate(...)
         function f:IsObjectType(kind)return kind=='Frame' or kind==self.kind end
-        function f:SetText(t)self.text=t end
+        function f:SetText(t)self.text=t;if self.Text then self.Text:SetText(t)end end
+        if f.kind=='Button' then
+            for _,key in ipairs({'Left','Middle','Right','LeftActive','MiddleActive','RightActive','LeftHighlight','MiddleHighlight','RightHighlight'})do
+                f[key]=f:CreateTexture(nil,'BACKGROUND');f[key]:SetAtlas('native-'..key)
+            end
+            f.Text=fontString('');f.label=f.Text
+            function f:Enable()self.nativeSelected=false end
+            function f:Disable()self.nativeSelected=true end
+            function f:SetDisabledFontObject()self.Text:SetTextColor(1,1,1,1)end
+        end
         function f:Hide()self.shown=false end
         function f:Show()self.shown=true end
         return f
@@ -216,6 +240,60 @@ if source then
     Auctionator={Tabs={State={knownTabs={}}}}
     AuctionatorAHTabsContainer={Tabs={}}
     assert(loadfile(source))()
+    if os.getenv('AUCTION_PANEL_SOURCE') then
+        GetAppropriateTooltip=function()return {IsOwned=function()return false end}end
+        GameFontHighlightSmall={}
+        assert(loadfile(os.getenv('AUCTION_PANEL_SOURCE')))()
+    end
+    if os.getenv('AUCTION_CONSTRUCTOR_SOURCE') and os.getenv('AUCTION_INIT_ORDER') then
+        AuctionHouseFrame.BuyTab,AuctionHouseFrame.SellTab,AuctionHouseFrame.AuctionsTab=table.unpack(AuctionHouseFrame.Tabs)
+        Auctionator.Constants={IsForever=os.getenv('AUCTION_CLIENT')~='retail'}
+        Auctionator.Debug={Message=function()end}
+        Auctionator.Config={Options={SMALL_TABS='small'},Get=function()return false end}
+        Auctionator.RegisterFontRoot=function(f)f.nativeFontReady=true end
+        AuctionatorConfigTabMixin={OpenOptions=function()end}
+        AUCTIONATOR_L_OPEN_ADDON_OPTIONS='Options'
+        DynamicResizeButton_Resize=function()end -- unrelated options button
+        local oldCreate=CreateFrame
+        CreateFrame=function(...)
+            local f=oldCreate(...)
+            function f:SetFrameStrata(v)self.strata=v end
+            function f:RegisterForClicks()end
+            return f
+        end
+        assert(loadfile(os.getenv('AUCTION_CONSTRUCTOR_SOURCE')))()
+        AuctionatorAHTabsContainer=CreateFrame('Frame',nil,AuctionHouseFrame)
+        AuctionatorAHTabsContainer.Tabs={}
+        Auctionator.Tabs.State.knownTabs={
+            {name='Shopping',textLabel='Shopping',tabHeader='Shopping',tabFrameName='AuctionatorShoppingFrame',tabTemplate='test',tabOrder=1},
+            {name='Selling',textLabel='Selling',tabHeader='Selling',tabFrameName='AuctionatorSellingFrame',tabTemplate='test',tabOrder=2}}
+        local mode=os.getenv('AUCTION_INIT_ORDER')
+        local widthWrites=geometryWrites
+        if mode=='existing' then AuctionatorTabContainerMixin.OnLoad(AuctionatorAHTabsContainer) end
+        if mode=='combat' then combat=true end
+        modules.Auctionator.install(S,modules.Auctionator)
+        if mode~='existing' then AuctionatorTabContainerMixin.OnLoad(AuctionatorAHTabsContainer) end
+        local tab=AuctionatorAHTabsContainer.Tabs[1]
+        if mode=='combat' then
+            assert(not tab.tab,'Combat constructor applied styling')
+            combat=false;modules.Auctionator.refresh();flush()
+        else
+            assert(tab.tab and tab.plate:GetAlpha()==1 and tab.Text:GetAlpha()==0,
+                'AUCTION_FIRST_PAINT: completed tabs waited for deferred styling')
+            assert(tab.firstPaintWidth==90 and tab.fontReadyAtPaint,
+                'Tab was painted before native width/font registration completed')
+        end
+        flush()
+        local hooks,objects=hookCount,created
+        local points,hit=tab.points,tab.hit
+        tab:SetWidth(137) -- native geometry change; skin must follow, never reset it
+        modules.Auctionator.refresh();flush()
+        assert(tab.w==137 and tab.points==points and tab.hit==hit and tab.plate.all==tab)
+        for _=1,100 do modules.Auctionator.refresh();flush()end
+        assert(created==objects and hookCount==hooks,'Warm tab initialization grew resources')
+        print('PASS: actual constructor '..mode..' paints completed native tabs before queued work; native widths survive')
+        return
+    end
     local before={}
     local function add(id,auctionator)
         local view=CreateFrame('Frame',nil,AuctionHouseFrame)
@@ -223,6 +301,7 @@ if source then
         local tab=lib:GetButton(id)
         if auctionator then table.insert(AuctionatorAHTabsContainer.Tabs,tab)end
         before[tab]={points=tab.points,height=tab.h,hit=tab.hit}
+        if os.getenv('AUCTION_PRESTYLED') and auctionator then S.Tab(tab) end
         return tab
     end
     local order=os.getenv('CHEAP_TAB_ORDER')or'before'
@@ -242,6 +321,23 @@ if source then
     for id in pairs(lib.internalState.usedIDs)do
         lib:SetSelected(id);flush()
         assert(lib:GetButton(id).nativeSelected and lib:GetButton(id).frameRef.shown)
+    end
+    if os.getenv('AUCTION_POLISH_TEST') then
+        local owned=lib:GetButton('Auctionator_Shopping')
+        lib:SetSelected('Auctionator_Shopping');flush()
+        if os.getenv('AUCTION_TAB_CASE')~='art' then assert(owned.Text:GetAlpha()==0,'AUCTION_TAB_LABEL: native FontObject reset revealed duplicate label') end
+        owned.LeftActive:SetAtlas('restored-native-active')
+        owned.LeftActive:SetAlpha(1)
+        modules.Auctionator.refresh();flush()
+        assert(owned.LeftActive:GetAlpha()==0,'AUCTION_TAB_ART: native artwork remains behind EUI plate')
+        assert(owned.plate:GetAlpha()==1,'EUI plate was stripped')
+        local foreign=lib:GetButton('another-consumer')
+        assert(foreign.LeftActive:GetAlpha()==1 and foreign.Text:GetAlpha()==1,
+            'Foreign tab appearance changed')
+        local scan=CreateFrame('Button', 'UnrelatedScanPrices',AuctionHouseFrame)
+        scan.normal=scan:CreateTexture(nil,'ARTWORK');scan.normal:SetTexture('red-scan-art')
+        modules.Auctionator.refresh();flush()
+        assert(scan.normal:GetTexture()=='red-scan-art' and scan.normal:GetAlpha()==1)
     end
     local objects,hooks=created,hookCount
     for i=1,1000 do

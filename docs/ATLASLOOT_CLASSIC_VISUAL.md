@@ -15,14 +15,14 @@ The displayed mode is still determined by `GUI.Nav.active`, not pending `db.GUI.
 
 ## Visual changes
 
-- Reuse `contentFrame.topBG`, `itemBG` and `downBG` for cohesive EUI matte RGB from the public `GetPanelColor()` source. The reading fill receives a 2.5% neutral lift of that theme tone for softer contrast; alpha remains native, and no extra reading-area layer is added.
+- Reuse `contentFrame.topBG`, `itemBG` and `downBG` for cohesive EUI matte RGB from the public `GetPanelColor()` source. The reading fill receives a 6.5% neutral lift of that theme tone for softer contrast; alpha remains native, and no extra reading-area layer is added.
 - Restore the public EUI Shell background on the outer host, matching LFG Forever's theme-aware treatment. The native outer backdrop retains its border but no competing solid fill. No proprietary media is bundled.
 - Preserve native `mainFrame.bgColor.a`, title alpha and the three separate content alpha settings, including zero. Never write SavedVariables.
 - Retain optional native content background images, map/model artwork, expansion logo and item overlays.
 - Replace only decorative backdrop fills with WHITE8X8 and existing thin, subdued EUI borders.
 - Keep title and popup surfaces out of the generic panel painter so a second fill cannot obscure the native opacity.
 - Use the public Button helper on each dropdown field and the existing SoftPageButton helper on its native arrow button. There is one arrow; native click targets/actions stay in place.
-- Soften boss/difficulty/extra selection wash from 20% to 12% accent. Keep native semantic text, selection coins, row dimensions and order.
+- Soften boss/difficulty/extra selection wash from 20% to 14% accent. Keep native semantic text, selection coins, row dimensions and order.
 - Use the existing Button helper for AtlasLoot's text controls; keep footer/search/page anchors and native actions unchanged.
 
 The refinement reuses the public Shell helper used by LFG Forever on one non-interactive background host per Classic window. The host sits one frame level below the native window (clamped at zero) and follows its bounds without moving the window or controls. The helper owns three reusable background textures and one size-change handler (no border or top bar); native main-window opacity applies to the host alone. A faint 1px bottom accent uses one cached texture per native dropdown and one on the existing footer band. Warm object/hook growth is checked. No global fonts, shared helper changes, polling or OnUpdate handlers were added.
@@ -51,3 +51,15 @@ Visual acceptance remains pending actual WoW testing. Nothing is merged, tagged 
 On one GitHub-hosted Ubuntu 24.04 / Lua 5.4 runner, five fresh-state medians for 1,000 warm openings were 48.178 ms (PR #104), 52.294 ms (first visual pass at dc5c25e), and 54.987 ms (refinement at 4262cd4). This is approximately 2.7 microseconds more per opening than the first pass. Both versions performed 1,000 root scans and 1,000 fixture font writes; no additional hooks, root regions or event-list entries accumulated during the warm workload. Retained Lua heap delta was -0.438 KiB in every case, consistent with collection noise rather than a memory saving.
 
 The hosted primitive stub verifies Shell selection, ownership, opacity, bounds and stable reuse. It does not measure the real engine's GPU texture cost; the fixed three-texture/size-handler inventory comes from the inspected public Shell implementation at EUI revision d84a1e19d0b63a9a944dd8023e436290a1b7a173. Actual layering, texture visibility, contrast and visual acceptance require in-game screenshots.
+
+## Borderless lists and final readability pass
+
+Full-width selection/dropdown entries no longer use Button/Action and therefore no longer allocate that primitive's individual fills and borders. Normal rows let the matte container show through. The native highlight texture becomes an 8% neutral hover wash, with native hover visibility/interaction preserved. Selected rows use one cached 14% accent wash (6% when disabled). CheckButton rows reuse their native checked texture as a 1px selected underline (65%, 35% disabled); no extra enter/leave hooks are required. Native coins and dropdown radio checks still carry their own selection state. Semantic label colors are untouched.
+
+Dropdown ownership is resolved from the current row.cat parent (dropdown.frame.par), with row.id matched to the native selectedId. No RGB inference, cached old owner or shared menu changes. Native constructor/selection/refresh paths already observed by the adapter handle pooling and late creation.
+
+The reading surface now uses a 6.5% neutral lift of the current EUI RGB source instead of 2.5%, with the same native alpha and no added reading-area texture. Optional native background images remain supported, so that native preference can still affect the appearance.
+
+The footer search EditBox uses the public Button cosmetic primitive (which accepts frames), as do its neighboring actions, rather than EditBox's fixed 0.02 black fill. Native edit scripts, text, placeholder, search/clear icons, hit area and padding remain native. Button/page dimensions, positions and native icon artwork are unchanged; differing native control heights are intentionally retained instead of forcing a new layout.
+
+Targeted tests cover borderless entries, distinct hover/selected/disabled art, native colors and icons, current-owner selection, recycled row identity, unchanged object/hook counts, accent preferences, opacity and Classic-only gates. The previous gradient pass must fail the framed-row regression; the candidate must pass. The warm comparison includes that previous pass in the same runner. Hosted fixtures do not establish actual pixel appearance, cursor rendering, GPU costs or live-client taint safety.

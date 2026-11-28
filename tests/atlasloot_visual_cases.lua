@@ -102,6 +102,7 @@ return function(ctx)
     row:Enable();row.info={id='recycled'};entry.id='other';owner.refresh();flush()
     assert(row.euiAtlasSelection.color[4]==.14 and entry.euiAtlasSelection.color[4]==.14)
     assert(#row.regions+#entry.regions==rowObjects,'Recycled rows allocated artwork')
+    children=#root.children -- include newly constructed native rows before warm measurement
     local hooks,regions,writes=ctx.hooks(),#c.regions,c.topBG.writes+c.itemBG.writes+c.downBG.writes
     for _=1,100 do owner.refresh();flush()end
     assert(ctx.hooks()==hooks and #c.regions==regions and root.euiAtlasOuter==outer and #root.children==children)

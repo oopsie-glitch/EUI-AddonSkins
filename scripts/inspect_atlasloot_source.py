@@ -134,6 +134,16 @@ end
     for p in paths:
         with urllib.request.urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/3356b5b3cfb0ed454f945cf3c8dd2b9832351837/"+p,timeout=60) as response:
             approved[p]=response.read().decode()
+    regression=common+"\nassert(not selection.button and not popupRow.button, 'AtlasLoot full-width row used framed Button')\n"
+    for p in paths: Path(p).write_text(approved[p])
+    try: run(regression)
+    except RuntimeError as e:
+        assert "AtlasLoot full-width row used framed Button" in str(e),str(e)
+        print("EXPECTED_FRAMED_ROW_FAILURE",str(e))
+    else: raise AssertionError("Previous visual pass unexpectedly passed borderless-row regression")
+    for p in paths: Path(p).write_text(candidate[p])
+    run(regression)
+    print("PASS: borderless-row regression fails previous pass and passes candidate")
     results={}
     for label, files in (("PR104",baseline),("PR105-first-pass",prior),("PR105-gradient-pass",approved),("candidate",candidate)):
         for p in paths: Path(p).write_text(files[p])

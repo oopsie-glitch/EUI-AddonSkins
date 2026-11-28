@@ -17,3 +17,12 @@ with zipfile.ZipFile(io.BytesIO(data)) as z:
     assert 'frame.button:SetScript("OnClick", DropDownButtonOnClick)' in dropdown
     assert 'self.frame:SetBackdropColor(bgColor[1], bgColor[2], bgColor[3], bgColor[4])' in dropdown
 print('PASS: pinned 13014 cosmetic layer ownership, native opacity/image options, selection and dropdown lifecycle')
+
+with zipfile.ZipFile(io.BytesIO(data)) as z:
+    dropdown=source('AtlasLootContinued/GUI/Template_DropDown.lua')
+    select=source('AtlasLootContinued/GUI/Template_Select.lua')
+    for marker in ('frame.cat = cat','frame:SetParent(dropdown.frame)','buttonInfo.id == dropdown.selectedId',
+                   'frame:SetHighlightTexture(', 'frame.check:SetTexCoord('):
+        assert marker in dropdown
+    assert 'frame:SetCheckedTexture(' in select and 'button:SetChecked(true)' in select
+print('PASS: native dropdown ID/owner/pooling and native hover/checked texture contracts')

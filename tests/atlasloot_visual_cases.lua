@@ -21,6 +21,7 @@ return function(ctx)
     local search=frame('EditBox','AtlasLoot_GUI-ItemFrame-SearchBox',c)
     local next=frame('Button','AtlasLoot_GUI-ItemFrame-nextPageButton',c)
     root.width,root.height=920,600
+    root:SetFrameLevel(5)
     local db={
         mainFrame={bgColor={a=.77},title={bgColor={a=.88}}},
         contentTopBar={bgColor={r=0,g=0,b=.4,a=.65}},contentBottomBar={bgColor={r=0,g=0,b=.4,a=.55}},
@@ -43,6 +44,7 @@ return function(ctx)
     assert(root.backdrop.bgFile==nil and root.backdrop.edgeSize==1)
     assert(root.euiAtlasOuter.shell and root.euiAtlasOuter:GetAlpha()==.77)
     assert(root.euiAtlasOuter.mouseEnabled==false and root.euiAtlasOuter.allPoints==root)
+    assert(root.euiAtlasOuter:GetFrameLevel()==4 and root:GetFrameLevel()==5)
     assert(root.euiAtlasOuter.shellOptions.noBorder and root.euiAtlasOuter.shellOptions.noTopBar)
     assert(c.itemBG.color[1]==.02+(1-.02)*.025,'Reading surface must lift the theme tone, not use an independent palette')
     assert(c.euiAtlasBottom.color[4]==.3 and c.euiAtlasBottom.height==1)

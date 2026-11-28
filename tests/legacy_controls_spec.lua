@@ -58,6 +58,8 @@ local function frame(kind, name, parent)
     function f:EnableMouse(value) self.mouseEnabled = value end
     function f:SetAlpha(value) self.alpha = value end
     function f:GetAlpha() return self.alpha or 1 end
+    function f:GetFrameLevel() return self.frameLevel or 1 end
+    function f:SetFrameLevel(value) self.frameLevel=value end
     function f:ClearAllPoints() self.points = {} end
     function f:SetSize(w, h) self.width, self.height = w, h end
     function f:SetWidth(w) self.width = w end

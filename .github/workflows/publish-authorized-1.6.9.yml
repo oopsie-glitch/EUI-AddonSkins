@@ -1,0 +1,66 @@
+name: Publish authorized v1.6.9
+on:
+  push:
+    branches: [ops/publish-v1.6.9]
+permissions:
+  contents: read
+concurrency:
+  group: publish-authorized-v1.6.9
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: d2905f84133b9407b3331412e65e49944c218d5a
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Lua runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+      - name: Verify exact merged installation package
+        run: |
+          python3 scripts/package.py
+          python3 scripts/check_release_1_6_9.py
+      - name: Transfer verified release ZIP
+        id: package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: authorized-v1.6.9-5648e521a89d4715128aaf7fa3c7427790203b5e
+          path: EUIAddonSkins-1.6.9.zip
+          if-no-files-found: error
+          retention-days: 14
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 5648e521a89d4715128aaf7fa3c7427790203b5e
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: ops
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: .
+          merge-multiple: true
+      - name: Publish only the verified authorized release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EXPECTED_MAIN: 5648e521a89d4715128aaf7fa3c7427790203b5e
+          EXPECTED_CANDIDATE: d2905f84133b9407b3331412e65e49944c218d5a
+          EXPECTED_TREE: 36a04c46079239a645788411924405068fd50f68
+        run: python3 ops/scripts/publish_authorized_1_6_9.py

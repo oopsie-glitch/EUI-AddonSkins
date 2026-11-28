@@ -41,3 +41,41 @@ Full repository regressions cover legacy and modern Auctionator, theme/scale beh
 5. Test combat recovery, native tooltips/click targets and Lua/taint logging.
 
 Keep draft. No merge, tag, version bump or publication.
+
+## First-open lifecycle audit
+
+### Ownership and layers
+
+| Property | Owner / implementation |
+| --- | --- |
+| Native tab creation and full-row anchors | LibAHTab CreateTab; native template then SetText, native PanelTemplates_TabResize and anchors to the preceding library tab |
+| Initial/normal width | Native text measurement, padding 20 and minimum 70 in the modern library; small-tab option later uses padding 0/minimum 36 |
+| Native reopen/display-size changes | AuctionHouseFrameTabMixin / PanelTabButtonMixin OnShow, DISPLAY_SIZE_CHANGED; Auctionator's small-tab OnShow callbacks |
+| Native font face | Reviewed Forever RegisterFontRoot applies Expressway to visible roots immediately/on show and periodically; hidden roots wait until visible |
+| EUI plate | Public Tab: BACKGROUND solid, full native frame bounds |
+| EUI active wash and selected underline | Public Tab: ARTWORK/-6 additive wash and OVERLAY/6 accent underline |
+| EUI displayed title | Public Tab: its own OVERLAY FontString, configured EUI face/11px; mirrors logical native Text |
+| Suppressed native art/label | Public Tab clears native textures; PR #106 keeps only the named native regions and original label at alpha zero |
+| Tab selection and native interaction | LibAHTab/PanelTemplates; skin changes only visual selection overrides, never native state or click callbacks |
+
+Both object sets remain allocated because native state/sizing/tooltips still use their logical controls. They are not intended to be two visible skins: native regions are suppressed while EUI plate/label/underline are displayed. A later native color/art restoration could reveal redundant pieces in the release; #106's scoped alpha cleanup addresses that failure mode without hiding EUI-generated art or other consumers.
+
+The EUI Tab primitive does not resize/reanchor the button. Its plate follows native bounds. Neither v1.6.8 nor #106 reintroduces the old Auctionator-subset rechain removed by PR #100. Header widths and the full ordered tab row remain native.
+
+### Construction and first paint
+
+1. Native AuctionatorAHFrame OnShow initializes its tab container once. If the host scale is below 0.5 it waits through its own OnUpdate workaround before initializing; **0.5 is a scale threshold, not a half-second tab timer**.
+2. Actual container OnLoad constructs each view, calls LibAHTab CreateTab, assigns the Auctionator alias, registers font roots and applies the optional small-tab width. The library/native templates perform the initial width and anchor operations.
+3. Native ShowDefaultTab runs immediately, then once more through its own After(0). Native OnShow/font/display-size callbacks can subsequently settle font metrics, widths and selected state.
+4. v1.6.8 and previous #106 post-hooked completed construction only to queue a coalesced full Apply via After(0). Cosmetic painting therefore waited for a later callback/frame, even when the tab row was already complete.
+5. The correction uses that **existing completed OnLoad post-hook** to paint only the finished owned tab row synchronously. Content discovery/scans remain on the existing coalesced queue. Late skin activation also paints an already-built row immediately. Disabled, combat, missing API and native-style gates remain. No extra hooks, timers, polling or forced widths/fonts are added.
+
+The confirmed skin-side defect is that avoidable queued first-paint gap, not a measured 0.5-second timer. A source-driven test observes the row immediately after the real container constructor returns and before flushing timers: both the released skin and fa1933e fail; the corrected skin passes, after native sizing/font-root registration. Existing-row activation and combat recovery are covered too. Width 90 in that fixture is a mocked native resize sentinel, not a new runtime default.
+
+The first visible GPU frame, exact 0.5-second duration and interaction with the installed Forever/EUI build cannot be established by hosted tests. Native font visibility/reapplication, native size callbacks, default-tab selection and first-open loading remain potential contributors. Do not label all visible settling as native or promise this removes every transition.
+
+### Reports of overlap / wrapping
+
+Native width changes can make anchored tabs expand and reflow, and delayed cosmetic replacement can make that initialization look inconsistent. They do not prove that the complete-row anchor conflict from before v1.6.8 has returned. Neither does this establish the unrelated four-letter button-wrapping report. The skin's existing content-button column layout/font application remains unchanged; no font sizes, word-wrap flags, button widths or arbitrary delays are adjusted.
+
+In-game review should compare true login, first opening, /reload, warm opening, default and small-tab settings, third-party tabs and UI scale. Check whether any remaining transition affects Auctionator's own tabs or Blizzard/foreign tabs, since those have different owners. No permanent profiling is shipped.

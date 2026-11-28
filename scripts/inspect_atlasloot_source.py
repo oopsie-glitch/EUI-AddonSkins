@@ -109,6 +109,25 @@ try:
         "assert(favourites.GUI.frame.shellOptions.noBorder)")
     common=common.replace("local logo = atlasRoot:CreateTexture();",
         "atlasRoot.contentFrame=frame('Frame',nil,atlasRoot)\nfor _,key in ipairs({'topBG','downBG','itemBG'}) do atlasRoot.contentFrame[key]=atlasRoot.contentFrame:CreateTexture() end\nlocal logo = atlasRoot:CreateTexture();")
+    common=common.replace("modules.AtlasLootContinued.install(S, modules.AtlasLootContinued); flush()", """
+local sb=frame('Slider','AtlasLoot-Select-1-scrollbar',selectFrame)
+selectFrame.scrollbar=sb;sb.obj=selector
+sb.thumb=sb:CreateTexture();sb.thumb:SetSize(16,24)
+sb.GetThumbTexture=function(self)return self.thumb end
+sb.GetOrientation=function()return 'VERTICAL' end
+sb:SetScript('OnValueChanged',function()end)
+sb.ScrollUpButton=frame('Button',nil,sb);sb.ScrollDownButton=frame('Button',nil,sb)
+for _,button in ipairs({sb.ScrollUpButton,sb.ScrollDownButton})do
+    button.normal,button.pushed,button.disabledArt,button.highlight=button:CreateTexture(),button:CreateTexture(),button:CreateTexture(),button:CreateTexture()
+    button.GetPushedTexture=function(self)return self.pushed end
+    button.GetDisabledTexture=function(self)return self.disabledArt end
+    button.GetHighlightTexture=function(self)return self.highlight end
+end
+selection.highlight,selection.checkedArt=selection:CreateTexture(),selection:CreateTexture()
+selection.GetHighlightTexture=function(self)return self.highlight end
+selection.GetCheckedTexture=function(self)return self.checkedArt end
+modules.AtlasLootContinued.install(S, modules.AtlasLootContinued); flush()
+""")
     bench=common+"""
 do
     atlasGUI:Toggle();flush();collectgarbage('collect')

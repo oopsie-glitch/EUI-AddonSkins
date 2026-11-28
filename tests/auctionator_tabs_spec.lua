@@ -245,6 +245,7 @@ if source then
         local tab=lib:GetButton(id)
         if auctionator then table.insert(AuctionatorAHTabsContainer.Tabs,tab)end
         before[tab]={points=tab.points,height=tab.h,hit=tab.hit}
+        if os.getenv('AUCTION_PRESTYLED') and auctionator then S.Tab(tab) end
         return tab
     end
     local order=os.getenv('CHEAP_TAB_ORDER')or'before'

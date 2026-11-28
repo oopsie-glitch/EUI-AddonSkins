@@ -700,15 +700,21 @@ end, function(S, module)
         local state = houseTabs[tab]
         if not state then
             state = {art = {}, text = tab.Text or (tab.GetFontString and tab:GetFontString())}
-            for _, region in ipairs(H.Regions(tab)) do
-                if H.Texture(region) and region ~= tab.Icon and region ~= tab.IconMask then
-                    state.art[#state.art + 1] = region
-                end
+            local function Native(region)
+                if H.Texture(region) and region ~= tab.Icon and region ~= tab.IconMask then state.art[region] = true end
+            end
+            for _, key in ipairs({"Left","Middle","Right","LeftActive","MiddleActive","RightActive",
+                "LeftDisabled","MiddleDisabled","RightDisabled","LeftHighlight","MiddleHighlight","RightHighlight"}) do
+                Native(tab[key])
+            end
+            for _, region in ipairs(tab.TabTextures or {}) do Native(region) end
+            for _, getter in ipairs({"GetNormalTexture","GetPushedTexture","GetDisabledTexture","GetHighlightTexture"}) do
+                if tab[getter] then Native(tab[getter](tab)) end
             end
             houseTabs[tab] = state
         end
         H.Tab(tab, selected)
-        for _, region in ipairs(state.art) do
+        for region in pairs(state.art) do
             if region:GetAlpha() ~= 0 then region:SetAlpha(0) end
         end
         -- Alpha is independent of the native enabled/disabled FontObject color.

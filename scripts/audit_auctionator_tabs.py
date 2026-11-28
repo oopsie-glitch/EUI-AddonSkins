@@ -44,7 +44,10 @@ for order in ('before','after','none'):
     for case in ('label','art'):
         os.environ['AUCTION_TAB_CASE']=case
         rc,value=run(fixture);assert not rc,value
-print('PASS: real native LibAHTab/PanelTemplates, both restoration cases, three load orders, foreign tabs and red Scan Prices exclusion')
+os.environ['AUCTION_PRESTYLED']='1'
+rc,value=run(fixture);assert not rc,value
+os.environ.pop('AUCTION_PRESTYLED')
+print('PASS: real native LibAHTab/PanelTemplates, both restoration cases, three load orders, pre-styled tabs, foreign tabs and red Scan Prices exclusion')
 # Native full-row positional/selection tests above run 2,000 warm switches.
 # Repeated whole fixture trials are not a live FPS measurement.
 bench=fixture.replace("for i=1,1000 do", "local bench_start=os.clock();collectgarbage('collect');local bench_memory=collectgarbage('count')\n    for i=1,1000 do")

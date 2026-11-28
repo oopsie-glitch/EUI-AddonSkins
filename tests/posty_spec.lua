@@ -250,11 +250,19 @@ combat=true
 local oldWrites,oldHooks=count.writes,count.hooks
 local pendingRow=button(nil,E.PostyQR_Frame,true);pendingRow.entry={name='Combat'}
 oldWrites=count.writes
-modules.QuickRecipients:Refresh();looks()
+modules.QuickRecipients:Refresh()
+if source then
+    menu()
+    E.PostyDDM_Toggle(3,'nested',nil,nil,nil,nil,nil,E.PostyDDList1.buttons[2])
+    assert(not E.PostyDDList3.skinned,'first combat menu styled')
+    oldWrites=count.writes
+end
+looks()
 assert(not pendingRow.skinned and count.writes==oldWrites and count.hooks==oldHooks,'combat cosmetics not deferred')
 combat=false
 for _,f in ipairs(frames) do if f.events and f.events.PLAYER_REGEN_ENABLED then f.scripts.OnEvent(f,'PLAYER_REGEN_ENABLED') end end
 assert(pendingRow.skinned,'combat recovery missed lazy control')
+if source then assert(E.PostyDDList3.skinned,'combat recovery missed first-created menu');E.PostyDDM_Close() end
 for i=1,50 do accent={i%2,.6,.3};looks() end
 local objects=count.frames+count.textures+count.fonts;local hooks=count.hooks
 for i=1,2000 do accent={i%2,.6,.3};looks() end

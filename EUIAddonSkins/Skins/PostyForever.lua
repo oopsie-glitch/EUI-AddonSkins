@@ -100,10 +100,12 @@ local function DefineSkin()
             -- UncheckHack own radio/checkbox/title/command visibility.
         end
         Menu = function(level)
-            if not Ready() or _G.PostyDDM_OPEN_MENU ~= _G.Postal_DropDownMenu then return end
+            if _G.PostyDDM_OPEN_MENU ~= _G.Postal_DropDownMenu then return end
             local list = _G["PostyDDList" .. (level or 1)]
             if not H.Allowed(list) or not list:IsShown() or type(list.buttons) ~= "table" then return end
-            Panel(list); menus[list] = true
+            menus[list] = true -- Discover ownership even if first creation occurs in combat.
+            if not Ready() then return end
+            Panel(list)
             for i = 1, list.numButtons do
                 local row = list.buttons[i]
                 if H.Allowed(row) and row:GetParent() == list then

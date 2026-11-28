@@ -5,7 +5,7 @@ data = urllib.request.urlopen(URL, timeout=60).read()
 print("Posty release SHA256:", hashlib.sha256(data).hexdigest())
 with zipfile.ZipFile(io.BytesIO(data)) as z:
     assert len(data) < 2_000_000 and sum(i.file_size for i in z.infolist()) < 5_000_000
-    entries = {n.replace("\\\\", "/"): n for n in z.namelist()}
+    entries = {n.replace(chr(92), "/"): n for n in z.namelist()}
     names = list(entries)
     print("Archive files:", json.dumps(names))
     toc = next(n for n in names if n.endswith("/Posty_Forever.toc"))

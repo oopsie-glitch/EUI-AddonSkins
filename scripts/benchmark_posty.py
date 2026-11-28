@@ -10,7 +10,7 @@ runner = re.sub(r"for test in \[.*?\]:", "for test in ['tests/posty_spec.lua']:"
 values = {}
 for trial in range(5):
     for name, skin in (("approved", str(baseline)), ("candidate", "EUIAddonSkins/Skins/PostyForever.lua")):
-        env = dict(os.environ, POSTY_SKIN=skin, POSTY_AUDIT="1", POSTY_BENCH="1")
+        env = dict(os.environ, POSTY_SKIN=skin, POSTY_AUDIT="1", POSTY_BENCH="1", POSTY_EXPECT_OPTIMIZED="1" if name=="candidate" else "0")
         result = subprocess.run([sys.executable, "-c", runner], env=env, text=True, capture_output=True)
         if result.returncode:
             print(result.stdout); print(result.stderr); raise SystemExit(result.returncode)
@@ -28,3 +28,9 @@ print("POSTY_AUDIT_JSON",json.dumps(summary,sort_keys=True))
 print("Audit columns: ms, GC-stopped allocations KiB, post-GC retained delta KiB, frames, textures, FontStrings, hooks, events, writes, geometry writes, hierarchy reads, callbacks, font writes.")
 print("Activation retains legacy columns: ms, pre-GC allocation KiB, frames, textures, hooks, zero placeholder.")
 print("Ubuntu hosted Lua 5.4, five paired fresh-state trials. Private dropdown is actual 1.0.15 source; other UI and EUI rendering helpers are fixtures. Not live WoW taint/rendering/FPS proof.")
+
+# Sensitivity: the approved implementation must fail the new hidden-work assertion.
+env = dict(os.environ, POSTY_SKIN=str(baseline), POSTY_EXPECT_OPTIMIZED="1")
+result = subprocess.run([sys.executable, "-c", runner], env=env, text=True, capture_output=True)
+assert result.returncode and "POSTY_OPT_HIDDEN" in result.stderr, "baseline did not reproduce hidden-work defect"
+print("PASS sensitivity: approved runtime fails POSTY_OPT_HIDDEN; candidate passes identical strict assertions.")

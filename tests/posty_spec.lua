@@ -307,6 +307,41 @@ if os.getenv('POSTY_BENCH') then
     end
 end
 
+local optimized = os.getenv('POSTY_EXPECT_OPTIMIZED') ~= '0'
+-- First-show visibility is native: Posty's OnShow refresh must skin children
+-- constructed while hidden, without a second skin OnShow hook.
+E.PostyQR_Frame:Hide()
+local hiddenRow=button(nil,E.PostyQR_Frame,true);hiddenRow.entry={name='Hidden'}
+local hiddenReads=count.reads
+modules.QuickRecipients:Refresh()
+if optimized then
+    assert(not hiddenRow.skinned and count.reads==hiddenReads,'POSTY_OPT_HIDDEN: hidden recipient traversal')
+end
+E.PostyQR_Frame:Show()
+assert(hiddenRow.skinned,'native OnShow failed to acquire hidden-created recipient')
+if source then
+    menu()
+    local check=E.PostyDDList1.buttons[1].Check
+    local oldPoints=check.points
+    E.PostyDDM_Close();menu()
+    if optimized then assert(check.points==oldPoints,'POSTY_OPT_GEOMETRY: repeated menu-art anchors') end
+    assert(check:GetTexture()=='solid' and check:GetWidth()==8,'native reset not repaired')
+    local row=E.PostyDDList1.buttons[1]
+    row.Check=row:CreateTexture(nil,'ARTWORK')
+    E.PostyDDM_Close();menu()
+    assert(row.Check:GetTexture()=='solid' and row.Check:GetWidth()==8 and row.Check.points,
+        'replacement check texture missed')
+    local point=row.Check.points
+    row.scripts.OnClick(row)
+    if optimized then assert(row.Check.points==point,'POSTY_OPT_CLICK: redundant check geometry') end
+    E.PostyDDM_Close()
+end
+local cycleObjects=count.frames+count.textures+count.fonts;local cycleHooks=count.hooks
+for i=1,1000 do
+    modules.QuickRecipients:OnEnable();E.PostyQR_Frame:Hide();E.PostyQR_Frame:Show()
+end
+assert(count.frames+count.textures+count.fonts==cycleObjects and count.hooks==cycleHooks,'module cycle resource growth')
+
 if os.getenv('POSTY_AUDIT') then
     local function measured(label,fn,n)
         collectgarbage('collect')

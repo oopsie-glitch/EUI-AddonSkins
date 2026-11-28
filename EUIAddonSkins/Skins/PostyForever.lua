@@ -11,6 +11,7 @@ local function DefineSkin()
         local soft = ns.CreateSoftSkin(S, module)
         local H = ns.CreateSkinHelper(soft, module)
         local painted, bars, menus, checks = {}, {}, {}, {}
+        local menuArt = setmetatable({}, {__mode = "k"})
         local generation, pending = 1, false
         local Discover, Recipients, About, Menu
         local recovery = CreateFrame("Frame")
@@ -65,8 +66,12 @@ local function DefineSkin()
             if not checks[cb] then soft.Checkbox(cb, {hover = 0.08, borderInset = 4}) end
             local tick = cb.GetCheckedTexture and H.Texture(cb:GetCheckedTexture())
             if tick then
-                tick:SetTexCoord(0, 1, 0, 1); Accent(tick); tick:SetVertexColor(1, 1, 1, 1)
-                tick:ClearAllPoints(); tick:SetPoint("CENTER", cb, "CENTER"); tick:SetSize(8, 8)
+                if not menuArt[tick] then
+                    tick:SetTexCoord(0, 1, 0, 1); tick:SetVertexColor(1, 1, 1, 1)
+                    tick:ClearAllPoints(); tick:SetPoint("CENTER", cb, "CENTER"); tick:SetSize(8, 8)
+                    menuArt[tick] = true
+                end
+                Accent(tick)
             end
             Font(cb.text)
             checks[cb] = generation
@@ -83,18 +88,24 @@ local function DefineSkin()
         -- These textures belong to Posty's private dropdown implementation, not
         -- UIDropDownMenu/LibSFDropDown/AceGUI or another mail addon's menu pool.
         local function MenuCheck(row)
-            if not Ready() or not H.Allowed(row) then return end
+            if not Ready() or not H.Allowed(row) or row.notCheckable then return end
             local check, uncheck = H.Texture(row.Check), H.Texture(row.UnCheck)
             if check then
                 check:SetTexCoord(0, 1, 0, 1); Accent(check)
-                check:SetVertexColor(1, 1, 1, 1)
-                check:ClearAllPoints(); check:SetPoint("CENTER", row, "LEFT", 8, 0); check:SetSize(8, 8)
+                if not menuArt[check] then
+                    check:SetVertexColor(1, 1, 1, 1)
+                    check:ClearAllPoints(); check:SetPoint("CENTER", row, "LEFT", 8, 0); check:SetSize(8, 8)
+                    menuArt[check] = true
+                end
             end
             if uncheck then
                 local r, g, b, a = S.GetPanelColor()
                 uncheck:SetTexCoord(0, 1, 0, 1); uncheck:SetColorTexture(r, g, b, a)
-                uncheck:SetVertexColor(1, 1, 1, 1)
-                uncheck:ClearAllPoints(); uncheck:SetPoint("CENTER", row, "LEFT", 8, 0); uncheck:SetSize(12, 12)
+                if not menuArt[uncheck] then
+                    uncheck:SetVertexColor(1, 1, 1, 1)
+                    uncheck:ClearAllPoints(); uncheck:SetPoint("CENTER", row, "LEFT", 8, 0); uncheck:SetSize(12, 12)
+                    menuArt[uncheck] = true
+                end
             end
             -- Never Show/Hide the check regions: Posty's UpdateCheck and
             -- UncheckHack own radio/checkbox/title/command visibility.
@@ -110,10 +121,16 @@ local function DefineSkin()
                 local row = list.buttons[i]
                 if H.Allowed(row) and row:GetParent() == list then
                     if not painted[row] then
-                        H.Script(row, "OnClick", function() MenuCheck(row) end)
+                        H.Script(row, "OnClick", function()
+                            -- Only this native path calls UpdateCheck after a click.
+                            if row.keepShownOnClick and not row.notCheckable then MenuCheck(row) end
+                        end)
                     end
                     local hover = row.GetHighlightTexture and H.Texture(row:GetHighlightTexture())
-                    if hover then hover:SetColorTexture(1, 1, 1, 0.08); hover:SetBlendMode("BLEND") end
+                    if hover and not menuArt[hover] then
+                        hover:SetColorTexture(1, 1, 1, 0.08); hover:SetBlendMode("BLEND")
+                        menuArt[hover] = true
+                    end
                     MenuCheck(row)
                     painted[row] = generation
                 end
@@ -122,7 +139,7 @@ local function DefineSkin()
         Recipients = function()
             if not Ready() then return end
             local frame = _G.PostyQR_Frame
-            if not H.Allowed(frame) then return end
+            if not H.Allowed(frame) or frame.IsVisible and not frame:IsVisible() then return end
             Panel(frame)
             -- A completed QR.Refresh has assigned entry metadata and recycled
             -- its pool. Only direct recipient buttons, never the SendMail tree.

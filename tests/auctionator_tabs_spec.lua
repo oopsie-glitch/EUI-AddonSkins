@@ -80,6 +80,12 @@ end
 local function fontString(text, r, g, b)
     local fs = {text = text, color = {r or 1, g or 1, b or 1}}
     anchors(fs)
+    -- Native SetPoint replaces the existing point; do not retain a diagnostic
+    -- history of every PanelTemplates CENTER update during warm switches.
+    function fs:SetPoint(...)
+        geometryWrites=geometryWrites+1
+        self.points={{...}}
+    end
     function fs:GetAlpha() return self.alpha or 1 end
     function fs:SetAlpha(a) self.alpha=a end
     function fs:SetText(value) self.text=value end

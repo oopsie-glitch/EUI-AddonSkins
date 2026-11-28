@@ -47,11 +47,20 @@ return function(ctx)
     assert(c.itemBG.color[1]==.02+(1-.02)*.025,'Reading surface must lift the theme tone, not use an independent palette')
     assert(c.euiAtlasBottom.color[4]==.3 and c.euiAtlasBottom.height==1)
     local outer=root.euiAtlasOuter
+    local children=#root.children
+    local oldShown,oldAccent=ctx.ns.AccentBarShown,ctx.ns.AccentBarColor
+    ctx.ns.AccentBarShown=function()return false end
+    owner.refresh();flush();assert(c.euiAtlasBottom.color[4]==0)
+    ctx.ns.AccentBarShown=function()return true end
+    ctx.ns.AccentBarColor=function()return .11,.22,.33 end
+    owner.refresh();flush();assert(c.euiAtlasBottom.color[1]==.11 and c.euiAtlasBottom.color[4]==.3)
+    ctx.ns.AccentBarShown,ctx.ns.AccentBarColor=oldShown,oldAccent
+    owner.refresh();flush()
     assert(c.map.path=='native-dungeon-map' and title.textColor[2]==.7)
     assert(search.input and next.glyph=='>' and root.width==920 and root.height==600)
     local hooks,regions,writes=ctx.hooks(),#c.regions,c.topBG.writes+c.itemBG.writes+c.downBG.writes
     for _=1,100 do owner.refresh();flush()end
-    assert(ctx.hooks()==hooks and #c.regions==regions and root.euiAtlasOuter==outer)
+    assert(ctx.hooks()==hooks and #c.regions==regions and root.euiAtlasOuter==outer and #root.children==children)
     assert(c.topBG.writes+c.itemBG.writes+c.downBG.writes==writes,'Warm refresh rewrote unchanged surfaces')
     db.mainFrame.bgColor.a=0
     owner.refresh();flush();assert(root.euiAtlasOuter:GetAlpha()==0)

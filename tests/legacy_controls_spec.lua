@@ -2088,7 +2088,7 @@ atlasGUI:Toggle(); flush(); assert(not untouched.checkbox)
 enabled = true
 print('PASS: AtlasLoot windows, synchronous pooled menus, selectors, colours/overlays/maps/models, dynamic controls and idempotence')
 assert(loadfile('tests/atlasloot_visual_cases.lua'))()({
-    frame=frame,texture=texture,S=S,flush=flush,module=modules.AtlasLootContinued,
+    frame=frame,texture=texture,S=S,ns=ns,flush=flush,module=modules.AtlasLootContinued,
     combat=function(v)combat=v end,
     hooks=function()return hooksCreated end,
 })

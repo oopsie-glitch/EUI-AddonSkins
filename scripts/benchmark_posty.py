@@ -1,18 +1,30 @@
-"""Five equivalent fresh-state hosted Lua trials, never a WoW FPS benchmark."""
-import os, re, statistics, subprocess, sys
+"""Paired source-backed Posty audit: identical fixtures, five fresh states per revision."""
+import json, os, re, statistics, subprocess, sys, urllib.request
 from pathlib import Path
-# Reuse the trusted runtime setup and fresh-state error handling from the full runner.
+BASE = "a947fd434578c9a07d34a23980e705f00d558ec0"
+baseline = Path("/tmp/posty-approved.lua")
+baseline.write_bytes(urllib.request.urlopen(
+    f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{BASE}/EUIAddonSkins/Skins/PostyForever.lua", timeout=30).read())
 runner = Path("tests/run_lua.py").read_text()
 runner = re.sub(r"for test in \[.*?\]:", "for test in ['tests/posty_spec.lua']:", runner)
 values = {}
 for trial in range(5):
-    result = subprocess.run([sys.executable, "-c", runner], text=True, capture_output=True, check=True)
-    for line in result.stdout.splitlines():
-        if not line.startswith("POSTY_BENCH "): continue
-        _, label, *numbers = line.split()
-        values.setdefault(label, []).append([float(x) for x in numbers])
-for label, rows in values.items():
-    assert len(rows) == 5, label
-    medians = [statistics.median(column) for column in zip(*rows)]
-    print(label, "five-trial medians: ms, Lua KiB delta, frames, textures, hooks, writes", medians)
-print("Hosted Lua fixtures; includes native private dropdown source. Not live WoW CPU, rendering, FPS or taint proof.")
+    for name, skin in (("approved", str(baseline)), ("candidate", "EUIAddonSkins/Skins/PostyForever.lua")):
+        env = dict(os.environ, POSTY_SKIN=skin, POSTY_AUDIT="1", POSTY_BENCH="1")
+        result = subprocess.run([sys.executable, "-c", runner], env=env, text=True, capture_output=True)
+        if result.returncode:
+            print(result.stdout); print(result.stderr); raise SystemExit(result.returncode)
+        for line in result.stdout.splitlines():
+            if not line.startswith(("POSTY_AUDIT ", "POSTY_BENCH activation ")): continue
+            _, label, *numbers = line.split()
+            values.setdefault(name, {}).setdefault(label, []).append([float(n) for n in numbers])
+summary={}
+for name, workloads in values.items():
+    summary[name]={}
+    for label, rows in workloads.items():
+        assert len(rows)==5
+        summary[name][label]=[statistics.median(c) for c in zip(*rows)]
+print("POSTY_AUDIT_JSON",json.dumps(summary,sort_keys=True))
+print("Audit columns: ms, GC-stopped allocations KiB, post-GC retained delta KiB, frames, textures, FontStrings, hooks, events, writes, geometry writes, hierarchy reads, callbacks, font writes.")
+print("Activation retains legacy columns: ms, pre-GC allocation KiB, frames, textures, hooks, zero placeholder.")
+print("Ubuntu hosted Lua 5.4, five paired fresh-state trials. Private dropdown is actual 1.0.15 source; other UI and EUI rendering helpers are fixtures. Not live WoW taint/rendering/FPS proof.")

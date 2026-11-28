@@ -1,7 +1,7 @@
 -- Owned UI fixture; the optional source run executes the actual private dropdown.
 local E = setmetatable({}, {__index = _G}); E._G = E
 local enabled, combat, build, accent = true, false, 16001, {0.9, 0.6, 0.3}
-local count = {frames=0,textures=0,fonts=0,hooks=0,events=0,writes=0,reads=0,geometry=0,paints=0}
+local count = {frames=0,textures=0,fonts=0,hooks=0,events=0,writes=0,reads=0,geometry=0,paints=0,callbacks=0,fontWrites=0}
 local function put(t,k,v) count.writes=count.writes+1;t[k]=v end
 local function points(o)
     function o:SetPoint(...) self.points={...};count.geometry=count.geometry+1 end
@@ -45,7 +45,7 @@ local function text(parent,name)
     local f=points({parent=parent,kind='FontString',face='native',size=12,color={1,1,1,1},text=''})
     function f:GetObjectType() return self.kind end
     function f:GetFont() return self.face,self.size,self.flags end
-    function f:SetFont(a,b,c) assert(type(b)=='number' and b>0);self.face=a;self.size=b;self.flags=c;count.writes=count.writes+1 end
+    function f:SetFont(a,b,c) assert(type(b)=='number' and b>0);self.face=a;self.size=b;self.flags=c;count.writes=count.writes+1;count.fontWrites=count.fontWrites+1 end
     function f:SetText(v) self.text=v end
     function f:GetText() return self.text end
     function f:GetStringWidth() return #self.text*(self.face=='eui-font' and 7 or 6) end
@@ -70,7 +70,7 @@ local function frame(kind,name,parent)
     function f:CreateFontString(n) local t=text(self,n);self.regions[#self.regions+1]=t;return t end
     function f:SetScript(n,fn) self.scripts[n]=fn end
     function f:HasScript() return true end
-    function f:HookScript(n,fn) count.hooks=count.hooks+1;local old=self.scripts[n];self.scripts[n]=function(...) if old then old(...) end;fn(...) end end
+    function f:HookScript(n,fn) count.hooks=count.hooks+1;local old=self.scripts[n];self.scripts[n]=function(...) count.callbacks=count.callbacks+1;if old then old(...) end;fn(...) end end
     function f:RegisterEvent(n) self.events=self.events or {};if not self.events[n] then count.events=count.events+1;self.events[n]=true end end
     function f:SetBackdrop(v) put(self,'backdrop',v) end
     function f:GetBackdrop() return self.backdrop end
@@ -106,7 +106,7 @@ E.GetBuildInfo=function() return '', '', '', build end
 E.hooksecurefunc=function(obj,key,fn)
     count.hooks=count.hooks+1
     local old=obj[key];obj[key]=function(...)
-        local result=table.pack(old(...));fn(...);return table.unpack(result,1,result.n)
+        local result=table.pack(old(...));count.callbacks=count.callbacks+1;fn(...);return table.unpack(result,1,result.n)
     end
 end
 E.geterrorhandler=function() return function(err) error(err) end end
@@ -149,6 +149,7 @@ button('PostyQR_AddButton',E.PostyQR_Frame,true)
 local recipient=button(nil,E.PostyQR_Frame,true);recipient.entry={name='Class Name'};recipient.Text:SetText('|cff00ff00Class Name|r')
 modules.QuickRecipients.Refresh=function() return 7,nil,9 end
 local nativeRecipientRefresh=modules.QuickRecipients.Refresh
+E.PostyQR_Frame:SetScript('OnShow',function() modules.QuickRecipients:Refresh() end)
 modules.CarbonCopy.CreateButton=function(self) self.button=button(nil,E.MailFrame,true);self.CreateButton=nil end
 E.Postal_DropDownMenu=frame('Frame','Postal_DropDownMenu')
 local source=os.getenv('POSTY_SOURCE')
@@ -188,7 +189,7 @@ if source then
     E.PostyDDM_Toggle(1,nil,E.Postal_DropDownMenu,E.Postal_ModuleMenuButton)
 end
 local before=count.frames
-assert(loadfile('EUIAddonSkins/Skins/PostyForever.lua','t',E))('EUIAddonSkins',ns)
+assert(loadfile(os.getenv('POSTY_SKIN') or 'EUIAddonSkins/Skins/PostyForever.lua','t',E))('EUIAddonSkins',ns)
 assert(count.frames==before,'definition allocated UI before activation')
 registration()
 E.PostyForever=nil;assert(not module.available());E.PostyForever=app
@@ -255,6 +256,7 @@ assert(f.w==w and f.h==h and f.points==p,'native button geometry changed')
 local snapshots={frames=count.frames,textures=count.textures,fonts=count.fonts,hooks=count.hooks,events=count.events,paints=count.paints,writes=count.writes}
 for i=1,1000 do reopen() end
 for k,v in pairs(snapshots) do assert(count[k]==v,'warm path grew '..k..': '..count[k]..' vs '..v) end
+E.PostyQR_Frame:Show()
 combat=true
 local oldWrites,oldHooks=count.writes,count.hooks
 local pendingRow=button(nil,E.PostyQR_Frame,true);pendingRow.entry={name='Combat'}
@@ -304,4 +306,40 @@ if os.getenv('POSTY_BENCH') then
         enabled=true;trial('skin-menus',function() menu();E.PostyDDM_Close() end,1000)
     end
 end
+
+if os.getenv('POSTY_AUDIT') then
+    local function measured(label,fn,n)
+        collectgarbage('collect')
+        local before=snapshot();local heap=collectgarbage('count')
+        collectgarbage('stop')
+        local start=os.clock()
+        for i=1,n do fn() end
+        local ms=(os.clock()-start)*1000
+        local allocated=collectgarbage('count')-heap
+        collectgarbage('restart');collectgarbage('collect')
+        local retained=collectgarbage('count')-heap
+        local keys={'frames','textures','fonts','hooks','events','writes','geometry','reads','callbacks','fontWrites'}
+        local out={'POSTY_AUDIT',label,string.format('%.6f',ms),string.format('%.6f',allocated),string.format('%.6f',retained)}
+        for _,k in ipairs(keys) do out[#out+1]=tostring(count[k]-before[k]) end
+        print(table.concat(out,' '))
+    end
+    E.PostyQR_Frame:Show()
+    measured('recipient-visible',function() modules.QuickRecipients:Refresh() end,1000)
+    measured('reopen',function() E.PostyQR_Frame:Hide();E.PostyQR_Frame:Show() end,1000)
+    E.PostyQR_Frame:Hide()
+    measured('recipient-hidden',function() modules.QuickRecipients:Refresh() end,1000)
+    if source then
+        measured('menus',function() menu();E.PostyDDM_Close() end,1000)
+        measured('nested',function() menu();E.PostyDDList1.buttons[2].scripts.OnEnter(E.PostyDDList1.buttons[2]);E.PostyDDM_Close() end,1000)
+    end
+    measured('theme-hidden',function() accent={accent[1]==0 and 1 or 0,.6,.3};looks() end,1000)
+    measured('module-enable',function() modules.OpenAll:OnEnable();modules.QuickAttach:OnEnable() end,1000)
+    measured('idle-closed',function() end,1000)
+    if source then
+        menu()
+        measured('warm-check-click',function() local b=E.PostyDDList1.buttons[1];b.scripts.OnClick(b) end,1000)
+        E.PostyDDM_Close()
+    end
+end
+
 print('PASS: Posty owned controls, exact-source private menus when supplied, native actions/geometry, dynamic rows, combat, disabled/Retail gates and bounded resources')

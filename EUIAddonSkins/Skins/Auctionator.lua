@@ -691,6 +691,31 @@ end, function(S, module)
         local alpha = hidden and 0 or zoneAlpha
         if zoneHost and zoneHost:GetAlpha() ~= alpha then zoneHost:SetAlpha(alpha) end
     end
+    -- Capture only pre-existing artwork on Auctionator's own house tabs, before
+    -- the public Tab primitive adds its plate/underline. Native state/font and
+    -- late appearance writes must not reveal that superseded layer again.
+    local houseTabs = {}
+    local function HouseTab(tab, selected)
+        if not H.Allowed(tab) then return end
+        local state = houseTabs[tab]
+        if not state then
+            state = {art = {}, text = tab.Text or (tab.GetFontString and tab:GetFontString())}
+            for _, region in ipairs(H.Regions(tab)) do
+                if H.Texture(region) and region ~= tab.Icon and region ~= tab.IconMask then
+                    state.art[#state.art + 1] = region
+                end
+            end
+            houseTabs[tab] = state
+        end
+        H.Tab(tab, selected)
+        for _, region in ipairs(state.art) do
+            if region:GetAlpha() ~= 0 then region:SetAlpha(0) end
+        end
+        -- Alpha is independent of the native enabled/disabled FontObject color.
+        -- Keep logical text/metrics for native tab sizing and tooltips.
+        local text = state.text
+        if H.Allowed(text) and text.GetAlpha and text:GetAlpha() ~= 0 then text:SetAlpha(0) end
+    end
     local function ModernTabs()
         local host, container = _G.AuctionHouseFrame, _G.AuctionatorAHTabsContainer
         if not (Modern() and container and type(container.Tabs) == "table") then return end
@@ -701,7 +726,7 @@ end, function(S, module)
                 local view = tab.frameRef
                 local visible = view and view.IsShown and view:IsShown() or false
                 active = active or visible
-                H.Tab(tab, visible)
+                HouseTab(tab, visible)
                 -- LibAHTab owns the complete ordered row, including other addons.
                 -- Preserve its anchors, dimensions and hit rectangle; styling
                 -- Auctionator's subset must not bypass tabs inserted before it.
@@ -953,7 +978,7 @@ end, function(S, module)
                 local visible = f and f.IsShown and f:IsShown()
                     and (not tab.wrapperFrame or not tab.wrapperFrame.IsShown or tab.wrapperFrame:IsShown()) or false
                 active = active or visible
-                H.Tab(tab, visible)
+                HouseTab(tab, visible)
                 for _, method in ipairs(TAB_METHODS) do H.Hook(tab, method, refresh) end
                 H.Script(tab, "OnClick", refresh)
                 if tab.wrapperFrame then roots[tab.wrapperFrame] = "content" end

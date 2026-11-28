@@ -79,6 +79,10 @@ local function texture(layer, w, h)
 end
 local function fontString(text, r, g, b)
     local fs = {text = text, color = {r or 1, g or 1, b or 1}}
+    anchors(fs)
+    function fs:GetAlpha() return self.alpha or 1 end
+    function fs:SetAlpha(a) self.alpha=a end
+    function fs:SetText(value) self.text=value end
     function fs:GetObjectType() return 'FontString' end
     function fs:GetText() return self.text end
     function fs:GetTextColor() return table.unpack(self.color) end
@@ -153,7 +157,11 @@ function S.Inset(f)
     end
 end
 function S.Tab(f, opts)
-    if not f.tab then f.plate = f:CreateTexture(nil, 'BACKGROUND') end
+    if not f.tab then
+        for _,region in ipairs(f.regions) do if region.kind=='Texture' then region:SetTexture('');region:SetAtlas('') end end
+        if f.Text then f.Text:SetTextColor(0,0,0,0) end
+        f.plate = f:CreateTexture(nil, 'BACKGROUND')
+    end
     f.tab = true; if opts and opts.darkActive then f.darkActive = true end
 end
 function S.SetTabSelection(f, v) f.selected = v end
@@ -204,7 +212,16 @@ if source then
     CreateFrame=function(...)
         local f=nativeCreate(...)
         function f:IsObjectType(kind)return kind=='Frame' or kind==self.kind end
-        function f:SetText(t)self.text=t end
+        function f:SetText(t)self.text=t;if self.Text then self.Text:SetText(t)end end
+        if f.kind=='Button' then
+            for _,key in ipairs({'Left','Middle','Right','LeftActive','MiddleActive','RightActive','LeftHighlight','MiddleHighlight','RightHighlight'})do
+                f[key]=f:CreateTexture(nil,'BACKGROUND');f[key]:SetAtlas('native-'..key)
+            end
+            f.Text=fontString('');f.label=f.Text
+            function f:Enable()self.nativeSelected=false end
+            function f:Disable()self.nativeSelected=true end
+            function f:SetDisabledFontObject()self.Text:SetTextColor(1,1,1,1)end
+        end
         function f:Hide()self.shown=false end
         function f:Show()self.shown=true end
         return f
@@ -216,6 +233,11 @@ if source then
     Auctionator={Tabs={State={knownTabs={}}}}
     AuctionatorAHTabsContainer={Tabs={}}
     assert(loadfile(source))()
+    if os.getenv('AUCTION_PANEL_SOURCE') then
+        GetAppropriateTooltip=function()return {IsOwned=function()return false end}end
+        GameFontHighlightSmall={}
+        assert(loadfile(os.getenv('AUCTION_PANEL_SOURCE')))()
+    end
     local before={}
     local function add(id,auctionator)
         local view=CreateFrame('Frame',nil,AuctionHouseFrame)
@@ -242,6 +264,23 @@ if source then
     for id in pairs(lib.internalState.usedIDs)do
         lib:SetSelected(id);flush()
         assert(lib:GetButton(id).nativeSelected and lib:GetButton(id).frameRef.shown)
+    end
+    if os.getenv('AUCTION_POLISH_TEST') then
+        local owned=lib:GetButton('Auctionator_Shopping')
+        lib:SetSelected('Auctionator_Shopping');flush()
+        if os.getenv('AUCTION_TAB_CASE')~='art' then assert(owned.Text:GetAlpha()==0,'AUCTION_TAB_LABEL: native FontObject reset revealed duplicate label') end
+        owned.LeftActive:SetAtlas('restored-native-active')
+        owned.LeftActive:SetAlpha(1)
+        modules.Auctionator.refresh();flush()
+        assert(owned.LeftActive:GetAlpha()==0,'AUCTION_TAB_ART: native artwork remains behind EUI plate')
+        assert(owned.plate:GetAlpha()==1,'EUI plate was stripped')
+        local foreign=lib:GetButton('another-consumer')
+        assert(foreign.LeftActive:GetAlpha()==1 and foreign.Text:GetAlpha()==1,
+            'Foreign tab appearance changed')
+        local scan=CreateFrame('Button', 'UnrelatedScanPrices',AuctionHouseFrame)
+        scan.normal=scan:CreateTexture(nil,'ARTWORK');scan.normal:SetTexture('red-scan-art')
+        modules.Auctionator.refresh();flush()
+        assert(scan.normal:GetTexture()=='red-scan-art' and scan.normal:GetAlpha()==1)
     end
     local objects,hooks=created,hookCount
     for i=1,1000 do

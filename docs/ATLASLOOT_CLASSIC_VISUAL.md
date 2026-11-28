@@ -25,7 +25,7 @@ The displayed mode is still determined by `GUI.Nav.active`, not pending `db.GUI.
 - Soften boss/difficulty/extra selection wash from 20% to 12% accent. Keep native semantic text, selection coins, row dimensions and order.
 - Use the existing Button helper for AtlasLoot's text controls; keep footer/search/page anchors and native actions unchanged.
 
-The refinement reuses the public Shell helper used by LFG Forever on one non-interactive background host per Classic window. The host uses the native window's frame level and follows its bounds without moving the window or controls. The helper owns three reusable background textures and one size-change handler (no border or top bar); native main-window opacity applies to the host alone. A faint 1px bottom accent uses one cached texture per native dropdown and one on the existing footer band. Warm object/hook growth is checked. No global fonts, shared helper changes, polling or OnUpdate handlers were added.
+The refinement reuses the public Shell helper used by LFG Forever on one non-interactive background host per Classic window. The host sits one frame level below the native window (clamped at zero) and follows its bounds without moving the window or controls. The helper owns three reusable background textures and one size-change handler (no border or top bar); native main-window opacity applies to the host alone. A faint 1px bottom accent uses one cached texture per native dropdown and one on the existing footer band. Warm object/hook growth is checked. No global fonts, shared helper changes, polling or OnUpdate handlers were added.
 
 ## Refresh and validation
 

@@ -58,11 +58,11 @@ local function Outer(C, frame, alpha)
     local shell = frame.euiAtlasOuter
     if not shell and C.S.Shell then
         -- A dedicated cosmetic host protects native logo/art from Shell's
-        -- region stripping. Same frame level, BACKGROUND-only, no mouse input.
+        -- region stripping. Below the native frame level, BACKGROUND-only, no mouse input.
         shell = CreateFrame("Frame", nil, frame)
         shell.euiAtlasCosmetic = true
         shell:SetAllPoints(frame)
-        if shell.SetFrameLevel and frame.GetFrameLevel then shell:SetFrameLevel(frame:GetFrameLevel()) end
+        if shell.SetFrameLevel and frame.GetFrameLevel then shell:SetFrameLevel(math.max(0, frame:GetFrameLevel()-1)) end
         shell:EnableMouse(false)
         C.S.Shell(shell, {noAccent=true,noTopBar=true,noBorder=true})
         frame.euiAtlasOuter = shell

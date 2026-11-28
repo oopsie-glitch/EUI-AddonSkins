@@ -64,3 +64,21 @@ jobs:
           EXPECTED_CANDIDATE: d2905f84133b9407b3331412e65e49944c218d5a
           EXPECTED_TREE: 36a04c46079239a645788411924405068fd50f68
         run: python3 ops/scripts/publish_authorized_1_6_9.py
+
+  verify_curseforge:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 5648e521a89d4715128aaf7fa3c7427790203b5e
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: ops
+          persist-credentials: false
+      - name: Verify actual public CurseForge package without uploading
+        run: python3 ops/scripts/check_distribution_1_6_9.py

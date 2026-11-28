@@ -48,7 +48,7 @@ local function text(parent,name)
     function f:SetFont(a,b,c) assert(type(b)=='number' and b>0);self.face=a;self.size=b;self.flags=c;count.writes=count.writes+1 end
     function f:SetText(v) self.text=v end
     function f:GetText() return self.text end
-    function f:GetStringWidth() return #self.text*6 end
+    function f:GetStringWidth() return #self.text*(self.face=='eui-font' and 7 or 6) end
     function f:SetTextColor(...) put(self,'color',{...}) end
     function f:GetTextColor() return table.unpack(self.color) end
     function f:SetJustifyH() end
@@ -228,6 +228,7 @@ if source then
     local l=E.PostyDDList1;local check=l.buttons[1]
     assert(l.skinned and check.Check:GetTexture()=='solid' and check.Check:IsShown())
     assert(l.buttons[2].Text:GetText()=='|cff00ff00Class Name|r')
+    assert(l.buttons[2]:GetWidth()>=l.buttons[2].Text:GetStringWidth()+40,'native menu measured before EUI font application')
     check.scripts.OnClick(check);assert(not check.Check:IsShown() and check.UnCheck:IsShown())
     l.buttons[2].scripts.OnEnter(l.buttons[2]);assert(E.PostyDDList2:IsShown() and E.PostyDDList2.skinned)
     assert(not E.PostyDDList2.buttons[2]:IsEnabled(),'disabled native state lost')

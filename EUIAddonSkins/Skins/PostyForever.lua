@@ -114,7 +114,6 @@ local function DefineSkin()
                     end
                     local hover = row.GetHighlightTexture and H.Texture(row:GetHighlightTexture())
                     if hover then hover:SetColorTexture(1, 1, 1, 0.08); hover:SetBlendMode("BLEND") end
-                    Font(row.Text) -- Retain inline class colours and native disabled/title RGB.
                     MenuCheck(row)
                     painted[row] = generation
                 end
@@ -196,6 +195,14 @@ local function DefineSkin()
         -- even an all-modules-disabled profile must acquire the core menu button.
         H.Hook(app, "OnInitialize", Discover)
         H.Hook(app, "CreateAboutFrame", About)
+        -- Style text at the completed row builder, BEFORE native Layout measures
+        -- its width. Never resize menu rows or repaint fonts after measurement.
+        H.Hook(_G, "PostyDDM_AddButton", function(_, level)
+            if _G.PostyDDM_OPEN_MENU ~= _G.Postal_DropDownMenu or not Ready() then return end
+            local list = _G["PostyDDList" .. (level or 1)]
+            local row = list and list.buttons and list.buttons[list.numButtons]
+            if H.Allowed(row) and row:GetParent() == list then Font(row.Text) end
+        end)
         H.Hook(_G, "PostyDDM_Toggle", function(level) Menu(level) end)
         module.refresh = function()
             if not Ready() then return end

@@ -21,7 +21,7 @@ Posty augments the native mailbox; it has no independent main mail window. Its o
 | About/Copy | Public Shell without a top stripe, native edit/copy behavior, close and scrollbar helpers |
 | Typography | Guarded existing font size with current EUI font; no text/content or class-color rewriting |
 
-Private menus are built by PostyDDM_Toggle -> initialize -> AddButton -> Layout -> Show. One addon-specific post-hook styles the completed active level. Rows reuse native check visibility and native hover behavior; a row click repairs only the check artwork reset by native UpdateCheck. Current active rows alone are visited. Nested menu anchors, dismissal, radio values and callbacks remain native.
+Private menus are built by PostyDDM_Toggle -> initialize -> AddButton -> Layout -> Show. One addon-specific post-hook styles the completed active level. A private AddButton post-hook applies fonts before native Layout measures widths; no menu geometry is imposed. An already-open menu at late activation keeps its existing font until its next native rebuild, and font-theme changes reach menu text on the next rebuild so measurement stays native. Rows reuse native check visibility and native hover behavior; a row click repairs only the check artwork reset by native UpdateCheck. Current active rows alone are visited. Nested menu anchors, dismissal, radio values and callbacks remain native.
 
 Completed module OnEnable paths discover a fixed set of verified owned controls. QR.Refresh inspects only its direct recipient pool after native entries are assigned. CarbonCopy and About have narrow first-construction hooks. No mail data/update/processing paths, global frame constructors, mailbox layout, shared dropdowns or OnUpdate handlers are hooked.
 

@@ -283,8 +283,8 @@ if source then
             assert(tab.firstPaintWidth==90 and tab.fontReadyAtPaint,
                 'Tab was painted before native width/font registration completed')
         end
-        local hooks,objects=hookCount,created
         flush()
+        local hooks,objects=hookCount,created
         local points,hit=tab.points,tab.hit
         tab:SetWidth(137) -- native geometry change; skin must follow, never reset it
         modules.Auctionator.refresh();flush()

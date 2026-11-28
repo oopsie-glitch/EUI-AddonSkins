@@ -20,14 +20,15 @@ end
 local function Alpha(group, fallback)
     return group and group.bgColor and group.bgColor.a or fallback
 end
-local function Backdrop(C, f, alpha)
+local function Backdrop(C, f, alpha, noFill)
     local H, S = C.H, C.S
     if not H.Allowed(f) or not f.GetBackdrop or not f:GetBackdrop() or not S.GetPanelColor then return end
     H.ThinBackdrop(f)
     local backdrop = f:GetBackdrop()
-    if backdrop.bgFile ~= "Interface/Buttons/WHITE8X8" then
+    local fill = not noFill and "Interface/Buttons/WHITE8X8" or nil
+    if backdrop.bgFile ~= fill then
         -- Keep the native bounds. Remove only the old tooltip/stone fill.
-        backdrop.bgFile = "Interface/Buttons/WHITE8X8"
+        backdrop.bgFile = fill
         f:SetBackdrop(backdrop)
     end
     local r,g,b,a = S.GetPanelColor()
@@ -39,30 +40,71 @@ local function Backdrop(C, f, alpha)
         f:SetBackdropBorderColor(.055,.055,.055,1)
     end
 end
-local function Solid(C, texture, alpha, dirty)
+local function Solid(C, texture, alpha, dirty, reading)
     if not C.H.Texture(texture) or not C.S.GetPanelColor then return end
     local r,g,b,a = C.S.GetPanelColor()
     a = alpha or a
+    -- A quiet 2.5% neutral lift of the current EUI tone, not another fill
+    -- layer or independent palette. Native opacity still applies once.
+    if reading then r,g,b = r+(1-r)*.025,g+(1-g)*.025,b+(1-b)*.025 end
     if dirty or texture.euiAtlasR ~= r or texture.euiAtlasG ~= g
         or texture.euiAtlasB ~= b or texture.euiAtlasA ~= a then
         texture:SetColorTexture(r,g,b,a)
         texture.euiAtlasR,texture.euiAtlasG,texture.euiAtlasB,texture.euiAtlasA = r,g,b,a
     end
 end
+
+local function Outer(C, frame, alpha)
+    local shell = frame.euiAtlasOuter
+    if not shell and C.S.Shell then
+        -- A dedicated cosmetic host protects native logo/art from Shell's
+        -- region stripping. Same frame level, BACKGROUND-only, no mouse input.
+        shell = CreateFrame("Frame", nil, frame)
+        shell.euiAtlasCosmetic = true
+        shell:SetAllPoints(frame)
+        if shell.SetFrameLevel and frame.GetFrameLevel then shell:SetFrameLevel(frame:GetFrameLevel()) end
+        shell:EnableMouse(false)
+        C.S.Shell(shell, {noAccent=true,noTopBar=true,noBorder=true})
+        frame.euiAtlasOuter = shell
+    end
+    if shell and shell:GetAlpha() ~= (alpha or 1) then shell:SetAlpha(alpha or 1) end
+    return shell ~= nil
+end
+local function BottomAccent(C, frame, anchor)
+    if not C.H.Allowed(frame) or not C.H.Texture(anchor) and anchor ~= frame then return end
+    local bar = frame.euiAtlasBottom
+    if not bar then
+        bar = frame:CreateTexture(nil, "OVERLAY")
+        bar:SetPoint("BOTTOMLEFT", anchor, "BOTTOMLEFT")
+        bar:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT")
+        bar:SetHeight(1)
+        frame.euiAtlasBottom = bar
+    end
+    local r,g,b
+    if ns.AccentBarColor then r,g,b = ns.AccentBarColor(C.S) else r,g,b = C.S.GetAccentColor() end
+    local a = (not ns.AccentBarShown or ns.AccentBarShown()) and .3 or 0
+    if bar.euiR ~= r or bar.euiG ~= g or bar.euiB ~= b or bar.euiA ~= a then
+        bar:SetColorTexture(r,g,b,a)
+        bar.euiR,bar.euiG,bar.euiB,bar.euiA = r,g,b,a
+    end
+end
+
 local function Surfaces(C)
     local gui = GUI()
     local frame = gui and gui.frame
     if not frame then return end
     local db = _G.AtlasLoot.db and _G.AtlasLoot.db.GUI or {}
-    Backdrop(C, frame, Alpha(db.mainFrame))
+    local outer = Outer(C, frame, Alpha(db.mainFrame))
+    Backdrop(C, frame, Alpha(db.mainFrame), outer)
     Backdrop(C, frame.titleFrame, Alpha(db.mainFrame and db.mainFrame.title))
     local content = frame.contentFrame
     if content then
         Solid(C, content.topBG, Alpha(db.contentTopBar), C.surfaceDirty)
         Solid(C, content.downBG, Alpha(db.contentBottomBar), C.surfaceDirty)
+        BottomAccent(C, content, content.downBG)
         -- Background images are optional native content, not obsolete decoration.
         if not (db.content and db.content.showBgImage and gui.curBgInfo and gui.curBgInfo[2]) then
-            Solid(C, content.itemBG, Alpha(db.content), C.surfaceDirty)
+            Solid(C, content.itemBG, Alpha(db.content), C.surfaceDirty, true)
         end
     end
     C.surfaceDirty = nil
@@ -85,6 +127,7 @@ end
 
 Visit = function(C, f, kind, refresh)
     local H, S = C.H, C.S
+    if f.euiAtlasCosmetic then return true end
     local name = f.GetName and f:GetName() or ""
     if GUI() and f == GUI().frame then
         -- The expansion logo is a foreground Texture on the main window itself.
@@ -115,7 +158,8 @@ Visit = function(C, f, kind, refresh)
     end
     if name:match("^AtlasLoot%-DropDown%-%d+$") then
         -- One native arrow button: avoid a second arrow on the field itself.
-        S.Button(f, {"label", "title"})
+        BottomAccent(C, f, f)
+        S.Button(f, {"label", "title", "euiAtlasBottom"})
         if f.GetBackdrop and f:GetBackdrop() then f:SetBackdrop(nil) end
         if H.Allowed(f.button) then
             S.SoftPageButton(f.button, "v")

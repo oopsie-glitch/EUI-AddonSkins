@@ -125,8 +125,13 @@ end
     for p in paths:
         with urllib.request.urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/95c2d6b3b2a512aef03d8242d07f1418e3eb3b27/"+p,timeout=60) as r:
             baseline[p]=r.read().decode()
+    # Compare both the isolation baseline and the visually reviewed first pass.
+    prior={}
+    for p in paths:
+        with urllib.request.urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/dc5c25e6b8bbc4218a4d98fef81f6d3976aab832/"+p,timeout=60) as response:
+            prior[p]=response.read().decode()
     results={}
-    for label, files in (("PR104",baseline),("candidate",candidate)):
+    for label, files in (("PR104",baseline),("PR105-first-pass",prior),("candidate",candidate)):
         for p in paths: Path(p).write_text(files[p])
         trials=[run("print=function()end\n"+bench,True) for _ in range(5)]
         results[label]={k:statistics.median(t[k] for t in trials) for k in trials[0]}

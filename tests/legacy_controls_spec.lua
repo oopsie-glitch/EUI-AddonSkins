@@ -2069,6 +2069,7 @@ assert(item.icon.crop and item.overlay.alpha == 1 and item.phaseIndicator.alpha 
 assert(item.label.textColor[3] == 0.9 and not item.button and not modelArt.crop)
 assert(selection.euiAtlasSelection.color[4] == 0.12 and selection.coin.alpha == 1 and not selection.checkbox)
 assert(dropdown.button and not dropdown.dropdown and dropdown.button.glyph == 'v')
+assert(dropdown.euiAtlasBottom.color[4]==.3 and dropdown.euiAtlasBottom.height==1)
 assert(selectFrame.backdrop.edgeSize == 1 and selectFrame.color[1] == .02 and favourites.GUI.frame.shellOptions.noBorder)
 local pageButton = frame('Button', 'AtlasLoot-nextPageButton', atlasRoot)
 modules.AtlasLootContinued.refresh(); flush(); assert(pageButton.glyph == '>')

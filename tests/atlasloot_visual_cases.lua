@@ -40,13 +40,22 @@ return function(ctx)
     assert(c.topBG.color[1]==.02 and c.itemBG.color[4]==.45 and c.downBG.color[4]==.55,
         'Classic matte surfaces must use EUI RGB and preserve separate native opacity')
     assert(root.color[4]==.77 and root.titleFrame.color[4]==.88)
-    assert(root.backdrop.bgFile=='Interface/Buttons/WHITE8X8' and root.backdrop.edgeSize==1)
+    assert(root.backdrop.bgFile==nil and root.backdrop.edgeSize==1)
+    assert(root.euiAtlasOuter.shell and root.euiAtlasOuter:GetAlpha()==.77)
+    assert(root.euiAtlasOuter.mouseEnabled==false and root.euiAtlasOuter.allPoints==root)
+    assert(root.euiAtlasOuter.shellOptions.noBorder and root.euiAtlasOuter.shellOptions.noTopBar)
+    assert(c.itemBG.color[1]==.02+(1-.02)*.025,'Reading surface must lift the theme tone, not use an independent palette')
+    assert(c.euiAtlasBottom.color[4]==.3 and c.euiAtlasBottom.height==1)
+    local outer=root.euiAtlasOuter
     assert(c.map.path=='native-dungeon-map' and title.textColor[2]==.7)
     assert(search.input and next.glyph=='>' and root.width==920 and root.height==600)
     local hooks,regions,writes=ctx.hooks(),#c.regions,c.topBG.writes+c.itemBG.writes+c.downBG.writes
     for _=1,100 do owner.refresh();flush()end
-    assert(ctx.hooks()==hooks and #c.regions==regions)
+    assert(ctx.hooks()==hooks and #c.regions==regions and root.euiAtlasOuter==outer)
     assert(c.topBG.writes+c.itemBG.writes+c.downBG.writes==writes,'Warm refresh rewrote unchanged surfaces')
+    db.mainFrame.bgColor.a=0
+    owner.refresh();flush();assert(root.euiAtlasOuter:GetAlpha()==0)
+    db.mainFrame.bgColor.a=.77
     db.content.bgColor.a=0
     gui.RefreshContentBackGround();flush();assert(c.itemBG.color[4]==0,'Zero opacity must remain valid')
     db.content.showBgImage=true

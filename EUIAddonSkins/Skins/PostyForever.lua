@@ -179,8 +179,10 @@ local function DefineSkin()
             if copy then Button(copy.button, "icon") end
             Recipients(); About()
         end
-        for _, part in app:IterateModules() do
-            H.Hook(part, "OnEnable", Discover)
+        local visibleModules = {OpenAll = true, Select = true, BlackBook = true,
+            QuickAttach = true, QuickRecipients = true, CarbonCopy = true, Forward = true, DoNotWant = true}
+        for name, part in app:IterateModules() do
+            if visibleModules[name] then H.Hook(part, "OnEnable", Discover) end
             if part == (app.GetModule and app:GetModule("QuickRecipients", true)) then
                 H.Hook(part, "Refresh", Recipients)
             end
@@ -188,6 +190,9 @@ local function DefineSkin()
                 H.Hook(part, "CreateButton", function() Button(part.button, "icon") end)
             end
         end
+        -- If our ADDON_LOADED handler runs before AceAddon initialization,
+        -- even an all-modules-disabled profile must acquire the core menu button.
+        H.Hook(app, "OnInitialize", Discover)
         H.Hook(app, "CreateAboutFrame", About)
         H.Hook(_G, "PostyDDM_Toggle", function(level) Menu(level) end)
         module.refresh = function()

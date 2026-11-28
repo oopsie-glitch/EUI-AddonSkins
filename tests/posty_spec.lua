@@ -173,6 +173,10 @@ local ns={IsEnabled=function() return enabled end,AccentBarColor=S.GetAccentColo
 assert(loadfile('EUIAddonSkins/Widgets.lua','t',E))('EUIAddonSkins',ns)
 local registration
 ns.RegisterSkinDefinition=function(id,fn) assert(id=='PostyForever');registration=fn end
+app.OnInitialize=function()
+    button('Postal_ModuleMenuButton',E.MailFrame)
+    app.OnInitialize=nil
+end
 local module
 ns.RegisterModule=function(id,label,available,install)
     module={id=id,skin=S,available=available,install=install};assert(label=='Posty Forever')
@@ -190,6 +194,7 @@ if os.getenv('POSTY_BENCH') then
     print(string.format('POSTY_BENCH activation %.6f %.6f %d %d %d %d',(os.clock()-coldStart)*1000,collectgarbage('count')-coldHeap,
         count.frames-coldBefore.frames,count.textures-coldBefore.textures,count.hooks-coldBefore.hooks,0))
 end
+app:OnInitialize();assert(E.Postal_ModuleMenuButton.skinned,'late Ace initialization missed core menu')
 assert(E.MailFrame.skinned==nil and E.InboxFrame.skinned==nil and E.SendMailFrame.skinned==nil,'borrowed mailbox changed')
 assert(E.PostalOpenAllButton.skinned and E.Postal_BlackBookButton.skinned)
 assert(E.Postal_QuickAttachButton17.icon:GetTexture()=='native-item-icon' and E.Postal_QuickAttachButton17.icon:GetAlpha()==1)

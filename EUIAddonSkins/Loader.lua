@@ -37,6 +37,7 @@ ns.skinCatalog = {
     {id = "OneForAll", label = "OneForAll", targets = {"OneForAll"}},
     {id = "PallyPower", label = "PallyPower", targets = {"PallyPower"}},
     {id = "Pawn", label = "Pawn", targets = {"Pawn"}},
+    {id = "PostyForever", label = "Posty Forever", targets = {"Posty_Forever"}},
     {id = "PremadeGroupsFilter", label = "Premade Groups Filter", targets = {"PremadeGroupsFilter"}},
     {id = "QuestCompletist", label = "Quest Completist", targets = {"QuestCompletist"}},
     {id = "Questie", label = "Questie", targets = {"Questie"}},

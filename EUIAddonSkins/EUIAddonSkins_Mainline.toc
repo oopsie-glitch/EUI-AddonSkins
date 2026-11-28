@@ -55,6 +55,7 @@ Skins\NovaInstanceTracker.lua
 Skins\OneForAll.lua
 Skins\PallyPower.lua
 Skins\Pawn.lua
+Skins\PostyForever.lua
 Skins\PremadeGroupsFilter.lua
 Skins\QuestCompletist.lua
 Skins\Questie.lua

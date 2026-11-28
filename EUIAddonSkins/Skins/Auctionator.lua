@@ -691,6 +691,63 @@ end, function(S, module)
         local alpha = hidden and 0 or zoneAlpha
         if zoneHost and zoneHost:GetAlpha() ~= alpha then zoneHost:SetAlpha(alpha) end
     end
+    -- Capture only pre-existing artwork on Auctionator's own house tabs, before
+    -- the public Tab primitive adds its plate/underline. Native state/font and
+    -- late appearance writes must not reveal that superseded layer again.
+    local houseTabs = {}
+    local function HouseTab(tab, selected)
+        if not H.Allowed(tab) or not S.Tab then return end
+        local state = houseTabs[tab]
+        if not state then
+            state = {art = {}, text = tab.Text or (tab.GetFontString and tab:GetFontString())}
+            local function Native(region)
+                if H.Texture(region) and region ~= tab.Icon and region ~= tab.IconMask then state.art[region] = true end
+            end
+            for _, key in ipairs({"Left","Middle","Right","LeftActive","MiddleActive","RightActive",
+                "LeftDisabled","MiddleDisabled","RightDisabled","LeftHighlight","MiddleHighlight","RightHighlight"}) do
+                Native(tab[key])
+            end
+            for _, region in ipairs(tab.TabTextures or {}) do Native(region) end
+            for _, getter in ipairs({"GetNormalTexture","GetPushedTexture","GetDisabledTexture","GetHighlightTexture"}) do
+                if tab[getter] then Native(tab[getter](tab)) end
+            end
+            houseTabs[tab] = state
+        end
+        H.Tab(tab, selected)
+        for region in pairs(state.art) do
+            if region:GetAlpha() ~= 0 then region:SetAlpha(0) end
+        end
+        -- Alpha is independent of the native enabled/disabled FontObject color.
+        -- Keep logical text/metrics for native tab sizing and tooltips.
+        local text = state.text
+        if H.Allowed(text) and text.GetAlpha and text:GetAlpha() ~= 0 then text:SetAlpha(0) end
+    end
+    -- Paint only completed native tab buttons before the first displayed frame.
+    -- Content discovery remains coalesced; LibAHTab/PanelTemplates still own
+    -- dimensions, anchors and every native initialization/reopen operation.
+    local function CompleteHouseTabs(container)
+        if not ns.IsEnabled(module) then return end
+        if InCombatLockdown() then waiting = true; return end
+        if Stock() then return end
+        if Modern() then
+            if not container or type(container.Tabs) ~= "table" then return end
+            for _, tab in ipairs(container.Tabs) do
+                if H.Allowed(tab) then
+                    local view = tab.frameRef
+                    HouseTab(tab, view and view.IsShown and view:IsShown() or false)
+                end
+            end
+        else
+            for _, details in ipairs(A.Tabs.State.knownTabs or {}) do
+                local tab = _G["AuctionatorTabs_" .. details.name]
+                if H.Allowed(tab) then
+                    local view = _G[details.tabFrameName]
+                    HouseTab(tab, view and view.IsShown and view:IsShown()
+                        and (not tab.wrapperFrame or not tab.wrapperFrame.IsShown or tab.wrapperFrame:IsShown()) or false)
+                end
+            end
+        end
+    end
     local function ModernTabs()
         local host, container = _G.AuctionHouseFrame, _G.AuctionatorAHTabsContainer
         if not (Modern() and container and type(container.Tabs) == "table") then return end
@@ -701,7 +758,7 @@ end, function(S, module)
                 local view = tab.frameRef
                 local visible = view and view.IsShown and view:IsShown() or false
                 active = active or visible
-                H.Tab(tab, visible)
+                HouseTab(tab, visible)
                 -- LibAHTab owns the complete ordered row, including other addons.
                 -- Preserve its anchors, dimensions and hit rectangle; styling
                 -- Auctionator's subset must not bypass tabs inserted before it.
@@ -953,7 +1010,7 @@ end, function(S, module)
                 local visible = f and f.IsShown and f:IsShown()
                     and (not tab.wrapperFrame or not tab.wrapperFrame.IsShown or tab.wrapperFrame:IsShown()) or false
                 active = active or visible
-                H.Tab(tab, visible)
+                HouseTab(tab, visible)
                 for _, method in ipairs(TAB_METHODS) do H.Hook(tab, method, refresh) end
                 H.Script(tab, "OnClick", refresh)
                 if tab.wrapperFrame then roots[tab.wrapperFrame] = "content" end
@@ -1026,7 +1083,10 @@ end, function(S, module)
         {"AuctionatorListImportFrameMixin", "OnLoad", "dialog"},
         {"AuctionatorExportTextFrameMixin", "OnLoad", "dialog"},
     }) do
-        H.Hook(_G[entry[1]], entry[2], function(f) Remember(f, entry[3]) end)
+        H.Hook(_G[entry[1]], entry[2], function(f)
+            Remember(f, entry[3])
+            if entry[1] == "AuctionatorTabContainerMixin" then CompleteHouseTabs(f) end
+        end)
     end
     if A.Dialogs then
         for _, method in ipairs({"ShowEditBox", "ShowConfirm", "ShowConfirmAlt", "ShowMoney"}) do
@@ -1051,6 +1111,8 @@ end, function(S, module)
     end)
     module.refresh = refresh
     if S.OnLooksChanged then S.OnLooksChanged(refresh) end
+    -- Covers already-built/late-loaded UI without waiting for the first queue.
+    CompleteHouseTabs(_G.AuctionatorAHTabsContainer)
     refresh()
 end)
 

@@ -65,7 +65,7 @@ local function DefineSkin()
             if not checks[cb] then soft.Checkbox(cb, {hover = 0.08, borderInset = 4}) end
             local tick = cb.GetCheckedTexture and H.Texture(cb:GetCheckedTexture())
             if tick then
-                tick:SetTexCoord(0, 1, 0, 1); Accent(tick)
+                tick:SetTexCoord(0, 1, 0, 1); Accent(tick); tick:SetVertexColor(1, 1, 1, 1)
                 tick:ClearAllPoints(); tick:SetPoint("CENTER", cb, "CENTER"); tick:SetSize(8, 8)
             end
             Font(cb.text)

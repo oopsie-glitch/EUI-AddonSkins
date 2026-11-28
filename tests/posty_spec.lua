@@ -166,7 +166,8 @@ S.Button=function(f,keys)
     paint(f);local keep={};for _,k in ipairs(keys or {}) do if f[k] then keep[f[k]]=true end end
     for _,r in ipairs(f.regions) do if r.kind=='Texture' and not keep[r] then r:SetAlpha(0) end end
 end
-S.Checkbox=paint;S.PageButton=paint
+S.Checkbox=function(f) paint(f);if f.tick then f.tick:SetVertexColor(table.unpack(accent)) end end
+S.PageButton=paint
 S.StateButtonLabel=function(f) f.stateLabel=true end
 local looks;S.OnLooksChanged=function(fn) assert(not looks);looks=fn end
 local ns={IsEnabled=function() return enabled end,AccentBarColor=S.GetAccentColor,AccentBarShown=function() return true end}
@@ -196,6 +197,7 @@ if os.getenv('POSTY_BENCH') then
 end
 app:OnInitialize();assert(E.Postal_ModuleMenuButton.skinned,'late Ace initialization missed core menu')
 assert(E.MailFrame.skinned==nil and E.InboxFrame.skinned==nil and E.SendMailFrame.skinned==nil,'borrowed mailbox changed')
+assert(E.PostalInboxCB1.tick.vertex[1]==1 and E.PostalInboxCB1.tick.vertex[2]==1,'square check double-tinted by public checkbox helper')
 assert(E.PostalOpenAllButton.skinned and E.Postal_BlackBookButton.skinned)
 assert(E.Postal_QuickAttachButton17.icon:GetTexture()=='native-item-icon' and E.Postal_QuickAttachButton17.icon:GetAlpha()==1)
 assert(recipient.Text:GetText()=='|cff00ff00Class Name|r')

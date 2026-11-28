@@ -166,7 +166,8 @@ function S.Tab(f, opts)
     if not f.tab then
         for _,region in ipairs(f.regions) do if region.kind=='Texture' then region:SetTexture('');region:SetAtlas('') end end
         if f.Text then f.Text:SetTextColor(0,0,0,0) end
-        f.plate = f:CreateTexture(nil, 'BACKGROUND')
+        f.firstPaintWidth=f.w;f.fontReadyAtPaint=f.nativeFontReady
+        f.plate = f:CreateTexture(nil, 'BACKGROUND');f.plate:SetAllPoints(f)
     end
     f.tab = true; if opts and opts.darkActive then f.darkActive = true end
 end
@@ -243,6 +244,55 @@ if source then
         GetAppropriateTooltip=function()return {IsOwned=function()return false end}end
         GameFontHighlightSmall={}
         assert(loadfile(os.getenv('AUCTION_PANEL_SOURCE')))()
+    end
+    if os.getenv('AUCTION_CONSTRUCTOR_SOURCE') and os.getenv('AUCTION_INIT_ORDER') then
+        AuctionHouseFrame.BuyTab,AuctionHouseFrame.SellTab,AuctionHouseFrame.AuctionsTab=table.unpack(AuctionHouseFrame.Tabs)
+        Auctionator.Constants={IsForever=os.getenv('AUCTION_CLIENT')~='retail'}
+        Auctionator.Debug={Message=function()end}
+        Auctionator.Config={Options={SMALL_TABS='small'},Get=function()return false end}
+        Auctionator.RegisterFontRoot=function(f)f.nativeFontReady=true end
+        AuctionatorConfigTabMixin={OpenOptions=function()end}
+        AUCTIONATOR_L_OPEN_ADDON_OPTIONS='Options'
+        DynamicResizeButton_Resize=function()end -- unrelated options button
+        local oldCreate=CreateFrame
+        CreateFrame=function(...)
+            local f=oldCreate(...)
+            function f:SetFrameStrata(v)self.strata=v end
+            function f:RegisterForClicks()end
+            return f
+        end
+        assert(loadfile(os.getenv('AUCTION_CONSTRUCTOR_SOURCE')))()
+        AuctionatorAHTabsContainer=CreateFrame('Frame',nil,AuctionHouseFrame)
+        AuctionatorAHTabsContainer.Tabs={}
+        Auctionator.Tabs.State.knownTabs={
+            {name='Shopping',textLabel='Shopping',tabHeader='Shopping',tabFrameName='AuctionatorShoppingFrame',tabTemplate='test',tabOrder=1},
+            {name='Selling',textLabel='Selling',tabHeader='Selling',tabFrameName='AuctionatorSellingFrame',tabTemplate='test',tabOrder=2}}
+        local mode=os.getenv('AUCTION_INIT_ORDER')
+        local widthWrites=geometryWrites
+        if mode=='existing' then AuctionatorTabContainerMixin.OnLoad(AuctionatorAHTabsContainer) end
+        if mode=='combat' then combat=true end
+        modules.Auctionator.install(S,modules.Auctionator)
+        if mode~='existing' then AuctionatorTabContainerMixin.OnLoad(AuctionatorAHTabsContainer) end
+        local tab=AuctionatorAHTabsContainer.Tabs[1]
+        if mode=='combat' then
+            assert(not tab.tab,'Combat constructor applied styling')
+            combat=false;modules.Auctionator.refresh();flush()
+        else
+            assert(tab.tab and tab.plate:GetAlpha()==1 and tab.Text:GetAlpha()==0,
+                'AUCTION_FIRST_PAINT: completed tabs waited for deferred styling')
+            assert(tab.firstPaintWidth==90 and tab.fontReadyAtPaint,
+                'Tab was painted before native width/font registration completed')
+        end
+        local hooks,objects=hookCount,created
+        flush()
+        local points,hit=tab.points,tab.hit
+        tab:SetWidth(137) -- native geometry change; skin must follow, never reset it
+        modules.Auctionator.refresh();flush()
+        assert(tab.w==137 and tab.points==points and tab.hit==hit and tab.plate.all==tab)
+        for _=1,100 do modules.Auctionator.refresh();flush()end
+        assert(created==objects and hookCount==hooks,'Warm tab initialization grew resources')
+        print('PASS: actual constructor '..mode..' paints completed native tabs before queued work; native widths survive')
+        return
     end
     local before={}
     local function add(id,auctionator)

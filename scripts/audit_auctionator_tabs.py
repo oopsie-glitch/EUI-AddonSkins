@@ -15,6 +15,9 @@ for name in ('PanelTemplates_SelectTab','PanelTemplates_DeselectTab'):
     start=panels.index('function '+name+'(');end=panels.index('\nend',start)+4
     parts.append(panels[start:end])
 native=ROOT/'panels.lua';native.write_text('\n'.join(parts))
+constructor=fetch('https://raw.githubusercontent.com/fiote/AuctionatorForever/'+PIN+'/Source_ModernAH/Tabs/Mixins/TabContainer.lua')
+ctor=ROOT/'constructor.lua';ctor.write_text(constructor)
+os.environ['AUCTION_CONSTRUCTOR_SOURCE']=str(ctor)
 os.environ.update(CHEAP_AHTAB_SOURCE='/tmp/cheap-ahtab.lua',AUCTION_PANEL_SOURCE=str(native),AUCTION_POLISH_TEST='1')
 lua=ctypes.CDLL('liblua5.4.so.0');lua.luaL_newstate.restype=ctypes.c_void_p
 lua.luaL_openlibs.argtypes=[ctypes.c_void_p];lua.luaL_loadstring.argtypes=[ctypes.c_void_p,ctypes.c_char_p]
@@ -48,6 +51,24 @@ os.environ['AUCTION_PRESTYLED']='1'
 rc,value=run(fixture);assert not rc,value
 os.environ.pop('AUCTION_PRESTYLED')
 print('PASS: real native LibAHTab/PanelTemplates, both restoration cases, three load orders, pre-styled tabs, foreign tabs and red Scan Prices exclusion')
+# Compare the actual completed constructor against release and the prior draft.
+prior=ROOT/'prior.lua'
+prior.write_text(fetch('https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/fa1933eb4b86d73470c605e1cb09a63b914781e9/EUIAddonSkins/Skins/Auctionator.lua'))
+for reference in (old,prior):
+ os.environ['CHEAP_AUCTIONATOR_SOURCE']=str(reference)
+ for mode in ('existing','cold'):
+  os.environ['AUCTION_INIT_ORDER']=mode
+  rc,value=run(fixture)
+  assert rc and 'AUCTION_FIRST_PAINT' in value,(str(reference),mode,value)
+ print('EXPECTED_FIRST_PAINT_FAILURE',reference.name)
+os.environ.pop('CHEAP_AUCTIONATOR_SOURCE')
+for client in ('retail','forever'):
+ os.environ['AUCTION_CLIENT']=client
+ for mode in ('existing','cold','combat'):
+  os.environ['AUCTION_INIT_ORDER']=mode
+  rc,value=run(fixture);assert not rc,value
+os.environ.pop('AUCTION_INIT_ORDER')
+print('PASS: actual container constructor, first-paint ordering, late activation, combat and native geometry for both API identities')
 # Native full-row positional/selection tests above run 2,000 warm switches.
 # Repeated whole fixture trials are not a live FPS measurement.
 bench=fixture.replace("for i=1,1000 do", "local bench_start=os.clock();collectgarbage('collect');local bench_memory=collectgarbage('count')\n    for i=1,1000 do")

@@ -98,11 +98,11 @@ try:
     common=common.replace("assert(dropdown.dropdown and dropdown.button.glyph == 'v')",
         "assert((dropdown.dropdown or dropdown.button) and dropdown.button.glyph == 'v')")
     common=common.replace("assert(selection.euiAtlasSelection.color[4] == 0.2",
-        "assert((selection.euiAtlasSelection.color[4] == 0.2 or selection.euiAtlasSelection.color[4] == 0.12)")
+        "assert((selection.euiAtlasSelection.color[4] == 0.2 or selection.euiAtlasSelection.color[4] == 0.12 or selection.euiAtlasSelection.color[4] == 0.14)")
     common=common.replace("f.button = true", "f.button = f.button or true")
     common=common.replace("assert(popup.panelOptions.noBorder and popup.panelOptions.inset)",
         "assert(popup.panelOptions or popup.backdrop.edgeSize == 1)")
-    common=common.replace("assert(popup.panel and popupRow.button", "assert(popupRow.button")
+    common=common.replace("assert(popup.panel and popupRow.button", "assert((popupRow.button or popupRow.euiAtlasSelection)")
     common=common.replace("local selector = {frame = selectFrame,",
         "selectFrame:SetBackdrop({bgFile='native',edgeFile='native-border',edgeSize=16})\nlocal selector = {frame = selectFrame,")
     common=common.replace("assert(selectFrame.panelOptions.noBorder and selectFrame.panelOptions.inset and favourites.GUI.frame.shellOptions.noBorder)",
@@ -130,8 +130,12 @@ end
     for p in paths:
         with urllib.request.urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/dc5c25e6b8bbc4218a4d98fef81f6d3976aab832/"+p,timeout=60) as response:
             prior[p]=response.read().decode()
+    approved={}
+    for p in paths:
+        with urllib.request.urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/3356b5b3cfb0ed454f945cf3c8dd2b9832351837/"+p,timeout=60) as response:
+            approved[p]=response.read().decode()
     results={}
-    for label, files in (("PR104",baseline),("PR105-first-pass",prior),("candidate",candidate)):
+    for label, files in (("PR104",baseline),("PR105-first-pass",prior),("PR105-gradient-pass",approved),("candidate",candidate)):
         for p in paths: Path(p).write_text(files[p])
         trials=[run("print=function()end\n"+bench,True) for _ in range(5)]
         results[label]={k:statistics.median(t[k] for t in trials) for k in trials[0]}

@@ -2069,7 +2069,7 @@ atlasRoot:SetBackdropBorderColor(1, 1, 1, 1)
 assert(atlasRoot.border[1] == 0.055, 'AtlasLoot native redraw must not restore a white outer border')
 assert(item.icon.crop and item.overlay.alpha == 1 and item.phaseIndicator.alpha == 1 and item.overlay.color[3] == 0.9)
 assert(item.label.textColor[3] == 0.9 and not item.button and not modelArt.crop)
-assert(selection.euiAtlasSelection.color[4] == 0.12 and selection.coin.alpha == 1 and not selection.checkbox)
+assert(selection.euiAtlasSelection.color[4] == 0.14 and selection.coin.alpha == 1 and not selection.checkbox)
 assert(dropdown.button and not dropdown.dropdown and dropdown.button.glyph == 'v')
 assert(dropdown.euiAtlasBottom.color[4]==.3 and dropdown.euiAtlasBottom.height==1)
 assert(selectFrame.backdrop.edgeSize == 1 and selectFrame.color[1] == .02 and favourites.GUI.frame.shellOptions.noBorder)
@@ -2077,7 +2077,7 @@ local pageButton = frame('Button', 'AtlasLoot-nextPageButton', atlasRoot)
 modules.AtlasLootContinued.refresh(); flush(); assert(pageButton.glyph == '>')
 assert(dropdown.par:Toggle() == 'popup-native')
 assert(popup.backdrop.edgeSize == 1 and popup.color[1] == .02)
-assert(popupRow.button and popupRow.check.alpha == 1 and popupRow.label.textColor[2] == 0.8,
+assert(not popupRow.button and popupRow.euiAtlasSelection and popupRow.check.alpha == 1 and popupRow.label.textColor[2] == 0.8,
     'AtlasLoot popup must be styled synchronously, without waiting for a timer')
 flush(); selection:SetChecked(false); flush(); assert(selection.euiAtlasSelection.color[4] == 0)
 local hook, objects = atlasGUI.Toggle, #selection.regions

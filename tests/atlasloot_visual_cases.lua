@@ -19,6 +19,7 @@ return function(ctx)
     local title=c:CreateFontString(nil,'ARTWORK','GameFontNormal')
     title:SetTextColor(.1,.7,.2,1)
     local search=frame('EditBox','AtlasLoot_GUI-ItemFrame-SearchBox',c)
+    c.searchBox=search
     local next=frame('Button','AtlasLoot_GUI-ItemFrame-nextPageButton',c)
     root.width,root.height=920,600
     root:SetFrameLevel(5)
@@ -46,7 +47,7 @@ return function(ctx)
     assert(root.euiAtlasOuter.mouseEnabled==false and root.euiAtlasOuter.allPoints==root)
     assert(root.euiAtlasOuter:GetFrameLevel()==4 and root:GetFrameLevel()==5)
     assert(root.euiAtlasOuter.shellOptions.noBorder and root.euiAtlasOuter.shellOptions.noTopBar)
-    assert(c.itemBG.color[1]==.02+(1-.02)*.025,'Reading surface must lift the theme tone, not use an independent palette')
+    assert(c.itemBG.color[1]==.02+(1-.02)*.065,'Reading surface must lift the theme tone, not use an independent palette')
     assert(c.euiAtlasBottom.color[4]==.3 and c.euiAtlasBottom.height==1)
     local outer=root.euiAtlasOuter
     local children=#root.children
@@ -59,7 +60,48 @@ return function(ctx)
     ctx.ns.AccentBarShown,ctx.ns.AccentBarColor=oldShown,oldAccent
     owner.refresh();flush()
     assert(c.map.path=='native-dungeon-map' and title.textColor[2]==.7)
-    assert(search.input and next.glyph=='>' and root.width==920 and root.height==600)
+    assert(search.button and not search.input and next.glyph=='>' and root.width==920 and root.height==600)
+    -- Real 13014 list shapes: rows keep native art and mouse handling.
+    local list=frame('ScrollFrame','AtlasLoot-Select-Test',root)
+    list:SetBackdrop({bgFile='native-fill',edgeFile='native-border',edgeSize=16})
+    list.obj={frame=list,SetSelected=function()end,Update=function()end}
+    local row=frame('CheckButton',nil,list)
+    row.obj,row.info=list.obj,{id='boss'}
+    row.label=row:CreateFontString(nil,'OVERLAY','GameFontNormal')
+    row.label:SetTextColor(.7,.2,.8,1)
+    row.coin=row:CreateTexture()
+    row.highlight,row.checkedArt=row:CreateTexture(),row:CreateTexture()
+    row.GetHighlightTexture=function(self)return self.highlight end
+    row.GetCheckedTexture=function(self)return self.checkedArt end
+    row.checked=true
+    local field=frame('Button','AtlasLoot-DropDown-99',root)
+    field.button=frame('Button',nil,field)
+    field.par={selectable=true,selectedId='dungeon',SetSelected=function()end,Toggle=function()end}
+    local popup=frame('Frame','AtlasLoot-DropDown-CatFrame99',field)
+    popup:SetBackdrop({bgFile='native-fill',edgeFile='native-border',edgeSize=16})
+    local entry=frame('Button','AtlasLoot-DropDown-Button99',popup)
+    entry.cat,entry.id,entry.info=popup,'dungeon',{id='dungeon'}
+    entry.label=entry:CreateFontString(nil,'ARTWORK','GameFontNormal')
+    entry.label:SetTextColor(.3,.8,.1,1)
+    entry.check=entry:CreateTexture()
+    entry.highlight=entry:CreateTexture()
+    entry.GetHighlightTexture=function(self)return self.highlight end
+    owner.refresh();flush()
+    assert(not row.button and not entry.button and not row:GetBackdrop() and not entry:GetBackdrop(),
+        'Full-width rows must not use the framed Button primitive')
+    assert(row.euiAtlasSelection.color[4]==.14 and entry.euiAtlasSelection.color[4]==.14)
+    assert(row.highlight.color[4]==.08 and row.highlight.blendMode=='BLEND')
+    assert(entry.highlight.color[4]==.08 and entry.highlight.blendMode=='BLEND')
+    assert(row.checkedArt.height==1 and row.checkedArt.color[4]==.65)
+    assert(row.label.textColor[3]==.8 and entry.label.textColor[2]==.8 and row.coin.alpha==1)
+    local rowObjects=#row.regions+#entry.regions
+    row:SetChecked(false);field.par.selectedId='other';field.par:SetSelected();flush()
+    assert(row.euiAtlasSelection.color[4]==0 and entry.euiAtlasSelection.color[4]==0)
+    row:SetChecked(true);row:Disable();owner.refresh();flush()
+    assert(row.euiAtlasSelection.color[4]==.06 and row.checkedArt.color[4]==.35)
+    row:Enable();row.info={id='recycled'};entry.id='other';owner.refresh();flush()
+    assert(row.euiAtlasSelection.color[4]==.14 and entry.euiAtlasSelection.color[4]==.14)
+    assert(#row.regions+#entry.regions==rowObjects,'Recycled rows allocated artwork')
     local hooks,regions,writes=ctx.hooks(),#c.regions,c.topBG.writes+c.itemBG.writes+c.downBG.writes
     for _=1,100 do owner.refresh();flush()end
     assert(ctx.hooks()==hooks and #c.regions==regions and root.euiAtlasOuter==outer and #root.children==children)

@@ -44,9 +44,9 @@ local function Solid(C, texture, alpha, dirty, reading)
     if not C.H.Texture(texture) or not C.S.GetPanelColor then return end
     local r,g,b,a = C.S.GetPanelColor()
     a = alpha or a
-    -- A quiet 2.5% neutral lift of the current EUI tone, not another fill
+    -- A quiet 6.5% neutral lift of the current EUI tone, not another fill
     -- layer or independent palette. Native opacity still applies once.
-    if reading then r,g,b = r+(1-r)*.025,g+(1-g)*.025,b+(1-b)*.025 end
+    if reading then r,g,b = r+(1-r)*.065,g+(1-g)*.065,b+(1-b)*.065 end
     if dirty or texture.euiAtlasR ~= r or texture.euiAtlasG ~= g
         or texture.euiAtlasB ~= b or texture.euiAtlasA ~= a then
         texture:SetColorTexture(r,g,b,a)
@@ -108,6 +108,59 @@ local function Surfaces(C)
         end
     end
     C.surfaceDirty = nil
+end
+
+
+-- Full-width native entries are rows, not independently framed buttons.
+-- Retain the native hover/checked regions and mouse lifecycle.
+local function RowColor(H, texture, r,g,b,a)
+    if not H.Texture(texture) then return end
+    if texture.euiAtlasR~=r or texture.euiAtlasG~=g or texture.euiAtlasB~=b or texture.euiAtlasA~=a then
+        texture:SetColorTexture(r,g,b,a)
+        texture.euiAtlasR,texture.euiAtlasG,texture.euiAtlasB,texture.euiAtlasA=r,g,b,a
+    end
+end
+local function Row(C, f, selected, checkButton)
+    local H,S=C.H,C.S
+    if not f.euiAtlasSelection then
+        f.euiAtlasSelection=f:CreateTexture(nil,"BACKGROUND")
+        f.euiAtlasSelection:SetAllPoints(f)
+    end
+    local disabled=f.IsEnabled and not f:IsEnabled()
+    local r,g,b=S.GetAccentColor()
+    RowColor(H,f.euiAtlasSelection,r,g,b,selected and (disabled and .06 or .14) or 0)
+    local hover=f.GetHighlightTexture and H.Texture(f:GetHighlightTexture())
+    if hover then
+        if not hover.euiAtlasHover then
+            hover:SetBlendMode("BLEND")
+            hover.euiAtlasHover=true
+        end
+        RowColor(H,hover,1,1,1,.08)
+    end
+    local checked=checkButton and f.GetCheckedTexture and H.Texture(f:GetCheckedTexture())
+    if checked then
+        if not checked.euiAtlasIndicator then
+            checked:ClearAllPoints()
+            checked:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT")
+            checked:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT")
+            checked:SetHeight(1)
+            checked.euiAtlasIndicator=true
+        end
+        local ar,ag,ab=r,g,b
+        if ns.AccentBarColor then ar,ag,ab=ns.AccentBarColor(S) end
+        RowColor(H,checked,ar,ag,ab,(not ns.AccentBarShown or ns.AccentBarShown()) and (disabled and .35 or .65) or 0)
+    end
+    -- Any native container backdrop is distinct from these borderless rows.
+    if f.GetBackdrop and f:GetBackdrop() then f:SetBackdrop(nil) end
+    H.Font(f.label)
+end
+local function DropdownSelected(f)
+    -- 13014 reparents pooled rows into a category below dropdown.frame.
+    -- Match its native selected ID, never text color or a retained old owner.
+    local category=f.cat
+    local field=category and category.GetParent and category:GetParent()
+    local owner=field and field.par
+    return owner and owner.selectable and f.id~=nil and f.id==owner.selectedId
 end
 
 local Visit
@@ -178,31 +231,33 @@ Visit = function(C, f, kind, refresh)
     end
     if name:match("^AtlasLoot%-DropDown%-CatFrame") then Backdrop(C, f); return true end
     if name:match("^AtlasLoot%-DropDown%-Button") then
-        H.Action(f, {"icon", "check", "label"})
-        if H.Texture(f.check) then f.check:SetVertexColor(S.GetAccentColor()) end
-        H.Font(f.label)
+        Row(C,f,DropdownSelected(f),false)
+        if H.Texture(f.check) then
+            local r,g,b=S.GetAccentColor()
+            if f.check.euiR~=r or f.check.euiG~=g or f.check.euiB~=b then
+                f.check:SetVertexColor(r,g,b)
+                f.check.euiR,f.check.euiG,f.check.euiB=r,g,b
+            end
+        end
         return true
     end
     if kind == "CheckButton" and f.obj and f.obj.frame == f:GetParent() and f.info and f.label then
-        -- These are full-width selection rows, not small checkboxes.
-        if not f.euiAtlasSelection then
-            f.euiAtlasSelection = f:CreateTexture(nil, "BACKGROUND")
-            f.euiAtlasSelection:SetAllPoints(f)
-        end
-        H.Action(f, {"icon", "coin", "label", "euiAtlasSelection"})
-        if f.GetCheckedTexture then H.Fade(f:GetCheckedTexture()) end
-        local r, g, b = S.GetAccentColor()
-        local a = f:GetChecked() and 0.12 or 0
-        if f.euiAtlasSelectedR ~= r or f.euiAtlasSelectedG ~= g or f.euiAtlasSelectedB ~= b or f.euiAtlasSelectedA ~= a then
-            f.euiAtlasSelection:SetColorTexture(r,g,b,a)
-            f.euiAtlasSelectedR,f.euiAtlasSelectedG,f.euiAtlasSelectedB,f.euiAtlasSelectedA = r,g,b,a
-        end
-        H.Hook(f, "SetChecked", refresh)
+        Row(C,f,f:GetChecked(),true)
+        H.Hook(f,"SetChecked",refresh)
         return true
     end
     if kind == "ScrollFrame" and f.obj and f.obj.frame == f then
         Backdrop(C, f)
         H.Hook(f.obj, "Update", refresh); H.Hook(f.obj, "SetSelected", refresh)
+    end
+    local content=GUI() and GUI().frame and GUI().frame.contentFrame
+    if content and f==content.searchBox then
+        -- Public Button accepts frames. Use the same matte/hover treatment as
+        -- the adjacent footer actions, without EditBox's fixed black fill.
+        S.Button(f,{"SearchIcon","searchIcon","Instructions","euiAtlasBottom"})
+        if f.GetBackdrop and f:GetBackdrop() then f:SetBackdrop(nil) end
+        H.Font(f)
+        return true
     end
     if kind == "Button" then
         if f.className then

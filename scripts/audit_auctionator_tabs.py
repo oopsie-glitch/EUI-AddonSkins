@@ -77,7 +77,7 @@ bench=bench.replace("assert(created==objects and hookCount==hooks,'shared tab li
 # Skip new assertions only for the before comparison; candidate checks ran above.
 os.environ.pop('AUCTION_POLISH_TEST');os.environ['CHEAP_TAB_ORDER']='before'
 results={}
-for name,path in (('v1.6.8',str(old)),('candidate','EUIAddonSkins/Skins/Auctionator.lua')):
+for name,path in (('v1.6.8',str(old)),('PR106-before-first-paint',str(prior)),('candidate','EUIAddonSkins/Skins/Auctionator.lua')):
     os.environ['CHEAP_AUCTIONATOR_SOURCE']=path
     trials=[]
     for _ in range(5):

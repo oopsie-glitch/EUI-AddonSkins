@@ -148,6 +148,7 @@ E.PostyQR_Frame=frame('Frame','PostyQR_Frame',E.SendMailFrame);E.PostyQR_Frame:S
 button('PostyQR_AddButton',E.PostyQR_Frame,true)
 local recipient=button(nil,E.PostyQR_Frame,true);recipient.entry={name='Class Name'};recipient.Text:SetText('|cff00ff00Class Name|r')
 modules.QuickRecipients.Refresh=function() return 7,nil,9 end
+local nativeRecipientRefresh=modules.QuickRecipients.Refresh
 modules.CarbonCopy.CreateButton=function(self) self.button=button(nil,E.MailFrame,true);self.CreateButton=nil end
 E.Postal_DropDownMenu=frame('Frame','Postal_DropDownMenu')
 local source=os.getenv('POSTY_SOURCE')
@@ -286,7 +287,10 @@ local function trial(label,fn,n)
         count.frames-s.frames,count.textures-s.textures,count.hooks-s.hooks,count.writes-s.writes))
 end
 if os.getenv('POSTY_BENCH') then
-    trial('native-reopen',native,1000)
+    trial('native-reopen',function()
+        native();E.PostyQR_Frame:Show();E.PostyQR_Frame:Hide()
+        nativeRecipientRefresh(modules.QuickRecipients)
+    end,1000)
     trial('skin-reopen',reopen,1000)
     trial('theme',looks,1000)
     if source then

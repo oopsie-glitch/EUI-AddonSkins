@@ -163,7 +163,7 @@ S.GetPanelColor=function() return .08,.08,.08,.92 end
 S.GetAccentColor=function() return table.unpack(accent) end
 S.Panel=paint;S.Shell=paint;S.CloseButton=paint;S.ScrollBar=paint
 S.Button=function(f,keys)
-    paint(f);local keep={};for _,k in ipairs(keys or {}) do keep[f[k]]=true end
+    paint(f);local keep={};for _,k in ipairs(keys or {}) do if f[k] then keep[f[k]]=true end end
     for _,r in ipairs(f.regions) do if r.kind=='Texture' and not keep[r] then r:SetAlpha(0) end end
 end
 S.Checkbox=paint;S.PageButton=paint

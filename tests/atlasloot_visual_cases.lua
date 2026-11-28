@@ -126,7 +126,7 @@ return function(ctx)
     for _,button in ipairs({scrollbar.ScrollUpButton,scrollbar.ScrollDownButton})do
         button.normal,button.pushed,button.disabledArt,button.highlight=
             button:CreateTexture(),button:CreateTexture(),button:CreateTexture(),button:CreateTexture()
-        button.GetPushedTexture=function(self)return self.pushed end
+        button.GetPushedTexture=function(self)self.textureReads=(self.textureReads or 0)+1;return self.pushed end
         button.GetDisabledTexture=function(self)return self.disabledArt end
         button.GetHighlightTexture=function(self)return self.highlight end
     end
@@ -139,10 +139,12 @@ return function(ctx)
     assert(scrollbar.ScrollUpButton.disabledArt.color[1]<scrollbar.ScrollUpButton.normal.color[1])
     local scrollRegions=#scrollbar.regions
     local scrollValueHook=scrollbar.hooks.OnValueChanged
+    local arrowReads=scrollbar.ScrollUpButton.textureReads+scrollbar.ScrollDownButton.textureReads
     children=#root.children -- include newly constructed native rows before warm measurement
     local hooks,regions,writes=ctx.hooks(),#c.regions,c.topBG.writes+c.itemBG.writes+c.downBG.writes
     for _=1,100 do owner.refresh();flush()end
     assert(#scrollbar.regions==scrollRegions and scrollbar.hooks.OnValueChanged==scrollValueHook)
+    assert(scrollbar.ScrollUpButton.textureReads+scrollbar.ScrollDownButton.textureReads==arrowReads, "Warm refresh reread immutable arrow artwork")
     assert(ctx.hooks()==hooks and #c.regions==regions and root.euiAtlasOuter==outer and #root.children==children)
     assert(c.topBG.writes+c.itemBG.writes+c.downBG.writes==writes,'Warm refresh rewrote unchanged surfaces')
     db.mainFrame.bgColor.a=0

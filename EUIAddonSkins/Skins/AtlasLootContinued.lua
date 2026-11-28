@@ -178,6 +178,14 @@ local function LegacyListScroll(C, f)
     RowColor(H,f.euiAtlasTrack,br+(1-br)*.1,bg+(1-bg)*.1,bb+(1-bb)*.1,.5)
     RowColor(H,f.euiAtlasGrip,br+(r-br)*.35,bg+(g-bg)*.35,bb+(b-bb)*.35,.8)
     local name=f.GetName and f:GetName()
+    local up=f.ScrollUpButton or name and _G[name.."ScrollUpButton"]
+    local down=f.ScrollDownButton or name and _G[name.."ScrollDownButton"]
+    -- Native state visibility changes without changing these texture definitions.
+    -- Revisit their artwork only on a theme change or a new arrow instance.
+    if f.euiArrowBaseR==br and f.euiArrowBaseG==bg and f.euiArrowBaseB==bb
+        and f.euiArrowUp==up and f.euiArrowDown==down then return end
+    f.euiArrowBaseR,f.euiArrowBaseG,f.euiArrowBaseB=br,bg,bb
+    f.euiArrowUp,f.euiArrowDown=up,down
     local function Arrow(button, up)
         if not H.Allowed(button) then return end
         -- Same installed EUI arrow artwork used by the public PageButton helper.
@@ -207,8 +215,8 @@ local function LegacyListScroll(C, f)
             RowColor(H,hover,1,1,1,.08)
         end
     end
-    Arrow(f.ScrollUpButton or name and _G[name.."ScrollUpButton"],true)
-    Arrow(f.ScrollDownButton or name and _G[name.."ScrollDownButton"],false)
+    Arrow(up,true)
+    Arrow(down,false)
 end
 
 local function DropdownSelected(f)

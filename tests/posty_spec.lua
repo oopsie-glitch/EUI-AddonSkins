@@ -201,6 +201,24 @@ if os.getenv('POSTY_BENCH') then
     print(string.format('POSTY_BENCH activation %.6f %.6f %d %d %d %d',(os.clock()-coldStart)*1000,collectgarbage('count')-coldHeap,
         count.frames-coldBefore.frames,count.textures-coldBefore.textures,count.hooks-coldBefore.hooks,0))
 end
+
+if os.getenv('POSTY_AUDIT') then
+    -- Fresh-state first mailbox show with one lazily constructed recipient.
+    -- Constructor/body are source-shaped; this is not a real client login.
+    collectgarbage('collect')
+    local before={};for k,v in pairs(count) do before[k]=v end
+    local heap=collectgarbage('count');collectgarbage('stop');local start=os.clock()
+    E.PostyQR_Frame:Hide()
+    local firstRow=button(nil,E.PostyQR_Frame,true);firstRow.entry={name='First open'}
+    E.PostyQR_Frame:Show()
+    local ms=(os.clock()-start)*1000;local allocated=collectgarbage('count')-heap
+    collectgarbage('restart');collectgarbage('collect')
+    local out={'POSTY_AUDIT','cold-first-open',string.format('%.6f',ms),string.format('%.6f',allocated),string.format('%.6f',collectgarbage('count')-heap)}
+    for _,k in ipairs({'frames','textures','fonts','hooks','events','writes','geometry','reads','callbacks','fontWrites'}) do out[#out+1]=tostring(count[k]-before[k]) end
+    print(table.concat(out,' '))
+    assert(firstRow.skinned,'first mailbox opening missed recipient')
+end
+
 if source then assert(E.PostyDDList1.skinned,'late skin activation missed existing menu');E.PostyDDM_Close() end
 app:OnInitialize();assert(E.Postal_ModuleMenuButton.skinned,'late Ace initialization missed core menu')
 assert(E.MailFrame.skinned==nil and E.InboxFrame.skinned==nil and E.SendMailFrame.skinned==nil,'borrowed mailbox changed')

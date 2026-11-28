@@ -1,0 +1,90 @@
+name: Release 1.6.9 candidate verification
+on:
+  push:
+    branches: [release/1.6.9]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: release-1.6.9-qa
+  cancel-in-progress: true
+jobs:
+  combined:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install hosted Lua runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+      - name: DBM secret visibility source and baseline sensitivity
+        run: |
+          python3 scripts/check_dbm_secret.py --sources
+          python3 scripts/check_dbm_secret.py --baseline
+          python3 scripts/check_dbm_range.py
+      - name: DBM hosted resource and performance comparison
+        run: python3 scripts/check_dbm_secret.py --benchmark
+      - name: AtlasLoot exact source and visual ownership
+        run: |
+          python3 scripts/inspect_atlasloot_visuals.py
+          python3 scripts/inspect_atlasloot_source.py
+      - name: Auctionator native source, first paint and performance
+        run: python3 scripts/audit_auctionator_tabs.py
+      - name: Posty exact source and paired audit
+        env:
+          POSTY_SOURCE: /tmp/posty-source
+        run: |
+          python3 scripts/inspect_posty.py
+          python3 scripts/benchmark_posty.py
+      - name: Full combined regressions, packaging and approved-tree gate
+        env:
+          POSTY_SOURCE: /tmp/posty-source
+          CHEAP_AHTAB_SOURCE: /tmp/cheap-ahtab.lua
+        run: |
+          python3 scripts/package.py
+          python3 scripts/check_release_1_6_9.py
+          git diff --exit-code
+      - name: Stage installable candidate
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile("EUIAddonSkins-1.6.9.zip") as z:
+              z.extractall("/tmp/release169-install")
+          PY
+      - name: Upload installable test artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: package
+        with:
+          name: EUIAddonSkins-1.6.9-RC-${{ github.sha }}
+          path: /tmp/release169-install/
+          if-no-files-found: error
+          retention-days: 14
+  verify_archive:
+    needs: combined
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install hosted Lua runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+      - name: Independent exact-commit package rebuild
+        run: python3 scripts/package.py
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.combined.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/release169-verify
+          merge-multiple: true
+      - name: Verify downloaded candidate bytes, version, ancestry and scope
+        run: python3 scripts/check_release_1_6_9.py

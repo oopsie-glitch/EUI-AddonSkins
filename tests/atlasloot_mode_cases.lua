@@ -51,6 +51,7 @@ return function(ctx)
     local function untouched(st)
         assert(not st.root.accent and st.root.backdrop.edgeSize == 16 and st.label.font == 'GameFontNormal',
             'AtlasLoot navigation mode was styled')
+        assert(not st.root.euiAtlasOuter and not st.root.euiAtlasBottom, 'Navigation acquired Classic decoration')
     end
     -- Fresh sessions are how 13014 applies a selected look after reload.
     for _, look in ipairs({'foreverbronze','atlasnav','legacy'}) do

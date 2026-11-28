@@ -8,16 +8,23 @@ baseline.write_bytes(urllib.request.urlopen(
 runner = Path("tests/run_lua.py").read_text()
 runner = re.sub(r"for test in \[.*?\]:", "for test in ['tests/posty_spec.lua']:", runner)
 values = {}
+visuals = {}
 for trial in range(5):
-    for name, skin in (("approved", str(baseline)), ("candidate", "EUIAddonSkins/Skins/PostyForever.lua")):
+    order = [("approved", str(baseline)), ("candidate", "EUIAddonSkins/Skins/PostyForever.lua")]
+    if trial % 2: order.reverse()
+    for name, skin in order:
         env = dict(os.environ, POSTY_SKIN=skin, POSTY_AUDIT="1", POSTY_BENCH="1", POSTY_EXPECT_OPTIMIZED="1" if name=="candidate" else "0")
         result = subprocess.run([sys.executable, "-c", runner], env=env, text=True, capture_output=True)
         if result.returncode:
             print(result.stdout); print(result.stderr); raise SystemExit(result.returncode)
         for line in result.stdout.splitlines():
+            if line.startswith("POSTY_VISUAL "):
+                visuals.setdefault(name, set()).add(line)
             if not line.startswith(("POSTY_AUDIT ", "POSTY_BENCH activation ")): continue
             _, label, *numbers = line.split()
             values.setdefault(name, {}).setdefault(label, []).append([float(n) for n in numbers])
+assert visuals.get('approved') == visuals.get('candidate') and len(visuals.get('candidate', [])) == 1, 'visual-property snapshot changed'
+print('PASS: native geometry, class text/icons and approved texture colour/size/tint/crop snapshots match baseline.')
 summary={}
 for name, workloads in values.items():
     summary[name]={}

@@ -307,6 +307,13 @@ if os.getenv('POSTY_BENCH') then
     end
 end
 
+-- Hostile font tuples must be left alone, never compared arithmetically.
+local fs=E.PostalOpenAllButton.Text
+local oldFace,oldSize,oldFlags=fs:GetFont()
+fs.face={secret=true};fs.size={secret=true};fs.flags={secret=true}
+local fontWrites=count.fontWrites;looks()
+assert(count.fontWrites==fontWrites,'unsafe secret font tuple used')
+fs.face=oldFace;fs.size=oldSize;fs.flags=oldFlags;looks()
 local optimized = os.getenv('POSTY_EXPECT_OPTIMIZED') ~= '0'
 -- First-show visibility is native: Posty's OnShow refresh must skin children
 -- constructed while hidden, without a second skin OnShow hook.
@@ -369,6 +376,24 @@ if os.getenv('POSTY_AUDIT') then
     end
     measured('theme-hidden',function() accent={accent[1]==0 and 1 or 0,.6,.3};looks() end,1000)
     measured('module-enable',function() modules.OpenAll:OnEnable();modules.QuickAttach:OnEnable() end,1000)
+
+    if source then
+        menu()
+        local row=E.PostyDDList1.buttons[1]
+        local values={}
+        local function add(v)
+            if type(v)=='table' then for _,n in ipairs(v) do add(n) end
+            else values[#values+1]=tostring(v) end
+        end
+        for _,tex in ipairs({row.Check,row.UnCheck,row:GetHighlightTexture(),E.PostalInboxCB1.tick}) do
+            add(tex:GetSize());add(tex.h);add(tex.color or {});add(tex.vertex or {});add(tex.coords or {});add(tex.blend or '')
+        end
+        add(E.PostalOpenAllButton:GetSize());add(E.PostalOpenAllButton.h)
+        add(E.PostyDDList1.buttons[2].Text:GetText());add(E.Postal_QuickAttachButton17.icon:GetTexture())
+        print('POSTY_VISUAL '..table.concat(values,'|'))
+        E.PostyDDM_Close()
+    end
+
     measured('idle-closed',function() end,1000)
     if source then
         menu()

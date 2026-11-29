@@ -1,0 +1,97 @@
+name: RareScanner source and lifecycle review
+on:
+  push:
+    branches: [skin/rarescanner-visual-stability]
+permissions:
+  contents: read
+jobs:
+  source:
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Inspect version and relevant lifecycle excerpts only
+        run: python3 scripts/inspect_rarescanner.py
+      - name: Inspect native navigation test entry points
+        run: python3 scripts/inspect_rarescanner_navigation.py
+      - name: Install Lua runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+      - name: Validate temporary macro with actual upstream navigation
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+          RS_CHILD: '1'
+          RS_TEST: tests/rarescanner_navigation_spec.lua
+        run: python3 scripts/benchmark_rarescanner.py
+      - name: Full regression and package checks
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+        run: python3 scripts/package.py
+      - name: Private map search load-order and combat lifecycle
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+          RS_CHILD: '1'
+        run: |
+          for order in early late combat disabled; do
+            RS_MAP_ORDER="$order" python3 scripts/benchmark_rarescanner.py
+          done
+      - name: Regression sensitivity and five-trial comparison
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+        run: python3 scripts/benchmark_rarescanner.py
+      - name: Published-release versus candidate cold/warm final audit
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+        run: python3 scripts/audit_rarescanner_release.py
+      - name: Retail native HideButton and shared cosmetic regressions
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+          RS_SOURCE_CLIENT: Retail
+          RS_CHILD: '1'
+        run: python3 scripts/benchmark_rarescanner.py
+      - name: Stage installable ZIP
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile('EUIAddonSkins.zip') as z:
+              z.extractall('/tmp/rarescanner-install')
+          PY
+      - id: package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: RareScanner-test-${{ github.sha }}
+          path: /tmp/rarescanner-install
+          if-no-files-found: error
+          retention-days: 14
+  verify_archive:
+    needs: source
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.source.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/rarescanner-downloaded
+          merge-multiple: true
+      - name: Verify all installable bytes against this exact commit
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,hashlib
+          root=Path('/tmp/rarescanner-downloaded')
+          expected=set(json.loads(Path('docs/RELEASE_1.6.9_SOURCES.json').read_text())['approved_runtime_blobs'])
+          actual={p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}
+          assert actual==expected
+          for p in actual: assert (root/p).read_bytes()==Path(p).read_bytes(),p
+          print('EXACT_ARTIFACT_PASS',len(actual),'runtime files; no source, tests or development files')
+          PY

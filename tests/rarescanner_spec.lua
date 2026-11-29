@@ -459,12 +459,15 @@ if sourceDir then
  scanner.entityID=17075;scanner.atlasName='npc'
  for _,mode in ipairs({'worldmap','alerts'}) do
   default=mode
+  local stopArt,goArt=scanner.FilterEntityButton.normal.texture,scanner.UnFilterEntityButton.normal.texture
   stop(scanner.FilterEntityButton)
+  assert(scanner.FilterEntityButton.normal.texture==stopArt and scanner.UnFilterEntityButton.normal.texture==goArt,'native filtering overwrote cosmetic artwork')
   assert(filtered[17075]==(mode=='worldmap' and 'all' or 'default'))
   assert(scanner.UnFilterEntityButton:IsShown() and not scanner.FilterEntityButton:IsShown())
   module.refresh()
   assert(scanner.FilterEntityButton.scripts.OnClick==stop and scanner.UnFilterEntityButton.scripts.OnClick==go)
   go(scanner.UnFilterEntityButton)
+  assert(scanner.FilterEntityButton.normal.texture==stopArt and scanner.UnFilterEntityButton.normal.texture==goArt,'native restoration overwrote cosmetic artwork')
   assert(filtered[17075]==nil and scanner.FilterEntityButton:IsShown() and not scanner.UnFilterEntityButton:IsShown())
  end
  scanner.entityID=nil;stop(scanner.FilterEntityButton);go(scanner.UnFilterEntityButton)

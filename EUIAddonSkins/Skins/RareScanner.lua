@@ -902,7 +902,7 @@ end, function(S, module)
         end
         AlertControlSurface(button, 0)
     end
-    local function AlertFilter(button, resume)
+    local function AlertFilter(button, restore)
         if not Visual(button) then return end
         local glyphs = alertFilterGlyphs[button]
         if not glyphs then
@@ -920,9 +920,9 @@ end, function(S, module)
                     texture:SetTexCoord(0, 1, 0, 1)
                     texture:SetVertexColor(1, 1, 1, 1)
                     local EUI = _G.EllesmereUI
-                    local path = resume and (EUI and EUI.EYE_VISIBLE_ICON)
-                        or not resume and (EUI and EUI.EYE_INVISIBLE_ICON)
-                    texture:SetTexture(path or (resume
+                    local path = restore and (EUI and EUI.EYE_VISIBLE_ICON)
+                        or not restore and (EUI and EUI.EYE_INVISIBLE_ICON)
+                    texture:SetTexture(path or (restore
                         and "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-visible.png"
                         or "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-invisible.png"))
                 end

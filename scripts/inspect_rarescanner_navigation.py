@@ -31,3 +31,23 @@ print("NATIVE_ALERT_BUTTON_SOURCE_VERIFIED: separate pressed sprite cells; 16x16
 assert 'scanner_button.FilterEntityButton:SetScript("OnClick"' in alert
 assert 'RSConfigDB.DeleteNpcFiltered(entityID)' in alert
 print("NATIVE_NOTIFICATION_FILTER_ACTIONS_VERIFIED")
+
+# Read-only verification of the installed-provider media contract; do not bundle media.
+eui_ref="8fafc8c03eb979e559a5dc09877183ef13eff263"
+eui_base="https://raw.githubusercontent.com/EllesmereGaming/EllesmereUI/"+eui_ref+"/"
+eui=urlopen(eui_base+"EllesmereUI.lua",timeout=30).read().decode()
+for field,file in (("EYE_VISIBLE_ICON","eui-visible.png"),("EYE_INVISIBLE_ICON","eui-invisible.png")):
+ assert field in eui and file in eui
+ with urlopen(eui_base+"media/icons/"+file,timeout=30) as response:assert response.read(8)==b"\x89PNG\r\n\x1a\n"
+print("EUI_NOTIFICATION_MEDIA_VERIFIED",eui_ref)
+baseline=urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/25ad25c1855c73d7db9cdf338c245c95d7eef0df/EUIAddonSkins/Skins/RareScanner.lua").read().decode()
+current=Path("EUIAddonSkins/Skins/RareScanner.lua").read_text()
+def section(text,a,b):return text[text.index(a):text.index(b,text.index(a))]
+assert section(current,"    local function AlertControlSurface(","    local function AlertAction(")==section(baseline,"    local function AlertControlSurface(","    local function AlertAction(")
+close=section(baseline,"        if close then","        elseif normal and disabled then")
+assert close in current,"approved Close artwork changed"
+nav='        for i, key in ipairs({"PreviousButton", "NextButton"})'
+assert section(current,nav,"        ApplyAlertOpacity()")==section(baseline,nav,"        ApplyAlertOpacity()")
+tail="    local function Loot(pool)"
+assert current[current.index(tail):]==baseline[baseline.index(tail):],"Explorer or later lifecycle changed"
+print("APPROVED_CLOSE_NAVIGATION_EXPLORER_UNCHANGED")

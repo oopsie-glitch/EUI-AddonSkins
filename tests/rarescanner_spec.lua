@@ -396,7 +396,7 @@ if os.getenv('RS_BENCH') then
    name,elapsed,collectgarbage('count')-mem,allocated-a,hookCount+scriptHooks-h,childReads-c,regionReads-r,fontWrites-w,colourWrites-p))
  end
  measure('warm_alert_explorer',function() scanner:ShowButton();explorer:Show() end)
- measure('pooled_loot_row',function() rareLoot:OnElementInitialize(lootRow) end)
+ measure('pooled_loot_row',function() rareLoot:OnElementInitialize(lootRow); if lootView.fn then lootView.fn(lootView.owner,lootRow) end end)
  measure('theme',function() module.refresh() end)
  explorer:Hide();scanner:Hide()
  measure('closed_addon_event',function()

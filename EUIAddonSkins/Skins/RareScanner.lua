@@ -1018,7 +1018,6 @@ end, function(S, module)
     end)
     local rareLoot = root and root.RareLoot
     H.Hook(rareLoot, "Initialize", Explorer)
-    H.Hook(rareLoot, "OnElementInitialize", function(_, row) ExplorerRow(row) end)
     local custom = root and root.CustomLoot
     H.Hook(custom, "Initialize", Explorer)
     H.Hook(custom, "OnElementInitialize", function(_, row) ExplorerRow(row) end)

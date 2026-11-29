@@ -1,5 +1,6 @@
 -- RareScanner secure-alert cosmetics, Explorer and reversible shared Ace options.
 local benchOnly = os.getenv('RS_BENCH') == '1'
+local finalAudit = os.getenv('RS_FINAL_AUDIT') == '1'
 local enabled, combat, allocated, hookCount = true, false, 0, 0
 local errors, timers, looks, events, handlers = {}, {}, {}, {}, {}
 local menuBindings, dialogStyles=0,0
@@ -8,6 +9,14 @@ local fontWrites, checkboxPaints, colourWrites = 0, 0, 0
 local vertexWrites, textureWrites, geometryWrites = 0, 0, 0
 local childReads, regionReads, parentReads = 0, 0, 0
 local objectCounts, scriptHooks, viewCallbacks = {}, 0, 0
+local function AuditStage(name,fn)
+ if not finalAudit then return fn() end
+ collectgarbage('collect')
+ local memory,objects,hooks=collectgarbage('count'),allocated,hookCount+scriptHooks
+ local start=os.clock();fn();local elapsed=(os.clock()-start)*1000
+ collectgarbage('collect')
+ print(string.format('RS_STAGE %s ms=%.4f retained_KiB=%.3f objects=%d hooks=%d',name,elapsed,collectgarbage('count')-memory,allocated-objects,hookCount+scriptHooks-hooks))
+end
 local ns = {IsEnabled = function() return enabled end}
 ns.RegisterSkinDefinition = function(id, fn) assert(id == 'RareScanner'); factory = fn end
 ns.RegisterModule = function(id, _, available, install) module = {id=id, available=available, install=install} end
@@ -207,10 +216,10 @@ S.StateButtonLabel=function(f) f.stateLabel=true end
 S.PageButton=function(f,glyph) f.glyph=glyph end
 assert(loadfile('EUIAddonSkins/Widgets.lua'))('EUIAddonSkins',ns)
 
-assert(loadfile(os.getenv('RARESCANNER_ADAPTER') or 'EUIAddonSkins/Skins/RareScanner.lua'))('EUIAddonSkins',ns)
+AuditStage('definition_load',function() assert(loadfile(os.getenv('RARESCANNER_ADAPTER') or 'EUIAddonSkins/Skins/RareScanner.lua'))('EUIAddonSkins',ns) end)
 RARESCANNER_BUTTON,RSExplorerFrame=nil,nil
 assert(factory and not module)
-local before=allocated; factory(); assert(not module.available() and before==allocated)
+local before=allocated; AuditStage('register_absent',factory); assert(not module.available() and before==allocated)
 UIParent=Object('Frame')
 local function Button(parent)
     local f=Object('Button',parent); f.Text=Text(f); f.Text.color={0.9,0.9,0.9,1}
@@ -394,7 +403,8 @@ local secretBefore=issecretvalue
 local getCoordsBefore=scanner.UnFilterEntityButton.normal.GetTexCoord
 scanner.UnFilterEntityButton.normal.GetTexCoord=function() nativeUVReads=nativeUVReads+1;return secretUV,0.65,0,0.3 end
 issecretvalue=function(value) return value==secretUV end
-assert(module.available()); module.install(S,module); Flush()
+assert(module.available()); AuditStage('cold_activation',function() module.install(S,module); Flush() end)
+if finalAudit then AuditStage('first_open',function() scanner:ShowButton();explorer:Show();Flush() end) end
 mapSearchTest.run()
 issecretvalue=secretBefore
 scanner.UnFilterEntityButton.normal.GetTexCoord=getCoordsBefore
@@ -437,9 +447,11 @@ if not benchOnly then
  assert(filters.WantedButton.Heart.alpha==1 and filters.ToggleLootButton.Arrow.alpha==1,'semantic action artwork faded')
  assert(sort.scripts.OnClick()=='native-action' and rareLoot:Initialize()=='native-loot-list')
 end
+local auditStop,auditGo
 local sourceDir=os.getenv('RARESCANNER_SOURCE')
+local sourceClient=os.getenv('RS_SOURCE_CLIENT') or 'Forever'
 if sourceDir then
- local file=assert(io.open(sourceDir..'/Forever/RareScanner.lua')); local actual=file:read('*a');file:close()
+ local file=assert(io.open(sourceDir..'/'..sourceClient..'/RareScanner.lua')); local actual=file:read('*a');file:close()
  local body=assert(actual:match('(function scanner_button:HideButton%(%)%s.-)\nfunction scanner_button:UpdateNavigationArrows'))
  local savedHide=scanner.HideButton
  local modelClears=0
@@ -450,7 +462,7 @@ if sourceDir then
  combat=false;scanner:HideButton();assert(not scanner:IsShown())
  scanner.HideButton=savedHide
 
- local file=assert(io.open(sourceDir..'/Forever/RSExplorerMixin.lua'));local source=file:read('*a'):gsub('\r\n','\n');file:close()
+ local file=assert(io.open(sourceDir..'/'..sourceClient..'/RSExplorerMixin.lua'));local source=file:read('*a'):gsub('\r\n','\n');file:close()
  local setup=assert(source:match('(local orderByValues%s*=.-)\nend'))
  local constants={EXPLORER_ORDER_BY_NPC_LEVEL=1,EXPLORER_ORDER_BY_ALPHABETICALLY=2,EXPLORER_ORDER_BY_MISSING_COLLECTIBLE=3,EXPLORER_ORDER_BY_FAVOURITE=4}
  local selected,radioRows=1,{}
@@ -484,6 +496,7 @@ if sourceDir then
   assert(load(actual:sub(a,b-1),'@upstream/'..name..'-click','t',env))()
  end
  local stop,go=scanner.FilterEntityButton.scripts.OnClick,scanner.UnFilterEntityButton.scripts.OnClick
+ auditStop,auditGo=stop,go
  scanner.entityID=17075;scanner.atlasName='npc'
  for _,mode in ipairs({'worldmap','alerts'}) do
   default=mode
@@ -507,6 +520,11 @@ if sourceDir then
 
 end
 if os.getenv('RS_BENCH') then
+ if finalAudit then
+  assert(explorer.RareNPCList:Initialize()=='native-list-init')
+  assert(custom:Initialize()=='native-group-init')
+  assert(rareLoot:Initialize()=='native-loot-list')
+ end
  print(string.format('RS_INVENTORY frames=%d textures=%d fonts=%d hooks=%d view_callbacks=%d',allocated-(objectCounts.Texture or 0)-(objectCounts.FontString or 0),objectCounts.Texture or 0,objectCounts.FontString or 0,hookCount+scriptHooks,viewCallbacks))
  local function measure(name,fn)
   fn();collectgarbage('collect')
@@ -520,11 +538,46 @@ if os.getenv('RS_BENCH') then
  measure('warm_alert_explorer',function() scanner:ShowButton();explorer:Show() end)
  measure('pooled_loot_row',function() rareLoot:OnElementInitialize(lootRow); if lootView.fn then lootView.fn(lootView.owner,lootRow) end end)
  measure('theme',function() module.refresh() end)
+ if finalAudit then
+  local list=Object('Frame',UIParent);list.dropdown=filters.ContinentDropDown
+  function list:GetOwnerRegion() return self.dropdown end
+  local desc={IsRadio=function() return true end}
+  function desc:AddInitializer(fn) self.fn=fn;self.count=(self.count or 0)+1 end
+  local item=Object('Button',list)
+  function item:GetElementDescription() return desc end
+  item.leftTexture1=item:CreateTexture(nil,'ARTWORK');item.leftTexture1:SetTexture('native-radio')
+  item.leftTexture2=item:CreateTexture(nil,'ARTWORK');item.leftTexture2:SetTexture('native-mark')
+  function list:EnumerateElementDescriptions(fn) fn(nil,desc) end
+  explorerMenuManager.list=list
+  measure('owned_menu_open_close',function() list:Show();explorerMenuManager:OpenMenu();list:Hide() end)
+  assert(desc.count==1,'menu initializer accumulated')
+  explorerMenuManager.list=nil
+  measure('warm_alert_only',function() scanner:ShowButton();scanner:Hide() end)
+  measure('warm_explorer_only',function() explorer:Show();explorer:Hide() end)
+  measure('rare_row_refresh',function() explorer.RareNPCList:OnElementInitialize(row); if listView.fn then listView.fn(listView.owner,row) end end)
+  if auditStop then
+   measure('native_filter_restore',function()
+    scanner.entityID=17075;scanner.atlasName='npc'
+    auditStop(scanner.FilterEntityButton);auditGo(scanner.UnFilterEntityButton)
+   end)
+  end
+  measure('combat_recovery',function()
+   combat=true;module.refresh();combat=false
+   for _,event in ipairs(events) do if event.events and event.events.PLAYER_REGEN_ENABLED then event.scripts.OnEvent(event,'PLAYER_REGEN_ENABLED') end end
+  end)
+  measure('alternating_theme_2000',function()
+   for i=1,2 do accent=accent==0.25 and 0.75 or 0.25;module.refresh() end
+  end)
+  enabled=false
+  measure('disabled_callbacks',function() module.refresh();scanner:ShowButton();explorer:Show() end)
+  enabled=true
+ end
  explorer:Hide();scanner:Hide()
  measure('closed_addon_event',function()
   for _,e in ipairs(events) do if e.events and e.events.ADDON_LOADED then e.scripts.OnEvent(e,'ADDON_LOADED','Unrelated') end end
  end)
 end
+if finalAudit then assert(#errors==0,table.concat(errors,'\\n'));return end
 
 assert(#errors==0 and rowPasses==0, 'cold Explorer must not iterate ScrollBoxes without a view')
 assert(not listView.fn and not groupView.fn, 'callbacks must wait for native views')

@@ -43,6 +43,16 @@ jobs:
         env:
           RARESCANNER_SOURCE: /tmp/rarescanner-source
         run: python3 scripts/benchmark_rarescanner.py
+      - name: Published-release versus candidate cold/warm final audit
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+        run: python3 scripts/audit_rarescanner_release.py
+      - name: Retail native HideButton and sorting compatibility
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+          RS_SOURCE_CLIENT: Retail
+          RS_CHILD: '1'
+        run: python3 scripts/benchmark_rarescanner.py
       - name: Stage installable ZIP
         run: |
           python3 - <<'PY'

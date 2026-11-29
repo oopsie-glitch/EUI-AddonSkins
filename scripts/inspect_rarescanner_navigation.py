@@ -16,6 +16,5 @@ from pathlib import Path
 for n in z.namelist():
  if n.endswith(("RSNavigationMixin.lua","RSButtonHandler.lua","RSRecentlySeenTracker.lua","RareScanner.lua","RSConstants.lua","RSTomtom.lua","RSWaypointUI.lua","RSWaypoints.lua")):
   Path("/tmp/rarescanner-source/Forever",Path(n).name).write_bytes(z.read(n))
-  if n.endswith(("RSTomtom.lua","RSWaypointUI.lua")):
-   print("WAYPOINT_HELPER",n,"\n".join(z.read(n).decode("utf-8-sig").splitlines()[:54]))
+
 print("NAVIGATION_SOURCE_VERIFIED")

@@ -7,21 +7,19 @@ import re,json
 urls={
 "Forever":"https://github.com/andi-74/rarescanner-mirror/releases/download/v2026.11.29.06.26/RareScanner_FOREVER_1.60.1.14-forever.zip",
 "Retail":"https://github.com/curseforge-mirror/rarescanner/releases/download/v2026.11.29.06.43/RareScanner_12.1.5.8.zip"}
+
 for client,url in urls.items():
  raw=urlopen(url).read();z=ZipFile(BytesIO(raw))
- print("SOURCE",client,sha256(raw).hexdigest(),len(z.namelist()))
- names=[n for n in z.namelist() if n.endswith((".lua",".xml",".toc")) and ("Explorer" in n or "ScannerButton" in n or n.endswith(".toc"))]
- print("FILES",json.dumps(names))
- for n in names:
-  text=z.read(n).decode("utf-8-sig",errors="replace")
-  if n.endswith(".toc"):print("VERSION",n,[l for l in text.splitlines() if l.startswith("## Version")])
-  if "ScannerButton" in n:
-   lines=text.splitlines()
+ print("SOURCE",client,sha256(raw).hexdigest())
+ for n in z.namelist():
+  if not n.endswith((".lua",".xml")) or "/libs/" in n:continue
+  text=z.read(n).decode("utf-8-sig",errors="replace");lines=text.splitlines()
+  if re.search(r"RARESCANNER_BUTTON|function.*ShowButton",text):
+   print("ALERTFILE",client,n)
    for i,l in enumerate(lines):
-    if re.search(r"function.*(?:OnLoad|ShowButton|HideButton)|<Button.*RARESCANNER|<OnLoad>|<OnShow>|<OnHide>|hidden=|SetAlpha|:Hide\(|:Show\(",l):
-     print("ALERT",client,n,i+1,"\n".join(lines[max(0,i-2):min(len(lines),i+5)]))
-  if "Explorer" in n:
-   lines=text.splitlines()
-   for i,l in enumerate(lines):
-    if re.search(r"OrderBy|OrderDrop|Sorting|sortDrop|Order.*Mixin|MSA_|UIDropDown|orderBy",l):
-     print("MENU",client,n,i+1,"\n".join(lines[max(0,i-1):min(len(lines),i+3)]))
+    if re.search(r"function.*(?:OnLoad|ShowButton|HideButton)|hidden=|SetAlpha|:Hide\\(|:Show\\(|parentKey=|RARESCANNER_BUTTON",l):
+     print("ALERT",client,n,i+1,"\\n".join(lines[max(0,i-1):i+5]))
+  if client=="Forever" and ("ExplorerTemplate.xml" in n or "RSExplorerMixin.lua" in n):
+   ranges=[(480,550)] if n.endswith(".xml") else [(925,980)]
+   for a,b in ranges:print("ORDER_SOURCE",n,a,"\\n".join(lines[a-1:b]))
+ print("MENU_IMPLEMENTATIONS",[n for n in z.namelist() if "Menu" in n and n.endswith((".lua",".xml"))])

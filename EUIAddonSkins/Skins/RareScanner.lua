@@ -81,6 +81,8 @@ end, function(S, module)
         return kind == "PlayerModel" or kind == "ModelScene" or kind == "GameTooltip"
             or root and root.RareInfo and f == root.RareInfo.Map
             or type(f.GetView) == "function" -- virtualized rows use initialization callbacks
+            or type(f.GetOwnerRegion) == "function" or type(f.GetElementDescription) == "function"
+            -- Compositor-owned menus retain native measurement, fonts and row layout.
     end
     local function LibraryHook(object, key, callback, cleanup)
         if type(object) ~= "table" or type(object[key]) ~= "function" then return end
@@ -110,7 +112,7 @@ end, function(S, module)
             if H.Texture(r) and not skinArt[r] and r ~= keep then r:SetAlpha(0) end
         end
     end
-    local function Panel(f, keep)
+    local function Panel(f, keep, reading)
         if not H.Allowed(f) then return end
         local fill = fills[f]
         if not fill then
@@ -125,6 +127,7 @@ end, function(S, module)
             if H.Texture(r) and r ~= keep and not skinArt[r] and (layer == "BACKGROUND" or layer == "BORDER") then r:SetAlpha(0) end
         end
         local r, g, b = S.GetPanelColor()
+        if reading then r, g, b = math.min(1, r + 0.025), math.min(1, g + 0.025), math.min(1, b + 0.025) end
         fill:SetColorTexture(r, g, b, 0.98); fill:SetAlpha(1)
     end
     local function Lift(f)
@@ -406,6 +409,8 @@ end, function(S, module)
         for _ = 1, 12 do
             if not owner then return false end
             if filters and (owner == filters.FilterDropDown or owner == filters.ContinentDropDown) then return true end
+            if root and ((root.RareNPCList and owner == root.RareNPCList.OrderByDropDown)
+                or (root.RareLoot and owner == root.RareLoot.FilterDropDown)) then return true end
             owner = owner.GetOwnerRegion and owner:GetOwnerRegion() or owner.GetParent and owner:GetParent()
         end
         return false
@@ -479,7 +484,7 @@ end, function(S, module)
         local root = _G.RSExplorerFrame
         if not root then return end
         local filters, controls = root.Filters, root.Control
-        local function Action(button, dropdown)
+        local function Action(button, dropdown, keepKeys)
             if not H.Allowed(button) then return end
             local state = explorerControls[button]
             if not state then
@@ -488,15 +493,19 @@ end, function(S, module)
                 -- enable and show. Keep native art hidden through those resets.
                 local native = H.Regions(button)
                 if dropdown then soft.Dropdown(button)
-                else soft.Button(button); if S.StateButtonLabel then S.StateButtonLabel(button) end end
-                for _, texture in ipairs(native) do if H.Texture(texture) then H.Fade(texture) end end
+                else soft.Button(button, keepKeys); if S.StateButtonLabel then S.StateButtonLabel(button) end end
+                for _, texture in ipairs(native) do
+                    local keep = false
+                    for _, key in ipairs(keepKeys or {}) do if texture == button[key] then keep = true end end
+                    if H.Texture(texture) and not keep then H.Fade(texture) end
+                end
                 if dropdown then
                     if ns.BindPopupOwner then ns.BindPopupOwner(S, module, button) end
                     H.Hook(button, "OnMenuOpened", function(_, list) ExplorerMenu(list) end)
                 end
             end
             if state.generation ~= generation then
-                if dropdown then soft.Dropdown(button) else soft.Button(button) end
+                if dropdown then soft.Dropdown(button) else soft.Button(button, keepKeys) end
                 state.generation = generation
             end
             Font(button.GetFontString and button:GetFontString())
@@ -537,6 +546,12 @@ end, function(S, module)
         if filters then
             Action(filters.FilterDropDown, true); Action(filters.ContinentDropDown, true)
             NativeCheck(filters.LockCurrentZoneCheckButton); Action(filters.RestartScanningButton)
+            Action(filters.WantedButton, false, {"Heart"}); Action(filters.ToggleLootButton, false, {"Arrow"})
+        end
+        Action(root.RareNPCList and root.RareNPCList.OrderByDropDown, true)
+        if root.RareLoot then
+            Action(root.RareLoot.FilterDropDown, true)
+            NativeCheck(root.RareLoot.FilterAllCheck)
         end
         if controls then
             NativeCheck(controls.AutoFilterCheckButton); NativeCheck(controls.CreateProfilesBackupCheckButton)
@@ -859,7 +874,8 @@ end, function(S, module)
                 fill:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -(inset or 0), 0)
                 alertBackgrounds[host] = fill
                 for _, region in ipairs(H.Regions(host)) do
-                    if region ~= fill and Visual(region) and region:GetObjectType() == "Texture" then H.Fade(region) end
+                    if region ~= fill and region ~= host.WantedBackground and region ~= host.WantedHeart
+                        and Visual(region) and region:GetObjectType() == "Texture" then H.Fade(region) end
                 end
             end
         end
@@ -910,11 +926,13 @@ end, function(S, module)
     local function ExplorerRow(row)
         if not Ready() or not H.Allowed(row) then return end
         -- Preserve collection, rarity, dead/filtered and selected visibility.
-        if H.Texture(row.BG) then row.BG:SetColorTexture(0.055, 0.055, 0.065, 0.94) end
+        if H.Texture(row.BG) then local r, g, b = S.GetPanelColor(); row.BG:SetColorTexture(r, g, b, 0.94) end
         if H.Texture(row.Highlight) then row.Highlight:SetColorTexture(1, 1, 1, 0.09) end
-        if H.Texture(row.NameBG) then row.NameBG:SetColorTexture(0.08, 0.08, 0.09, 0.92) end
+        if H.Texture(row.NameBG) then local r, g, b = S.GetPanelColor(); row.NameBG:SetColorTexture(r, g, b, 0.65) end
         if H.Texture(row.Selected) then local r, g, b = S.GetAccentColor(); row.Selected:SetColorTexture(r, g, b, 0.16) end
         for _, key in ipairs({"Name", "Text"}) do Font(row[key]) end
+        if H.Texture(row.Icon) then S.SquareIcon(row.Icon) end
+        if H.Allowed(row.FilterCheck) then Check(row.FilterCheck) end
         -- Portrait masks, collectible symbols and item overlays remain native.
     end
     local function List(list)
@@ -938,9 +956,9 @@ end, function(S, module)
         if explorerGeneration ~= generation then
             Panel(root); Lift(root)
             if root.Border then Strip(root.Border) end
-            for _, f in ipairs({root.RareInfo, root.RareNPCList, root.CustomLoot}) do
+            for _, f in pairs({root.RareInfo, root.RareNPCList, root.RareLoot, root.CustomLoot}) do
                 if H.Allowed(f) then
-                    Panel(f)
+                    Panel(f, nil, true)
                     if f.Border then Strip(f.Border) end
                     if f.BaseFrameBackground then H.Fade(f.BaseFrameBackground) end
                     if f.BoardDropShadow then H.Fade(f.BoardDropShadow) end
@@ -951,6 +969,7 @@ end, function(S, module)
             explorerGeneration = generation
         end
         List(root.RareNPCList)
+        List(root.RareLoot)
         List(root.CustomLoot and root.CustomLoot.GroupList)
         Loot(root.lootItemsPool)
         Loot(root.CustomLoot and root.CustomLoot.GroupInfo and root.CustomLoot.GroupInfo.lootItemsPool)
@@ -997,6 +1016,9 @@ end, function(S, module)
     H.Hook(rareList, "OnElementSelectionChanged", function()
         if root then Loot(root.lootItemsPool) end
     end)
+    local rareLoot = root and root.RareLoot
+    H.Hook(rareLoot, "Initialize", Explorer)
+    H.Hook(rareLoot, "OnElementInitialize", function(_, row) ExplorerRow(row) end)
     local custom = root and root.CustomLoot
     H.Hook(custom, "Initialize", Explorer)
     H.Hook(custom, "OnElementInitialize", function(_, row) ExplorerRow(row) end)

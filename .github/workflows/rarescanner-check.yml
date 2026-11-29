@@ -13,3 +13,28 @@ jobs:
           persist-credentials: false
       - name: Inspect version and relevant lifecycle excerpts only
         run: python3 scripts/inspect_rarescanner.py
+      - name: Install Lua runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+      - name: Full regression and package checks
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+        run: python3 scripts/package.py
+      - name: Regression sensitivity and five-trial comparison
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+        run: python3 scripts/benchmark_rarescanner.py
+      - name: Stage installable ZIP
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile('EUIAddonSkins.zip') as z:
+              z.extractall('/tmp/rarescanner-install')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: RareScanner-test-${{ github.sha }}
+          path: /tmp/rarescanner-install
+          if-no-files-found: error
+          retention-days: 14

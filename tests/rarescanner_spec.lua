@@ -1,4 +1,5 @@
 -- RareScanner secure-alert cosmetics, Explorer and reversible shared Ace options.
+local benchOnly = os.getenv('RS_BENCH') == '1'
 local enabled, combat, allocated, hookCount = true, false, 0, 0
 local errors, timers, looks, events, handlers = {}, {}, {}, {}, {}
 local menuBindings, dialogStyles=0,0
@@ -103,6 +104,7 @@ local function Object(kind, parent)
     function f:SetSize(w,h) self.width,self.height=w,h end
     function f:GetDrawLayer() return self.layer end
     function f:IsShown() return self.shown end
+    function f:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
     function f:Show() self.shown=true; if self.scripts.OnShow then self.scripts.OnShow(self) end end
     function f:Hide() self.shown=false; if self.scripts.OnHide then self.scripts.OnHide(self) end end
     function f:IsEnabled() return self.enabled ~= false end
@@ -120,7 +122,7 @@ local function Object(kind, parent)
         local old=self.scripts[k]; self.scripts[k]=function(...) if old then old(...) end; fn(...) end
     end
     function f:CreateTexture(_,layer)
-        local t=Object('Texture'); t.layer=layer; self.regions[#self.regions+1]=t; return t
+        local t=Object('Texture'); t.parent=self; t.layer=layer; self.regions[#self.regions+1]=t; return t
     end
     function f:CreateFontString()
         local t=Object('FontString'); t.parent=self; self.regions[#self.regions+1]=t; return t
@@ -173,7 +175,7 @@ S.StateButtonLabel=function(f) f.stateLabel=true end
 S.PageButton=function(f,glyph) f.glyph=glyph end
 assert(loadfile('EUIAddonSkins/Widgets.lua'))('EUIAddonSkins',ns)
 
-assert(loadfile('EUIAddonSkins/Skins/RareScanner.lua'))('EUIAddonSkins',ns)
+assert(loadfile(os.getenv('RARESCANNER_ADAPTER') or 'EUIAddonSkins/Skins/RareScanner.lua'))('EUIAddonSkins',ns)
 RARESCANNER_BUTTON,RSExplorerFrame=nil,nil
 assert(factory and not module)
 local before=allocated; factory(); assert(not module.available() and before==allocated)
@@ -184,6 +186,9 @@ local function Button(parent)
 end
 RARESCANNER_BUTTON=Object('Button',UIParent)
 local scanner=RARESCANNER_BUTTON
+scanner:Hide()
+scanner.WantedHeart=scanner:CreateTexture(nil,'OVERLAY'); scanner.WantedHeart:SetTexture('native-wanted-heart'); scanner.WantedHeart:Hide()
+scanner.WantedBackground=scanner:CreateTexture(nil,'OVERLAY'); scanner.WantedBackground:Hide()
 scanner.protected=true; scanner.attributes={type1='macro',macrotext='/targetexact rare'}
 function scanner:SetAttribute() error('skin touched secure attributes') end
 function scanner:GetChildren() error('secure alert hierarchy traversed') end
@@ -274,6 +279,38 @@ function explorer:Initialize() return 'native-explorer' end
 local loot=Object('Frame',explorer.RareInfo); loot.Icon=loot:CreateTexture(); loot.Icon:SetTexture('native-item')
 loot.IconOverlay=loot:CreateTexture(); loot.IconOverlay.color={1,0.1,0.1,1}
 explorer.lootItemsPool={EnumerateActive=function() return next,{[loot]=true},nil end}
+
+-- Source-owned controls absent from the earlier Retail-shaped fixture.
+local sort=Button(explorer.RareNPCList);explorer.RareNPCList.OrderByDropDown=sort
+sort.SetupMenu=function() return 'native-sort-setup' end
+sort.OnMenuOpened=function() return 'native-sort-opened' end
+sort.nativeArt=sort:CreateTexture(nil,'BACKGROUND');sort.nativeArt:SetTexture('native-bronze')
+filters.WantedButton=Button(filters);filters.WantedButton.Heart=filters.WantedButton:CreateTexture(nil,'OVERLAY')
+filters.WantedButton.Heart:SetTexture('native-heart')
+filters.ToggleLootButton=Button(filters);filters.ToggleLootButton.Arrow=filters.ToggleLootButton:CreateTexture(nil,'OVERLAY')
+filters.ToggleLootButton.Arrow:SetTexture('native-back-arrow')
+explorer.RareLoot=Object('Frame',explorer)
+local rareLoot=explorer.RareLoot
+rareLoot.background=rareLoot:CreateTexture(nil,'BACKGROUND');rareLoot.background:SetTexture('native-tauren-art')
+rareLoot.FilterDropDown=Button(rareLoot);rareLoot.FilterDropDown.SetupMenu=function() end
+rareLoot.FilterDropDown.OnMenuOpened=function() end
+rareLoot.FilterAllCheck=NativeCheck(rareLoot)
+rareLoot.scrollBox=Object('Frame',rareLoot)
+local lootView={RegisterCallback=listView.RegisterCallback}
+rareLoot.scrollBox.GetView=function() return lootView end
+local lootRow=Button(rareLoot.scrollBox);lootRow.Icon=lootRow:CreateTexture(nil,'ARTWORK')
+lootRow.Icon:SetTexture('native-loot-icon');lootRow.Name=lootRow.Text;lootRow.Name.color={0.1,0.5,1,1}
+lootRow.BG=lootRow:CreateTexture(nil,'BACKGROUND');lootRow.Highlight=lootRow:CreateTexture(nil,'HIGHLIGHT')
+lootRow.FilterCheck=NativeCheck(lootRow);lootRow.Upgrade=lootRow:CreateTexture(nil,'OVERLAY')
+function rareLoot.scrollBox:ForEachFrame(fn) fn(lootRow) end
+function rareLoot:Initialize() return 'native-loot-list' end
+function rareLoot:OnElementInitialize(r) return 'native-loot-row' end
+-- Native compositor rows may be parented below owned controls. Their layout
+-- and fonts must not enter the generic widget scanner.
+local managed=Button(sort)
+function managed:GetElementDescription() return {} end
+local nativeManagedFont=managed.Text.path
+
 local gui={Release=function(_,widget) if widget.OnRelease then widget:OnRelease() end; widget.frame:Hide(); widget.frame:SetParent(UIParent); return 'native-release' end}
 local dialog={OpenFrames={},BlizOptions={['RareScanner General']={}}}
 function dialog:FeedGroup(id,_,container) self.feeds=(self.feeds or 0)+1; return 'native-feed',container,id end
@@ -299,6 +336,50 @@ LibStub=function(id,silent)
 end
 RSLootMixin={AddItem=function(self,id) self.itemID=id; return 'native-item' end}
 assert(module.available()); module.install(S,module); Flush()
+
+if not benchOnly then
+ assert(not scanner:IsShown(), 'skin exposed the native hidden startup alert')
+ for _,r in ipairs(scanner.regions) do assert(not r:IsVisible(),'alert background escaped hidden parent') end
+ assert(scanner.WantedHeart.alpha==1 and not scanner.WantedHeart:IsShown(),'wanted state was erased')
+ assert(managed.Text.path==nativeManagedFont and not managed.button,'generic traversal styled a compositor row')
+ assert(sort.dropdown and sort.nativeArt.alpha==0 and sort.popupOwner,'sort dropdown was missed')
+ assert(rareLoot.FilterDropDown.dropdown and rareLoot.FilterAllCheck.checked,'loot filter controls missed')
+ assert(rareLoot.background.alpha==0 and lootView.fn and lootRow.Name.color[3]==1,'loot panel/semantic colour changed')
+ assert(filters.WantedButton.Heart.alpha==1 and filters.ToggleLootButton.Arrow.alpha==1,'semantic action artwork faded')
+ assert(sort.scripts.OnClick()=='native-action' and rareLoot:Initialize()=='native-loot-list')
+end
+local sourceDir=os.getenv('RARESCANNER_SOURCE')
+if sourceDir then
+ local file=assert(io.open(sourceDir..'/Forever/RareScanner.lua')); local actual=file:read('*a');file:close()
+ local body=assert(actual:match('(function scanner_button:HideButton%(%)%s.-)\nfunction scanner_button:UpdateNavigationArrows'))
+ local savedHide=scanner.HideButton
+ local modelClears=0
+ scanner.ModelView.ClearModel=function() modelClears=modelClears+1 end
+ assert(load(body,'@upstream/HideButton','t',{scanner_button=scanner,InCombatLockdown=InCombatLockdown}))()
+ scanner:Show();combat=false;scanner:HideButton();assert(not scanner:IsShown() and modelClears==1)
+ combat=true;scanner:Show();scanner:HideButton();assert(scanner:IsShown() and scanner.pendingToHide)
+ combat=false;scanner:HideButton();assert(not scanner:IsShown())
+ scanner.HideButton=savedHide
+ print('SOURCE PASS: actual Forever HideButton hides parent art; combat defers natively')
+end
+if os.getenv('RS_BENCH') then
+ local function measure(name,fn)
+  fn();collectgarbage('collect')
+  local mem=collectgarbage('count');local a,h,c,r,w=allocated,hookCount,childReads,regionReads,fontWrites
+  local start=os.clock();for i=1,1000 do fn(i) end;local elapsed=(os.clock()-start)*1000
+  collectgarbage('collect')
+  print(string.format('RS_BENCH %s ms=%.3f retained_KiB=%.3f objects=%d hooks=%d children=%d regions=%d fonts=%d',
+   name,elapsed,collectgarbage('count')-mem,allocated-a,hookCount-h,childReads-c,regionReads-r,fontWrites-w))
+ end
+ measure('warm_alert_explorer',function() scanner:ShowButton();explorer:Show() end)
+ measure('pooled_loot_row',function() rareLoot:OnElementInitialize(lootRow) end)
+ measure('theme',function() module.refresh() end)
+ explorer:Hide();scanner:Hide()
+ measure('closed_addon_event',function()
+  for _,e in ipairs(events) do if e.events and e.events.ADDON_LOADED then e.scripts.OnEvent(e,'ADDON_LOADED','Unrelated') end end
+ end)
+end
+
 assert(#errors==0 and rowPasses==0, 'cold Explorer must not iterate ScrollBoxes without a view')
 assert(not listView.fn and not groupView.fn, 'callbacks must wait for native views')
 assert(explorer.RareNPCList:Initialize()=='native-list-init')

@@ -8,18 +8,14 @@ urls={
 "Forever":"https://github.com/andi-74/rarescanner-mirror/releases/download/v2026.11.29.06.26/RareScanner_FOREVER_1.60.1.14-forever.zip",
 "Retail":"https://github.com/curseforge-mirror/rarescanner/releases/download/v2026.11.29.06.43/RareScanner_12.1.5.8.zip"}
 
+
 for client,url in urls.items():
  raw=urlopen(url).read();z=ZipFile(BytesIO(raw))
  print("SOURCE",client,sha256(raw).hexdigest())
- for n in z.namelist():
-  if not n.endswith((".lua",".xml")) or "/libs/" in n:continue
-  text=z.read(n).decode("utf-8-sig",errors="replace");lines=text.splitlines()
-  if re.search(r"RARESCANNER_BUTTON|function.*ShowButton",text):
-   print("ALERTFILE",client,n)
-   for i,l in enumerate(lines):
-    if re.search(r"function.*(?:OnLoad|ShowButton|HideButton)|hidden=|SetAlpha|:Hide[(]|:Show[(]|parentKey=|RARESCANNER_BUTTON",l):
-     print("ALERT",client,n,i+1,"\n".join(lines[max(0,i-1):i+5]))
-  if client=="Forever" and ("ExplorerTemplate.xml" in n or "RSExplorerMixin.lua" in n):
-   ranges=[(480,550)] if n.endswith(".xml") else [(925,980)]
-   for a,b in ranges:print("ORDER_SOURCE",n,a,"\n".join(lines[a-1:b]))
- print("MENU_IMPLEMENTATIONS",[n for n in z.namelist() if "Menu" in n and n.endswith((".lua",".xml"))])
+ for n in ("RareScanner/RareScanner.lua","RareScanner/Core/Plugins/ExplorerPlugin/RSExplorerTemplate.xml","RareScanner/Core/Plugins/ExplorerPlugin/RSExplorerListTemplate.xml"):
+  lines=z.read(n).decode("utf-8-sig").splitlines()
+  if n.endswith("RareScanner.lua"):
+   for a,b in ([(55,100),(285,310),(600,620)] if client=="Forever" else [(50,90),(230,255),(545,565)]):
+    print("LIFECYCLE",client,n,a,"\n".join(lines[a-1:b]))
+  elif client=="Forever":
+   print("XML_SCHEMA",n,"\n".join(l.strip() for l in lines if any(k in l for k in ('parentKey=','mixin=','<OnShow','<OnHide'))))

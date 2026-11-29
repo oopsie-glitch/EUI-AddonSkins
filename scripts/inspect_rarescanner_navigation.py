@@ -19,6 +19,6 @@ for n in z.namelist():
 
 print("NAVIGATION_SOURCE_VERIFIED")
 
-lines=z.read("RareScanner/RareScanner.lua").decode("utf-8-sig").splitlines()
-for a,b in ((205,265),(335,369)):
- print("BUTTON_SOURCE",a,"\n".join(lines[a-1:b]))
+
+lines=z.read("RareScanner/Core/Plugins/NavPlugin/RSNavigationMixin.lua").decode("utf-8-sig").splitlines()
+print("NATIVE_NAV_HOVER","\n".join(lines[19:47]))

@@ -10,6 +10,7 @@ end, function(S, module)
     local pooledButtons, dropdownArrows, closeGlyphs, nativeChecks, pooledThumbs = {}, {}, {}, {}, {}
     local fills, skinArt, tracks, arrows, labels = {}, {}, {}, {}, {}
     local lifts, views = {}, {}
+    local wantedArt, backArt = {"Heart"}, {"Arrow"}
     local alertBackgrounds, alertHovers = {}, {}
     local optionGroups, libraryHooks, mediaRecords = {}, {}, {}
     local explorerControls, menuContexts, menuMarks = {}, setmetatable({}, {__mode = "k"}), {}
@@ -546,7 +547,7 @@ end, function(S, module)
         if filters then
             Action(filters.FilterDropDown, true); Action(filters.ContinentDropDown, true)
             NativeCheck(filters.LockCurrentZoneCheckButton); Action(filters.RestartScanningButton)
-            Action(filters.WantedButton, false, {"Heart"}); Action(filters.ToggleLootButton, false, {"Arrow"})
+            Action(filters.WantedButton, false, wantedArt); Action(filters.ToggleLootButton, false, backArt)
         end
         Action(root.RareNPCList and root.RareNPCList.OrderByDropDown, true)
         if root.RareLoot then

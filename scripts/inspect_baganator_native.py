@@ -50,6 +50,25 @@ try:
  for name in names:
   if name.endswith((".lua",".toc",".xml")):
    path=root/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(z.read(name))
+
+ init=z.read("Baganator/Skins/Initialize.lua").decode("utf-8-sig")
+ api=z.read("Baganator/API/Main.lua").decode("utf-8-sig")
+ native=z.read("Baganator/Skins/EllesmereUI.lua").decode("utf-8-sig")
+ utility=z.read("Baganator/Skins/Utilities.lua").decode("utf-8-sig")
+ print("PUBLIC_SKIN_EXPORT_ASSIGNMENTS",json.dumps(re.findall(r'Baganator[.]Skins\\s*=\\s*([^\\r\\n]+)',init)))
+ print("NATIVE_PROVIDER_REGISTRATION",json.dumps(re.findall(r'addonTable[.]Skins[.]RegisterSkin\\(([^\\r\\n]+)',native)))
+ print("NATIVE_PROVIDER_AVAILABILITY",json.dumps({
+  "checks_EUI_addon_loading":'IsAddOnLoading("EllesmereUI")' in native,
+  "registers_with_EUI":'EllesmereUI.RegisterSkin' in native,
+  "mentions_EUIAddonSkins":'EUIAddonSkins' in native,
+  "is_LoadSkin_gated":'LoadSkin' in native,
+  "public_RegisterSkin_export":'function Baganator.API.Skins.RegisterSkin' in api,
+  "public_RemoveSkin_export":'function Baganator.API.Skins.Unregister' in api}))
+ callbacks=re.findall(r'RegisterCallback\\(\\s*"([^"]+)"',init)
+ print("NATIVE_SWITCH_EVENTS",json.dumps(callbacks))
+ print("NATIVE_SWITCH_MECHANISMS",json.dumps({
+  name:name in init for name in ("SettingChanged","CURRENT_SKIN","DISABLED_SKINS","autoEnable","GenerateFrameGroup","HideCustomise","ReloadUI","PLAYER_LOGIN","IsAddOnLoaded","GetBackpackFrame")}))
+ print("EUI_SKINNER_REGION_TYPES",json.dumps(re.findall(r'^  ([A-Za-z_]+) = function',native,re.M)))
  print("SOURCE_INSPECTION_COMPLETE; no target execution, redistribution or runtime changes")
 except Exception as error:
  print("AUTHOR_ARCHIVE_UNAVAILABLE",type(error).__name__,str(error))

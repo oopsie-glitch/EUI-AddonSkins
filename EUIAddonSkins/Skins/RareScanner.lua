@@ -12,6 +12,7 @@ end, function(S, module)
     local lifts, views = {}, {}
     local wantedArt, backArt = {"Heart"}, {"Arrow"}
     local alertBackgrounds, alertHovers, alertWeights = {}, {}, {}
+    local alertFilterGlyphs = {}
     local optionGroups, libraryHooks, mediaRecords = {}, {}, {}
     local explorerControls, menuContexts, menuMarks = {}, setmetatable({}, {__mode = "k"}), {}
     local generation, waiting, applying = 1, false, false
@@ -898,19 +899,40 @@ end, function(S, module)
                 texture:SetSize(10, 10)
                 texture:SetVertexColor(1, 1, 1, i == 3 and 0.35 or i == 2 and 1 or 0.8)
             end
-        elseif normal and disabled then
-            -- Preserve both STOP/GO sprite cells, including their native UVs.
-            -- The inherited disabled X is cosmetic template art, not the action.
-            local path = normal:GetTexture()
-            local coords = {normal:GetTexCoord()}
-            local safe = not (issecretvalue and issecretvalue(path))
-            for _, value in ipairs(coords) do if issecretvalue and issecretvalue(value) then safe = false end end
-            if safe then
-                disabled:SetTexture(path); disabled:SetTexCoord(unpack(coords))
-                disabled:SetVertexColor(0.5, 0.5, 0.5, 1)
-            end
         end
         AlertControlSurface(button, 0)
+    end
+    local function AlertFilter(button, resume)
+        if not Visual(button) then return end
+        local glyphs = alertFilterGlyphs[button]
+        if not glyphs then
+            AlertAction(button)
+            glyphs = {}
+            alertFilterGlyphs[button] = glyphs
+            for i, getter in ipairs({"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture"}) do
+                local texture = button[getter] and AlertTexture(button[getter](button))
+                if texture then
+                    glyphs[i] = texture
+                    -- Reuse native state regions for the action: suppress this
+                    -- entity's notifications, or restore them. Never touch sound/detection.
+                    texture:ClearAllPoints(); texture:SetPoint("CENTER", button, "CENTER")
+                    texture:SetSize(10, 10)
+                    texture:SetTexCoord(0, 1, 0, 1)
+                    texture:SetVertexColor(1, 1, 1, 1)
+                    local EUI = _G.EllesmereUI
+                    local path = resume and (EUI and EUI.EYE_VISIBLE_ICON)
+                        or not resume and (EUI and EUI.EYE_INVISIBLE_ICON)
+                    texture:SetTexture(path or (resume
+                        and "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-visible.png"
+                        or "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-invisible.png"))
+                end
+            end
+        end
+        local r, g, b = S.GetAccentColor()
+        for i, texture in pairs(glyphs) do
+            local alpha = i == 3 and 0.35 or i == 2 and 1 or 0.8
+            texture:SetVertexColor(r, g, b, alpha)
+        end
     end
     local function Alert()
         if not Ready() then return end
@@ -935,9 +957,8 @@ end, function(S, module)
         if f.SetBackdrop then f:SetBackdrop(nil) end
         for _, text in ipairs(H.Regions(f)) do Font(text) end
         AlertAction(f.CloseButton, true)
-        for _, key in ipairs({"FilterEntityButton", "UnFilterEntityButton"}) do
-            local button = f[key]
-            AlertAction(button)
+        for i, key in ipairs({"FilterEntityButton", "UnFilterEntityButton"}) do
+            AlertFilter(f[key], i == 2)
         end
         for i, key in ipairs({"PreviousButton", "NextButton"}) do
             local button = f[key]

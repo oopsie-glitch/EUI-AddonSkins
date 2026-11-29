@@ -5,6 +5,7 @@ local errors, timers, looks, events, handlers = {}, {}, {}, {}, {}
 local menuBindings, dialogStyles=0,0
 local module, factory, fontFace, accent = nil, nil, 'EUI', 0.25
 local fontWrites, checkboxPaints, colourWrites = 0, 0, 0
+local vertexWrites, textureWrites, geometryWrites = 0, 0, 0
 local childReads, regionReads, parentReads = 0, 0, 0
 local objectCounts, scriptHooks, viewCallbacks = {}, 0, 0
 local ns = {IsEnabled = function() return enabled end}
@@ -85,16 +86,18 @@ local function Object(kind, parent)
         colourWrites=colourWrites+1; self.color[1],self.color[2],self.color[3],self.color[4]=r,g,b,a
     end
     function f:SetVertexColor(r,g,b,a)
+        vertexWrites=vertexWrites+1
         self.vertex=self.vertex or {}; self.vertex[1],self.vertex[2],self.vertex[3],self.vertex[4]=r,g,b,a
     end
     function f:SetGradientAlpha(...) self.gradient={...} end
     function f:SetRotation(v) self.rotation=v end
     function f:SetAtlas(v) self.atlas=v;self.texture=nil end
-    function f:SetTexture(v) self.texture=v end
+    function f:SetTexture(v) textureWrites=textureWrites+1;self.texture=v end
     if kind=='Texture' then function f:GetTexture() return self.texture end end
     function f:SetTexCoord(...) self.coords={...} end
     function f:SetText(v) self.text=v end
-    function f:SetPoint(...) self.point={...} end
+    function f:GetText() return self.text end
+    function f:SetPoint(...) geometryWrites=geometryWrites+1;self.point={...} end
     function f:ClearAllPoints() self.point=nil end
     function f:SetAllPoints(p) self.anchor=p end
     function f:SetFrameLevel(v) self.level=v end
@@ -104,7 +107,7 @@ local function Object(kind, parent)
     function f:SetHeight(v) self.height=v end
     function f:GetWidth() return self.width end
     function f:GetHeight() return self.height end
-    function f:SetSize(w,h) self.width,self.height=w,h end
+    function f:SetSize(w,h) geometryWrites=geometryWrites+1;self.width,self.height=w,h end
     function f:GetDrawLayer() return self.layer end
     function f:IsShown() return self.shown end
     function f:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
@@ -359,9 +362,10 @@ for _,key in ipairs({'CloseButton','FilterEntityButton','UnFilterEntityButton','
  local f=scanner[key];alertGeometry[key]={f.width,f.height,f.point};alertScripts[key]=f.scripts.OnClick or f.scripts.OnMouseDown
 end
 local secretUV={}
+local nativeUVReads=0
 local secretBefore=issecretvalue
 local getCoordsBefore=scanner.UnFilterEntityButton.normal.GetTexCoord
-scanner.UnFilterEntityButton.normal.GetTexCoord=function() return secretUV,0.65,0,0.3 end
+scanner.UnFilterEntityButton.normal.GetTexCoord=function() nativeUVReads=nativeUVReads+1;return secretUV,0.65,0,0.3 end
 issecretvalue=function(value) return value==secretUV end
 assert(module.available()); module.install(S,module); Flush()
 issecretvalue=secretBefore
@@ -372,14 +376,25 @@ if not benchOnly then
   assert(f.width==geometry[1] and f.height==geometry[2] and f.point==geometry[3],'native alert geometry changed: '..key)
   assert((f.scripts.OnClick or f.scripts.OnMouseDown)==alertScripts[key],'native alert action replaced')
  end
- assert(scanner.FilterEntityButton.pushed.alpha==1 and scanner.FilterEntityButton.pushed.texture=='native-stop-pressed','pressed STOP sprite was suppressed')
- assert(scanner.UnFilterEntityButton.pushed.alpha==1 and scanner.UnFilterEntityButton.pushed.coords[3]==0.65)
+ local off='Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-invisible.png'
+ local on='Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-visible.png'
+ local EUI=_G.EllesmereUI
+ off=EUI and EUI.EYE_INVISIBLE_ICON or off;on=EUI and EUI.EYE_VISIBLE_ICON or on
+ assert(scanner.FilterEntityButton.normal.texture==off,'No more notifications must use visibility-off artwork')
+ assert(scanner.UnFilterEntityButton.normal.texture==on,'Restore notifications must use visibility-on artwork')
+ assert(nativeUVReads==0,'modern owned artwork must not read inherited sprite UVs')
+ for _,button in ipairs({scanner.FilterEntityButton,scanner.UnFilterEntityButton}) do
+  local path=button==scanner.FilterEntityButton and off or on
+  for i,region in ipairs({button.normal,button.pushed,button.disabled}) do
+   assert(region.texture==path and region.width==10 and region.height==10 and region.coords[1]==0 and region.coords[2]==1)
+   assert(region.vertex[1]==accent and region.vertex[4]==(i==3 and 0.35 or i==2 and 1 or 0.8))
+  end
+ end
+
  assert(scanner.CloseButton.normal.atlas=='uitools-icon-close' and scanner.CloseButton.normal.width==10)
  assert(not scanner.CloseButton.closeGlyph and not scanner.FilterEntityButton.buttonBorder,'duplicate alert chrome allocated')
  assert(scanner.CloseButton.pushed.vertex[4]==1 and scanner.CloseButton.disabled.vertex[4]==0.35)
- assert(scanner.FilterEntityButton.disabled.texture=='native-stop' and scanner.FilterEntityButton.disabled.coords[2]==0.3)
- assert(scanner.UnFilterEntityButton.disabled.texture=='template-disabled-x','secret UV fallback should retain native disabled art')
- assert(scanner.FilterEntityButton.normal.coords[1]==0 and scanner.FilterEntityButton.normal.coords[2]==0.3)
+
  assert(scanner.NextButton.HighlightTexture.alpha==1 and scanner.NextButton.HighlightTexture.texture==scanner.NextButton.Texture.texture)
 end
 
@@ -425,6 +440,38 @@ if sourceDir then
  assert(#radioRows==4 and radioRows[1].isSelected(1))
  radioRows[2].response(2);assert(selected==2 and radioRows[2].isSelected(2))
  assert(sort.translator({text='Native selected label'}):find('Native selected label',1,true))
+
+ local oldStop,oldGo=scanner.FilterEntityButton.scripts.OnClick,scanner.UnFilterEntityButton.scripts.OnClick
+ local priorID,priorAtlas=scanner.entityID,scanner.atlasName
+ local default,filtered,refreshes='worldmap',{},0
+ local env=setmetatable({scanner_button=scanner,
+  RSConstants={ENTITY_FILTER_WORLDMAP='worldmap',ENTITY_FILTER_ALL='all',IsNpcAtlas=function(a) return a=='npc' end},
+  RSConfigDB={GetDefaultNpcFilter=function() return default end,SetNpcFiltered=function(id,mode) filtered[id]=mode or 'default' end,
+   DeleteNpcFiltered=function(id) filtered[id]=nil end},
+  RSLogger={PrintMessage=function() end},AL={ENTITY_FILTERED='%s filtered'},RSMinimap={RefreshAllData=function(all) assert(all);refreshes=refreshes+1 end}
+ },{__index=_G})
+ for _,name in ipairs({'FilterEntityButton','UnFilterEntityButton'}) do
+  local a=assert(actual:find('scanner_button.'..name..':SetScript("OnClick"',1,true))
+  local b=assert(actual:find('scanner_button.'..name..':SetScript("OnEnter"',a,true))
+  assert(load(actual:sub(a,b-1),'@upstream/'..name..'-click','t',env))()
+ end
+ local stop,go=scanner.FilterEntityButton.scripts.OnClick,scanner.UnFilterEntityButton.scripts.OnClick
+ scanner.entityID=17075;scanner.atlasName='npc'
+ for _,mode in ipairs({'worldmap','alerts'}) do
+  default=mode
+  stop(scanner.FilterEntityButton)
+  assert(filtered[17075]==(mode=='worldmap' and 'all' or 'default'))
+  assert(scanner.UnFilterEntityButton:IsShown() and not scanner.FilterEntityButton:IsShown())
+  module.refresh()
+  assert(scanner.FilterEntityButton.scripts.OnClick==stop and scanner.UnFilterEntityButton.scripts.OnClick==go)
+  go(scanner.UnFilterEntityButton)
+  assert(filtered[17075]==nil and scanner.FilterEntityButton:IsShown() and not scanner.UnFilterEntityButton:IsShown())
+ end
+ scanner.entityID=nil;stop(scanner.FilterEntityButton);go(scanner.UnFilterEntityButton)
+ assert(next(filtered)==nil and refreshes==2)
+ scanner.entityID,scanner.atlasName=priorID,priorAtlas
+ scanner.FilterEntityButton.scripts.OnClick,scanner.UnFilterEntityButton.scripts.OnClick=oldStop,oldGo
+ print('SOURCE PASS: actual Forever filter/unfilter callbacks preserve both NPC filter modes, visibility, refresh and nil-entity guards')
  print('SOURCE PASS: actual Forever HideButton and four-radio OrderBy constructor/selection')
 
 end
@@ -432,11 +479,11 @@ if os.getenv('RS_BENCH') then
  print(string.format('RS_INVENTORY frames=%d textures=%d fonts=%d hooks=%d view_callbacks=%d',allocated-(objectCounts.Texture or 0)-(objectCounts.FontString or 0),objectCounts.Texture or 0,objectCounts.FontString or 0,hookCount+scriptHooks,viewCallbacks))
  local function measure(name,fn)
   fn();collectgarbage('collect')
-  local mem=collectgarbage('count');local a,h,c,r,w,p=allocated,hookCount+scriptHooks,childReads,regionReads,fontWrites,colourWrites
+  local mem=collectgarbage('count');local a,h,c,r,w,p,v,tw,gw=allocated,hookCount+scriptHooks,childReads,regionReads,fontWrites,colourWrites,vertexWrites,textureWrites,geometryWrites
   local start=os.clock();for i=1,1000 do fn(i) end;local elapsed=(os.clock()-start)*1000
   collectgarbage('collect')
-  print(string.format('RS_BENCH %s ms=%.3f retained_KiB=%.3f objects=%d hooks=%d children=%d regions=%d fonts=%d colours=%d',
-   name,elapsed,collectgarbage('count')-mem,allocated-a,hookCount+scriptHooks-h,childReads-c,regionReads-r,fontWrites-w,colourWrites-p))
+  print(string.format('RS_BENCH %s ms=%.3f retained_KiB=%.3f objects=%d hooks=%d children=%d regions=%d fonts=%d colours=%d vertices=%d textures=%d geometry=%d',
+   name,elapsed,collectgarbage('count')-mem,allocated-a,hookCount+scriptHooks-h,childReads-c,regionReads-r,fontWrites-w,colourWrites-p,vertexWrites-v,textureWrites-tw,geometryWrites-gw))
  end
  measure('warm_alert_explorer',function() scanner:ShowButton();explorer:Show() end)
  measure('pooled_loot_row',function() rareLoot:OnElementInitialize(lootRow); if lootView.fn then lootView.fn(lootView.owner,lootRow) end end)
@@ -516,7 +563,7 @@ assert(childReads==ac and regionReads==ar and allocated==aa and hookCount==ah an
     'warm opacity slider updates must remain cosmetic and constant-size')
 opacity.set(nil,80)
 assert(scanner.ModelView.displayID==123 and scanner.CloseButton.scripts.OnClick()=='native-action')
-assert(scanner.FilterEntityButton.normal.texture=='native-stop' and scanner.NextButton.scripts.OnMouseDown()=='native-navigation')
+assert(scanner.NextButton.scripts.OnMouseDown()=='native-navigation')
 assert(explorer.Border.art.alpha==0 and explorer.RareInfo.Mounts.Texture.alpha==1)
 assert(row.Name.color[1]==1 and row.Name.color[2]==0.1 and row.Selected.shown==false and row.MountTexture.texture=='native-collectible')
 assert(listView.fn and explorer.RareNPCList.scrollBar.scroll and loot.Icon.coords[1]==0.08 and loot.IconOverlay.color[2]==0.1)
@@ -786,6 +833,10 @@ action:SetDisabled(false)
 check:SetDisabled(false)
 accent=0.75; fontFace='EUI-new'; for _,fn in ipairs(looks) do fn() end; Flush()
 assert(row.Name.path=='EUI-new' and row.Name.color[2]==0.1 and check.check.color[1]==0.75)
+if not benchOnly then
+ assert(scanner.FilterEntityButton.normal.vertex[1]==accent and scanner.UnFilterEntityButton.normal.vertex[1]==accent,'notification glyphs missed live accent')
+ assert(scanner.FilterEntityButton.pushed.vertex[4]==1 and scanner.UnFilterEntityButton.disabled.vertex[4]==0.35)
+end
 combat=true
 local oldCalls=fontWrites; module.refresh(); scanner:ShowButton(); listView.fn(listView.owner,newRow); Flush()
 assert(fontWrites==oldCalls,'combat styling occurred')

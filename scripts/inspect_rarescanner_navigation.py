@@ -27,6 +27,7 @@ assert 'scanner_button.FilterEntityButton:SetPushedTexture(StopTexture)' in aler
 assert 'scanner_button.CloseButton:SetSize(16, 16)' in alert
 print("NATIVE_ALERT_BUTTON_SOURCE_VERIFIED: separate pressed sprite cells; 16x16 actions; native navigation scripts")
 
-a=alert.index('scanner_button.FilterEntityButton:SetScript("OnClick"')
-b=alert.index('scanner_button.FilterEntityButton:SetScript("OnEnter"',a)
-print("NATIVE_FILTER_ACTION",alert[a:b])
+
+assert 'scanner_button.FilterEntityButton:SetScript("OnClick"' in alert
+assert 'RSConfigDB.DeleteNpcFiltered(entityID)' in alert
+print("NATIVE_NOTIFICATION_FILTER_ACTIONS_VERIFIED")

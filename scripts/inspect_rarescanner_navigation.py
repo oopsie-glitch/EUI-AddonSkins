@@ -51,3 +51,15 @@ assert section(current,nav,"        ApplyAlertOpacity()")==section(baseline,nav,
 tail="    local function Loot(pool)"
 assert current[current.index(tail):]==baseline[baseline.index(tail):],"Explorer or later lifecycle changed"
 print("APPROVED_CLOSE_NAVIGATION_EXPLORER_UNCHANGED")
+
+for n in z.namelist():
+ if not n.endswith((".lua",".xml")) or "ExternalLibs" in n or "Explorer" in n:continue
+ lines=z.read(n).decode("utf-8-sig",errors="replace").splitlines()
+ if "/Locales/" in n:
+  if n.endswith("RareScanner-enUS.lua"):
+   for l in lines:
+    if "searcher" in l.lower():print("MAP_SEARCH_LOCALE",l)
+  continue
+ for i,l in enumerate(lines):
+  if any(word in l for word in ("Searcher","searcher","SearchBox","SearchEditBox")):
+   print("MAP_SEARCH_OWNER",n,i+1,"\n".join(lines[max(0,i-2):i+4]))

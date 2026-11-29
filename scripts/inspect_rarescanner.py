@@ -29,3 +29,8 @@ for client,url in urls.items():
   for key in ("RareLoot","OrderByDropDown","FilterDropDown","WantedButton","ToggleLootButton"):assert 'parentKey="'+key+'"' in xml
   assert "self.OrderByDropDown:SetupMenu" in mixin and "rootDescription:CreateRadio" in mixin
  print("SOURCE_VERIFIED",client,version,checksums[client])
+
+# Inspect only the public Retail HideButton method relevant to this audit.
+retail_alert=Path("/tmp/rarescanner-source/Retail/RareScanner.lua").read_text(encoding="utf-8-sig")
+start=retail_alert.index("function scanner_button:HideButton()")
+print("RETAIL_HIDEBUTTON_LIFECYCLE",retail_alert[start:start+1600])

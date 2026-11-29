@@ -97,6 +97,9 @@ local function Object(kind, parent)
     function f:SetTexCoord(...) self.coords={...} end
     function f:SetText(v) self.text=v end
     function f:GetText() return self.text end
+    function f:SetAutoFocus(v) self.autoFocus=v end
+    function f:SetFocus() self.focused=true end
+    function f:ClearFocus() self.focused=false end
     function f:SetPoint(...) geometryWrites=geometryWrites+1;self.point={...} end
     function f:ClearAllPoints() self.point=nil end
     function f:SetAllPoints(p) self.anchor=p end
@@ -180,7 +183,14 @@ S.Button=function(f,keepKeys)
         for i=1,4 do local edge=f.buttonBorder:CreateTexture(nil,'BORDER'); edge.width=1; edge.height=20 end
     end
 end
-S.EditBox=function(f) f.input=true end
+S.EditBox=function(f,opts)
+    f.input=true
+    if not (opts and opts.padInput==false) or f.mapFill then return end
+    for _,region in ipairs(f.regions) do region:SetAlpha(0) end
+    f.mapFill=f:CreateTexture(nil,'BACKGROUND');f.mapFill:SetColorTexture(0.02,0.02,0.02,1);f.mapFill:SetAllPoints(f)
+    local border=Object('Frame',f)
+    for i=1,4 do border:CreateTexture(nil,'BORDER') end
+end
 S.Dropdown=function(f) f.dropdown=true end
 S.StateButtonLabel=function(f) f.stateLabel=true end
 S.PageButton=function(f,glyph) f.glyph=glyph end
@@ -356,6 +366,12 @@ LibStub=function(id,silent)
     assert(silent)
     if id=='AceConfigRegistry-3.0' then return registry elseif id=='AceConfigDialog-3.0' then return dialog elseif id=='AceGUI-3.0' then return gui elseif id=='LibDialog-1.0RS' then return libDialog elseif id=='AceAddon-3.0' then return {GetAddon=function(_,id,quiet) assert(id=='RareScanner' and quiet); return targetApp end} end
 end
+local mapSearchTest=assert(loadfile('tests/rarescanner_map_search_fixture.lua'))()({
+ Object=Object,S=S,app=targetApp,bench=benchOnly,
+ combat=function(value) combat=value end,enabled=function(value) enabled=value end,
+ recover=function() module.refresh();Flush() end,
+ counts=function() return {objects=allocated,hooks=hookCount+scriptHooks,children=childReads,regions=regionReads,fonts=fontWrites,textures=textureWrites,geometry=geometryWrites} end
+})
 RSLootMixin={AddItem=function(self,id) self.itemID=id; return 'native-item' end}
 local alertGeometry,alertScripts={},{}
 for _,key in ipairs({'CloseButton','FilterEntityButton','UnFilterEntityButton','PreviousButton','NextButton'}) do
@@ -368,6 +384,7 @@ local getCoordsBefore=scanner.UnFilterEntityButton.normal.GetTexCoord
 scanner.UnFilterEntityButton.normal.GetTexCoord=function() nativeUVReads=nativeUVReads+1;return secretUV,0.65,0,0.3 end
 issecretvalue=function(value) return value==secretUV end
 assert(module.available()); module.install(S,module); Flush()
+mapSearchTest.run()
 issecretvalue=secretBefore
 scanner.UnFilterEntityButton.normal.GetTexCoord=getCoordsBefore
 if not benchOnly then
@@ -488,6 +505,7 @@ if os.getenv('RS_BENCH') then
   print(string.format('RS_BENCH %s ms=%.3f retained_KiB=%.3f objects=%d hooks=%d children=%d regions=%d fonts=%d colours=%d vertices=%d textures=%d geometry=%d',
    name,elapsed,collectgarbage('count')-mem,allocated-a,hookCount+scriptHooks-h,childReads-c,regionReads-r,fontWrites-w,colourWrites-p,vertexWrites-v,textureWrites-tw,geometryWrites-gw))
  end
+ measure('map_reopen_search_tooltip',mapSearchTest.cycle)
  measure('warm_alert_explorer',function() scanner:ShowButton();explorer:Show() end)
  measure('pooled_loot_row',function() rareLoot:OnElementInitialize(lootRow); if lootView.fn then lootView.fn(lootView.owner,lootRow) end end)
  measure('theme',function() module.refresh() end)

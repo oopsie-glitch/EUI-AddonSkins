@@ -16,7 +16,7 @@ end, function(S, module)
     local optionGroups, libraryHooks, mediaRecords = {}, {}, {}
     local explorerControls, menuContexts, menuMarks = {}, setmetatable({}, {__mode = "k"}), {}
     local generation, waiting, applying = 1, false, false
-    local Walk, PaintWidget, Refresh, Pullout, Options, BindGroup, MediaPopup, ExplorerControls, ExplorerMenu
+    local Walk, PaintWidget, Refresh, Pullout, Options, BindGroup, MediaPopup, ExplorerControls, ExplorerMenu, MapSearch
     local events = CreateFrame("Frame")
     events:RegisterEvent("PLAYER_REGEN_ENABLED")
     events:RegisterEvent("ADDON_LOADED")
@@ -829,6 +829,7 @@ end, function(S, module)
         local ace = LibStub and LibStub("AceAddon-3.0", true)
         local target = ace and ace.GetAddon and ace:GetAddon("RareScanner", true)
         H.Hook(target, "SetupOptions", function() Options(true) end)
+        H.Hook(target, "OnInitialize", function() MapSearch() end)
         local gui = LibStub and LibStub("AceGUI-3.0", true)
         WatchRelease(gui)
         local dialog = LibStub and LibStub("AceConfigDialog-3.0", true)
@@ -851,6 +852,29 @@ end, function(S, module)
                 for _, widget in pairs(entries) do
                     BindGroup(widget)
                     if not bindOnly and widget.frame and widget.frame:IsShown() then PaintWidget(widget) end
+                end
+            end
+        end
+    end
+    local mapSearchBox
+    MapSearch = function()
+        if mapSearchBox or not Ready() then return end
+        local world = _G.WorldMapFrame
+        local search, box = _G.RSSearchMixin, _G.RSSearchBoxMixin
+        if not world or type(world.GetChildren) ~= "function"
+            or world.IsForbidden and world:IsForbidden()
+            or type(search) ~= "table" or type(box) ~= "table" then return end
+        -- Forever creates an anonymous, private template child during
+        -- RareScanner:OnInitialize. Inspect only direct map children, once;
+        -- never skin the map itself or the shared Blizzard search widgets.
+        for _, host in ipairs(H.Children(world)) do
+            if H.Allowed(host) and host.OnLoad == search.OnLoad then
+                local edit = host.EditBox
+                if H.Allowed(edit) and edit:GetParent() == host
+                    and edit.RefreshAll == box.RefreshAll and edit.OnEnterPressed == box.OnEnterPressed then
+                    S.EditBox(edit, {padInput = false})
+                    mapSearchBox = edit
+                    return
                 end
             end
         end
@@ -1061,7 +1085,7 @@ end, function(S, module)
         end)
     end
     local function Discover()
-        Alert(); Explorer(); Options(); Dialogs()
+        Alert(); Explorer(); Options(); Dialogs(); MapSearch()
         ExplorerMenu()
         soft.RefreshSoftBorders()
     end

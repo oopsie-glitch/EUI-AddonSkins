@@ -20,7 +20,7 @@ if os.getenv("RS_CHILD"):
  run()
 else:
  original=Path("/tmp/rarescanner-original.lua")
- original.write_bytes(urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/25ad25c1855c73d7db9cdf338c245c95d7eef0df/EUIAddonSkins/Skins/RareScanner.lua").read())
+ original.write_bytes(urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/f23eec444f90db8c761e7d6cd0f58025e80843c5/EUIAddonSkins/Skins/RareScanner.lua").read())
  env=dict(os.environ,RS_CHILD="1",RARESCANNER_ADAPTER=str(original));env.pop("RS_BENCH",None)
  result=subprocess.run(["python3",__file__],env=env,capture_output=True,text=True)
  assert result.returncode!=0,"new regression did not detect original defect"

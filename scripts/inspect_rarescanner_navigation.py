@@ -48,16 +48,19 @@ close=section(baseline,"        if close then","        elseif normal and disabl
 assert close in current,"approved Close artwork changed"
 nav='        for i, key in ipairs({"PreviousButton", "NextButton"})'
 assert section(current,nav,"        ApplyAlertOpacity()")==section(baseline,nav,"        ApplyAlertOpacity()")
-tail="    local function Loot(pool)"
-assert current[current.index(tail):]==baseline[baseline.index(tail):],"Explorer or later lifecycle changed"
+assert section(current,"    local function Loot(pool)","    local function Dialogs()")==section(baseline,"    local function Loot(pool)","    local function Dialogs()"),"Explorer visual code changed"
 print("APPROVED_CLOSE_NAVIGATION_EXPLORER_UNCHANGED")
 
 
-for n in z.namelist():
- if n.endswith(("RSSearchMixin.lua","RSSearchTemplate.xml")):
-  print("SEARCH_COMPONENT",n,z.read(n).decode("utf-8-sig"))
- elif n.endswith((".lua",".xml")) and "ExternalLibs" not in n and "/Locales/" not in n:
-  lines=z.read(n).decode("utf-8-sig",errors="replace").splitlines()
-  for i,l in enumerate(lines):
-   if any(word in l for word in ("RSSearchTemplate","RSSearchFrame","RSSearchMixin","RSSearchBar")):
-    print("SEARCH_CONSTRUCTION",n,i+1,"\n".join(lines[max(0,i-3):i+6]))
+
+search_mixin=z.read("RareScanner/Core/Plugins/MapPlugin/SearchBar/RSSearchMixin.lua")
+search_xml=z.read("RareScanner/Core/Plugins/MapPlugin/SearchBar/RSSearchTemplate.xml")
+Path("/tmp/rarescanner-source/Forever/RSSearchMixin.lua").write_bytes(search_mixin)
+Path("/tmp/rarescanner-source/Forever/RSSearchTemplate.xml").write_bytes(search_xml)
+assert b'UI-ChatInputBorder-Left' in search_xml and b'UI-ChatInputBorder-Mid' in search_xml and b'UI-ChatInputBorder-Right' in search_xml
+assert b'WorldMapRSSearchTemplate' in search_xml and b'parentKey="EditBox"' in search_xml
+assert b'"ANCHOR_RIGHT"' in search_mixin
+assert 'CreateFrame("FRAME", nil, WorldMapFrame, "WorldMapRSSearchTemplate")' in alert
+approved=urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/f23eec444f90db8c761e7d6cd0f58025e80843c5/EUIAddonSkins/Skins/RareScanner.lua").read().decode()
+assert section(current,"    local alertGeneration, explorerGeneration","    local function Loot(pool)")==section(approved,"    local alertGeneration, explorerGeneration","    local function Loot(pool)"),"approved alert rendering changed"
+print("OWNED_MAP_SEARCH_SOURCE_VERIFIED; native tooltip ANCHOR_RIGHT; approved alert code unchanged")

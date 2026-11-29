@@ -31,6 +31,14 @@ jobs:
         env:
           RARESCANNER_SOURCE: /tmp/rarescanner-source
         run: python3 scripts/package.py
+      - name: Private map search load-order and combat lifecycle
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+          RS_CHILD: '1'
+        run: |
+          for order in early late combat disabled; do
+            RS_MAP_ORDER="$order" python3 scripts/benchmark_rarescanner.py
+          done
       - name: Regression sensitivity and five-trial comparison
         env:
           RARESCANNER_SOURCE: /tmp/rarescanner-source

@@ -89,6 +89,7 @@ local function Object(kind, parent)
     end
     function f:SetGradientAlpha(...) self.gradient={...} end
     function f:SetRotation(v) self.rotation=v end
+    function f:SetAtlas(v) self.atlas=v;self.texture=nil end
     function f:SetTexture(v) self.texture=v end
     if kind=='Texture' then function f:GetTexture() return self.texture end end
     function f:SetTexCoord(...) self.coords={...} end
@@ -165,7 +166,11 @@ S.Checkbox=function(f)
     f.check=true; f.checkFill=f:CreateTexture(nil,'BACKGROUND'); f.checkHover=f:CreateTexture(nil,'HIGHLIGHT')
     f.checkBorder=Object('Frame',f)
 end
-S.Button=function(f)
+S.Button=function(f,keepKeys)
+    local keep={};for _,key in ipairs(keepKeys or {}) do keep[f[key]]=true end
+    for _,getter in ipairs({'GetNormalTexture','GetPushedTexture','GetDisabledTexture','GetHighlightTexture'}) do
+        local region=f[getter](f);if region and not keep[region] then region:SetAlpha(0) end
+    end
     f.button=true
     if not f.buttonBorder then
         f.buttonBorder=Object('Frame',f)
@@ -198,10 +203,21 @@ function scanner:GetChildren() error('secure alert hierarchy traversed') end
 scanner.backdrop={edgeFile='native'}; scanner.normal=scanner:CreateTexture(nil,'BACKGROUND'); scanner.normal:SetTexture('native-paper')
 scanner.Title=Text(scanner); scanner.Title.text='Native rare title'
 scanner.CloseButton=Button(scanner)
+scanner.CloseButton:SetSize(16,16);scanner.CloseButton:SetPoint('BOTTOMRIGHT',scanner,-4,4)
+for _,key in ipairs({'normal','pushed','disabled','highlight'}) do scanner.CloseButton[key]=scanner.CloseButton:CreateTexture(nil,'ARTWORK');scanner.CloseButton[key]:SetTexture('native-close-'..key) end
 scanner.FilterEntityButton=Button(scanner); scanner.FilterEntityButton:SetNormalTexture('native-stop')
 scanner.UnFilterEntityButton=Button(scanner); scanner.UnFilterEntityButton:SetNormalTexture('native-skull')
+for i,button in ipairs({scanner.FilterEntityButton,scanner.UnFilterEntityButton}) do
+    button:SetSize(16,16);button:SetPoint('BOTTOMLEFT',scanner,5,5)
+    button.normal:SetTexCoord(i==1 and 0 or 0.36,i==1 and 0.3 or 0.65,0,0.3)
+    button.pushed=button:CreateTexture(nil,'ARTWORK');button.pushed:SetTexture(i==1 and 'native-stop-pressed' or 'native-go-pressed')
+    button.pushed:SetTexCoord(i==1 and 0 or 0.36,i==1 and 0.3 or 0.65,0.65,0.95)
+    button.disabled=button:CreateTexture(nil,'ARTWORK');button.disabled:SetTexture('template-disabled-x')
+    button.highlight=button:CreateTexture(nil,'HIGHLIGHT');button.highlight:SetTexture('template-decorative-glow')
+end
 for _,k in ipairs({'PreviousButton','NextButton'}) do
     scanner[k]=Object('Frame',scanner); scanner[k]:SetSize(32,32); scanner[k].Texture=scanner[k]:CreateTexture(nil,'ARTWORK')
+    scanner[k].HighlightTexture=scanner[k]:CreateTexture(nil,'HIGHLIGHT');scanner[k].HighlightTexture:SetTexture('native-blue-arrow')
     scanner[k].scripts.OnMouseDown=function() return 'native-navigation' end
 end
 scanner.ModelView=Object('PlayerModel',scanner); scanner.ModelView.displayID=123
@@ -338,7 +354,26 @@ LibStub=function(id,silent)
     if id=='AceConfigRegistry-3.0' then return registry elseif id=='AceConfigDialog-3.0' then return dialog elseif id=='AceGUI-3.0' then return gui elseif id=='LibDialog-1.0RS' then return libDialog elseif id=='AceAddon-3.0' then return {GetAddon=function(_,id,quiet) assert(id=='RareScanner' and quiet); return targetApp end} end
 end
 RSLootMixin={AddItem=function(self,id) self.itemID=id; return 'native-item' end}
+local alertGeometry,alertScripts={},{}
+for _,key in ipairs({'CloseButton','FilterEntityButton','UnFilterEntityButton','PreviousButton','NextButton'}) do
+ local f=scanner[key];alertGeometry[key]={f.width,f.height,f.point};alertScripts[key]=f.scripts.OnClick or f.scripts.OnMouseDown
+end
 assert(module.available()); module.install(S,module); Flush()
+if not benchOnly then
+ for key,geometry in pairs(alertGeometry) do
+  local f=scanner[key]
+  assert(f.width==geometry[1] and f.height==geometry[2] and f.point==geometry[3],'native alert geometry changed: '..key)
+  assert((f.scripts.OnClick or f.scripts.OnMouseDown)==alertScripts[key],'native alert action replaced')
+ end
+ assert(scanner.FilterEntityButton.pushed.alpha==1 and scanner.FilterEntityButton.pushed.texture=='native-stop-pressed','pressed STOP sprite was suppressed')
+ assert(scanner.UnFilterEntityButton.pushed.alpha==1 and scanner.UnFilterEntityButton.pushed.coords[3]==0.65)
+ assert(scanner.CloseButton.normal.atlas=='uitools-icon-close' and scanner.CloseButton.normal.width==10)
+ assert(not scanner.CloseButton.closeGlyph and not scanner.FilterEntityButton.buttonBorder,'duplicate alert chrome allocated')
+ assert(scanner.CloseButton.pushed.vertex[4]==1 and scanner.CloseButton.disabled.vertex[4]==0.35)
+ assert(scanner.FilterEntityButton.disabled.texture=='native-stop' and scanner.FilterEntityButton.disabled.coords[2]==0.3)
+ assert(scanner.FilterEntityButton.normal.coords[1]==0 and scanner.FilterEntityButton.normal.coords[2]==0.3)
+ assert(scanner.NextButton.HighlightTexture.alpha==1 and scanner.NextButton.HighlightTexture.texture==scanner.NextButton.Texture.texture)
+end
 
 if not benchOnly then
  assert(not scanner:IsShown(), 'skin exposed the native hidden startup alert')
@@ -426,17 +461,23 @@ end
 local mainFill=AlertFill(scanner)
 local previousFill,nextFill=AlertFill(scanner.PreviousButton),AlertFill(scanner.NextButton)
 assert(mainFill and previousFill and nextFill)
-assert(mainFill.color[4]==.8 and previousFill.color[4]==.8 and nextFill.color[4]==.8)
+local navWeight=previousFill.color[4]/mainFill.color[4]
+assert(mainFill.color[4]==.8 and nextFill.color[4]==.8*navWeight)
+if not benchOnly then
+ assert(navWeight==0.55 and previousFill.point[5]==4,'navigation fill must be lower contrast and inset vertically')
+ assert(AlertFill(scanner.CloseButton).color[4]==.8*0.55)
+ assert(scanner.CloseButton.highlight.color[4]==.06*.8)
+end
 assert(scanner.alpha==1 and scanner.Title.alpha==1 and scanner.ModelView.alpha==1,'background opacity faded alert content')
 assert(scanner.NextButton.width==32 and nextFill.point[4]==-4,'native navigation hit width changed')
-assert(scanner.NextButton.Texture.width==16 and scanner.NextButton.Texture.height==12)
+assert(scanner.NextButton.Texture.width==(benchOnly and scanner.NextButton.Texture.width or 14) and scanner.NextButton.Texture.height==(benchOnly and scanner.NextButton.Texture.height or 10))
 local opacity=displayOptions.args.euiAddonSkinsBackgroundOpacity
 assert(opacity and opacity.type=='range' and opacity.min==0 and opacity.max==100 and opacity.get()==80)
 assert(displayOptions.args.scale==nativeScale and nativeScale.get()==1,'native display settings replaced')
 local oc,orr,oa,oh,of=childReads,regionReads,allocated,hookCount,fontWrites
 for _,value in ipairs({0,25,50,80,100}) do
     opacity.set(nil,value)
-    assert(mainFill.color[4]==value/100 and previousFill.color[4]==value/100 and nextFill.color[4]==value/100)
+    assert(mainFill.color[4]==value/100 and previousFill.color[4]==value/100*navWeight and nextFill.color[4]==value/100*navWeight)
 end
 assert(childReads==oc and regionReads==orr and allocated==oa and hookCount==oh and fontWrites==of,'opacity drag scanned or rebuilt UI')
 assert(scanner.alpha==1 and scanner.Title.alpha==1 and scanner.ModelView.alpha==1)
@@ -445,7 +486,7 @@ opacity.set(nil,150);assert(opacity.get()==100)
 opacity.set(nil,-5);assert(opacity.get()==0)
 combat=true;opacity.set(nil,35);assert(mainFill.color[4]==0,'combat touched secure alert cosmetics')
 combat=false;for _,event in ipairs(events) do if event.events and event.events.PLAYER_REGEN_ENABLED then event.scripts.OnEvent(event,'PLAYER_REGEN_ENABLED') end end
-Flush();assert(mainFill.color[4]==.35 and previousFill.color[4]==.35)
+Flush();assert(mainFill.color[4]==.35 and previousFill.color[4]==.35*navWeight)
 local savedOpacity=displayOptions.args.euiAddonSkinsBackgroundOpacity
 for _=1,10 do assert(targetApp:SetupOptions()=='native-setup') end
 assert(displayOptions.args.euiAddonSkinsBackgroundOpacity==savedOpacity and registry.notifications==1,'settings insertion duplicated')

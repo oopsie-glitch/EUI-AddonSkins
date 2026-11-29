@@ -20,5 +20,9 @@ for n in z.namelist():
 print("NAVIGATION_SOURCE_VERIFIED")
 
 
-lines=z.read("RareScanner/Core/Plugins/NavPlugin/RSNavigationMixin.lua").decode("utf-8-sig").splitlines()
-print("NATIVE_NAV_HOVER","\n".join(lines[19:47]))
+
+alert=z.read("RareScanner/RareScanner.lua").decode("utf-8-sig")
+assert 'StopTexture:SetTexCoord(0, 0.3, 0.65, 0.95)' in alert
+assert 'scanner_button.FilterEntityButton:SetPushedTexture(StopTexture)' in alert
+assert 'scanner_button.CloseButton:SetSize(16, 16)' in alert
+print("NATIVE_ALERT_BUTTON_SOURCE_VERIFIED: separate pressed sprite cells; 16x16 actions; native navigation scripts")

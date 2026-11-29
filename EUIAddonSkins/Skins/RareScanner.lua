@@ -11,7 +11,7 @@ end, function(S, module)
     local fills, skinArt, tracks, arrows, labels = {}, {}, {}, {}, {}
     local lifts, views = {}, {}
     local wantedArt, backArt = {"Heart"}, {"Arrow"}
-    local alertBackgrounds, alertHovers = {}, {}
+    local alertBackgrounds, alertHovers, alertWeights = {}, {}, {}
     local optionGroups, libraryHooks, mediaRecords = {}, {}, {}
     local explorerControls, menuContexts, menuMarks = {}, setmetatable({}, {__mode = "k"}), {}
     local generation, waiting, applying = 1, false, false
@@ -34,7 +34,7 @@ end, function(S, module)
         if not Ready() then return end
         local opacity = BackgroundOpacity()
         local r, g, b = S.GetPanelColor()
-        for _, texture in pairs(alertBackgrounds) do texture:SetColorTexture(r, g, b, opacity) end
+        for host, texture in pairs(alertBackgrounds) do texture:SetColorTexture(r, g, b, opacity * (alertWeights[host] or 1)) end
         for _, texture in pairs(alertHovers) do texture:SetColorTexture(1, 1, 1, 0.06 * opacity) end
     end
     local function GetOpacity()
@@ -861,6 +861,57 @@ end, function(S, module)
         return (type(f) == "table" or type(f) == "userdata") and f.GetObjectType
             and not (f.IsForbidden and f:IsForbidden())
     end
+    local function AlertTexture(texture)
+        return Visual(texture) and texture:GetObjectType() == "Texture" and texture or nil
+    end
+    local function AlertControlSurface(button, inset)
+        if alertBackgrounds[button] then return end
+        -- Explicitly owned secure-alert cosmetics only. The public button
+        -- primitive adds opaque chrome and fades the native pressed sprite.
+        local fill = button:CreateTexture(nil, "BACKGROUND", nil, -7)
+        fill:SetPoint("TOPLEFT", button, "TOPLEFT", inset, -inset)
+        fill:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -inset, inset)
+        alertBackgrounds[button], alertWeights[button] = fill, 0.55
+        local hover = button.GetHighlightTexture and AlertTexture(button:GetHighlightTexture())
+        if hover then
+            hover:SetColorTexture(1, 1, 1, 0.06)
+            hover:ClearAllPoints(); hover:SetAllPoints(fill)
+            alertHovers[button] = hover
+        end
+    end
+    local function AlertAction(button, close)
+        if not Visual(button) or alertBackgrounds[button] then return end
+        local normal = button.GetNormalTexture and AlertTexture(button:GetNormalTexture())
+        local pushed = button.GetPushedTexture and AlertTexture(button:GetPushedTexture())
+        local disabled = button.GetDisabledTexture and AlertTexture(button:GetDisabledTexture())
+        local highlight = button.GetHighlightTexture and AlertTexture(button:GetHighlightTexture())
+        for _, texture in ipairs(H.Regions(button)) do
+            if AlertTexture(texture) and texture ~= normal and texture ~= pushed
+                and texture ~= disabled and texture ~= highlight then H.Fade(texture) end
+        end
+        if close then
+            -- Reuse native state regions, rather than adding an EUI glyph over
+            -- the 16x16 template. Only artwork changes; all control geometry stays native.
+            for i, texture in pairs({normal, pushed, disabled}) do
+                texture:SetAtlas("uitools-icon-close")
+                texture:ClearAllPoints(); texture:SetPoint("CENTER", button, "CENTER")
+                texture:SetSize(10, 10)
+                texture:SetVertexColor(1, 1, 1, i == 3 and 0.35 or i == 2 and 1 or 0.8)
+            end
+        elseif normal and disabled then
+            -- Preserve both STOP/GO sprite cells, including their native UVs.
+            -- The inherited disabled X is cosmetic template art, not the action.
+            local path = normal:GetTexture()
+            local coords = {normal:GetTexCoord()}
+            local safe = not (issecretvalue and issecretvalue(path))
+            for _, value in ipairs(coords) do if issecretvalue and issecretvalue(value) then safe = false end end
+            if safe then
+                disabled:SetTexture(path); disabled:SetTexCoord(unpack(coords))
+                disabled:SetVertexColor(0.5, 0.5, 0.5, 1)
+            end
+        end
+        AlertControlSurface(button, 0)
+    end
     local function Alert()
         if not Ready() then return end
         local f = _G.RARESCANNER_BUTTON
@@ -883,36 +934,31 @@ end, function(S, module)
         Surface(f)
         if f.SetBackdrop then f:SetBackdrop(nil) end
         for _, text in ipairs(H.Regions(f)) do Font(text) end
-        if Visual(f.CloseButton) then S.CloseButton(f.CloseButton) end
+        AlertAction(f.CloseButton, true)
         for _, key in ipairs({"FilterEntityButton", "UnFilterEntityButton"}) do
             local button = f[key]
-            if Visual(button) then
-                button._addonSkinIcon = button.GetNormalTexture and button:GetNormalTexture()
-                S.Button(button, {"_addonSkinIcon"})
-            end
+            AlertAction(button)
         end
         for i, key in ipairs({"PreviousButton", "NextButton"}) do
             local button = f[key]
             if Visual(button) and H.Texture(button.Texture) then
                 if not alertBackgrounds[button] then
-                    -- Native navigation frames are 32px wide. Inset the painted
-                    -- background to 24px while retaining their native hit box.
-                    local fill = button:CreateTexture(nil, "BACKGROUND", nil, -7)
-                    fill:SetPoint("TOPLEFT", button, "TOPLEFT", 4, 0)
-                    fill:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -4, 0)
-                    alertBackgrounds[button] = fill
-                    local hover = button:CreateTexture(nil, "HIGHLIGHT")
-                    hover:SetPoint("TOPLEFT", button, "TOPLEFT", 4, 0)
-                    hover:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -4, 0)
-                    alertHovers[button] = hover
-                    if H.Texture(button.HighlightTexture) then H.Fade(button.HighlightTexture) end
+                    -- A 24x24 painted surface inside the native 32x32 hit area.
+                    AlertControlSurface(button, 4)
+                    for _, texture in ipairs({button.Texture, button.HighlightTexture}) do
+                        if AlertTexture(texture) then
+                            texture:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.png")
+                            texture:SetSize(14, 10)
+                            if texture.SetRotation then texture:SetRotation(i == 1 and -math.pi / 2 or math.pi / 2) end
+                        end
+                    end
+                    -- Frame navigation uses its native HIGHLIGHT arrow; do not
+                    -- add a second hover wash or replace native mouse scripts.
+                    alertHovers[button] = nil
                 end
-                button.Texture:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.png")
-                -- The down-chevron is rotated sideways, so its pre-rotation
-                -- height controls the visible horizontal width.
-                button.Texture:SetSize(16, 12)
-                if button.Texture.SetRotation then button.Texture:SetRotation(i == 1 and -math.pi / 2 or math.pi / 2) end
-                button.Texture:SetVertexColor(S.GetAccentColor())
+                local r, g, b = S.GetAccentColor()
+                button.Texture:SetVertexColor(r, g, b, 0.85)
+                if AlertTexture(button.HighlightTexture) then button.HighlightTexture:SetVertexColor(r, g, b, 1) end
             end
         end
         ApplyAlertOpacity()

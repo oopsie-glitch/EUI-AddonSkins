@@ -20,7 +20,7 @@ if os.getenv("RS_CHILD"):
  run()
 else:
  original=Path("/tmp/rarescanner-original.lua")
- original.write_bytes(urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/5648e521a89d4715128aaf7fa3c7427790203b5e/EUIAddonSkins/Skins/RareScanner.lua").read())
+ original.write_bytes(urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/7c49d6fbc96c8477b29b93bede6af5330833dd45/EUIAddonSkins/Skins/RareScanner.lua").read())
  env=dict(os.environ,RS_CHILD="1",RARESCANNER_ADAPTER=str(original));env.pop("RS_BENCH",None)
  result=subprocess.run(["python3",__file__],env=env,capture_output=True,text=True)
  assert result.returncode!=0,"new regression did not detect original defect"
@@ -28,7 +28,7 @@ else:
  env.pop("RARESCANNER_ADAPTER");result=subprocess.run(["python3",__file__],env=env,capture_output=True,text=True)
  assert result.returncode==0,result.stderr
  print("CORRECTED_REGRESSION_PASS")
- for label,adapter in (("released",str(original)),("candidate","EUIAddonSkins/Skins/RareScanner.lua")):
+ for label,adapter in (("previous",str(original)),("candidate","EUIAddonSkins/Skins/RareScanner.lua")):
   trials={}
   for _ in range(5):
    env=dict(os.environ,RS_CHILD="1",RS_BENCH="1",RARESCANNER_ADAPTER=adapter)

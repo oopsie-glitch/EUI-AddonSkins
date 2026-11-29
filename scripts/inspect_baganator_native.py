@@ -14,12 +14,12 @@ assert "## Version: 870" in toc
 interfaces=re.search(r"^## Interface: (.+)$",toc,re.M).group(1)
 assert "120105" in interfaces and "16001" in interfaces
 assert "Skins/Initialize.lua" in toc and "Skins/EllesmereUI.lua" in toc
-public=re.findall(r"function Baganator[.]API[.]Skins[.]([A-Za-z_]+)\\(",api)
+public=re.findall(r"function Baganator[.]API[.]Skins[.]([A-Za-z_]+)\(",api)
 assert set(public)=={"GetCurrentSkin","GetAllFrames","RegisterListener"}
-compat=re.findall(r"Baganator[.]Skins\\s*=\\s*([^\\n]+)",init)
+compat=re.findall(r"Baganator[.]Skins\s*=\s*([^\n]+)",init)
 assert len(compat)==1 and "AddFrame = addonTable.Skins.AddFrame" in compat[0] and "RegisterSkin" not in compat[0]
 assert "function addonTable.Skins.RegisterSkin(label, key, initializer, skinner, constants, options, autoEnable)" in init
-register=re.search(r'addonTable[.]Skins[.]RegisterSkin\\("([^"]+)", "([^"]+)", ([^\\n]+)',native)
+register=re.search(r'addonTable[.]Skins[.]RegisterSkin\("([^"]+)", "([^"]+)", ([^\n]+)',native)
 assert register and register.group(1)=="Ellesmere UI" and register.group(2)=="ellesmereui"
 assert 'IsAddOnLoading("EllesmereUI")' in native and "EllesmereUI.RegisterSkin" in native
 assert "EUIAddonSkins" not in native

@@ -11,7 +11,7 @@ for url in ("https://www.curseforge.com/wow/addons/baganator/files/all?page=1&pa
  try:
   data=get(url);text=data.decode("utf-8",errors="replace")
   print("AUTHOR_PAGE",url,"bytes",len(data),"sha256",hashlib.sha256(data).hexdigest())
-  urls=sorted(set(re.findall(r'https[^"<>\\\\ ]+(?:\\.zip|/download/[^"<>\\\\ ]*)',text)))
+  urls=sorted(set(re.findall(r'https[^"<>\\\\ ]+(?:\.zip|/download/[^"<>\\\\ ]*)',text)))
   print("DISTRIBUTION_LINKS",json.dumps(urls[:15]))
   ids=sorted(set(re.findall(r'/wow/addons/baganator/files/(\\d+)',text)))
   print("FILE_IDS",json.dumps(ids[-25:]))
@@ -25,6 +25,7 @@ for url in ("https://www.curseforge.com/wow/addons/baganator/files/all?page=1&pa
 url="https://edge.forgecdn.net/files/9826/681/Baganator-870.zip"
 try:
  raw=get(url);z=ZipFile(BytesIO(raw));assert z.testzip() is None
+ assert hashlib.sha256(raw).hexdigest()=="0115c8f6afa673c80e29d2b4a63443c304447e75f42f6c6a49197b7436d8a003"
  print("AUTHOR_ARCHIVE",json.dumps({"url":url,"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}))
  names=z.namelist()
  for name in names:
@@ -34,12 +35,17 @@ try:
  for name in names:
   if name.endswith(".lua") and ("Skin" in name or name.endswith(("API/Main.lua","Core/Config.lua","Core/Initialize.lua"))):
    text=z.read(name).decode("utf-8-sig")
-   functions=re.findall(r"(?:function\\s+([\\w.:]+)\\s*\\(([^)]*)\\)|([\\w.]+)\\s*=\\s*function\\s*\\(([^)]*)\\))",text)
+   functions=re.findall(r"(?:function\s+([\w.:]+)\s*\(([^)]*)\)|([\w.]+)\s*=\s*function\s*\(([^)]*)\))",text)
    print("SOURCE_FUNCTIONS",name,json.dumps(functions))
+   if name.endswith(("API/Skins.lua","Skins/Initialize.lua","Skins/EllesmereUI.lua")):
+    literals=sorted(set(re.findall(r'"([^"\\n]{1,100})"',text)))
+    print("SKIN_LITERALS",name,json.dumps(literals))
+    fields=sorted(set(re.findall(r'(?:EllesmereUI|Baganator|addonTable|details|skin)[.:][A-Za-z_][A-Za-z_0-9.]*',text)))
+    print("SKIN_FIELDS",name,json.dumps(fields))
+    print("RELOAD_CONTRACT",name,json.dumps({"ReloadUI":"ReloadUI" in text,"RegisterListener":"RegisterListener" in text,"RegisterSkin":"RegisterSkin" in text,"SettingChanged":"SettingChanged" in text,"Unregister":"Unregister" in text}))
    # Names/calls describe API and lifecycle without publishing source bodies.
-   calls=sorted(set(re.findall(r"(?:Baganator\\.(?:API\\.)?Skins|addonTable\\.(?:Skins|Skin[^. ]*))[.:][A-Za-z_]+",text)))
+   calls=sorted(set(re.findall(r"(?:Baganator\.(?:API\.)?Skins|addonTable\.(?:Skins|Skin[^. ]*))[.:][A-Za-z_]+",text)))
    print("SKIN_CALLS",name,json.dumps(calls))
-   if "Skin" in name:print("SKIN_KEYS",name,json.dumps(sorted(set(re.findall(r'\\[["\\\']([A-Za-z_][A-Za-z_0-9 -]*)["\\\']\\]',text)))))
  root=Path("/tmp/baganator-source");root.mkdir(exist_ok=True)
  for name in names:
   if name.endswith((".lua",".toc",".xml")):

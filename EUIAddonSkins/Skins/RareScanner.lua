@@ -872,7 +872,10 @@ end, function(S, module)
                 local edit = host.EditBox
                 if H.Allowed(edit) and edit:GetParent() == host
                     and edit.RefreshAll == box.RefreshAll and edit.OnEnterPressed == box.OnEnterPressed then
-                    S.EditBox(edit, {padInput = false})
+                    -- EditBox paints an opaque 2% black slab. Panel uses the
+                    -- public theme surface/opacity and the same subtle border,
+                    -- without touching native font, insets, focus or geometry.
+                    S.Panel(edit)
                     mapSearchBox = edit
                     return
                 end

@@ -64,3 +64,17 @@ assert 'CreateFrame("FRAME", nil, WorldMapFrame, "WorldMapRSSearchTemplate")' in
 approved=urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/f23eec444f90db8c761e7d6cd0f58025e80843c5/EUIAddonSkins/Skins/RareScanner.lua").read().decode()
 assert section(current,"    local alertGeneration, explorerGeneration","    local function Loot(pool)")==section(approved,"    local alertGeneration, explorerGeneration","    local function Loot(pool)"),"approved alert rendering changed"
 print("OWNED_MAP_SEARCH_SOURCE_VERIFIED; native tooltip ANCHOR_RIGHT; approved alert code unchanged")
+
+# Public EUI panel/input source contract; this field deliberately uses the
+# theme surface instead of the opaque generic search fill.
+engine=urlopen(eui_base+"EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowEngine.lua",timeout=30).read().decode()
+packs=urlopen(eui_base+"EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowPacks.lua",timeout=30).read().decode()
+panel=section(engine,"function WSkin.Panel(","-- Strip an InsetFrameTemplate")
+editbox=section(engine,"function WSkin.EditBox(","--")
+assert 'Theme.bgR, Theme.bgG, Theme.bgB, Theme.bgA' in panel
+assert 'bg:SetAllPoints(frame)' in panel and 'AddBorder(frame)' in panel
+assert '0.02, 0.02, 0.02, 1' in editbox
+assert 'if qs.SearchBox then WSkin.EditBox(qs.SearchBox) end' in packs
+assert 'Theme.bgR, Theme.bgG, Theme.bgB, Theme.bgA = 0.08, 0.08, 0.08, 0.92' in engine
+assert 'Theme.brdR, Theme.brdG, Theme.brdB, Theme.brdA = 0.2, 0.2, 0.2, 1' in engine
+print("EUI_MAP_REFERENCE_VERIFIED: generic map input opaque 2%; requested theme Panel 8% @92%; standard subtle border")

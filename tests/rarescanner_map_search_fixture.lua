@@ -95,6 +95,13 @@ return function(T)
    assert(edit.input,'RareScanner private map search was not styled')
    for i=1,3 do assert(edit.regions[i].alpha==0,'native map input border remained visible') end
    assert(edit.mapFill and edit.mapFill.layer=='BACKGROUND' and edit.mapFill.anchor==edit)
+   assert(edit.mapFill.surface=='panel','opaque generic EditBox slab must use EUI theme Panel surface')
+   local r,g,b,a=S.GetPanelColor()
+   assert(edit.mapFill.color[1]==r and edit.mapFill.color[2]==g and edit.mapFill.color[3]==b and edit.mapFill.color[4]==a,'map surface lost EUI theme color/opacity')
+   local visible=0
+   for _,region in ipairs(edit.regions) do if region.alpha>0 then visible=visible+1 end end
+   assert(visible==1 and #edit.mapBorder.regions==4,'duplicate map fills or border layers')
+   assert(edit:GetText()==nil and not edit.focused,'skin invented placeholder text or changed focus')
    assert(edit.width==175 and edit.height==32 and host.point==point and edit.point[1]=='CENTER','map input geometry changed')
    assert(edit.path=='Native' and edit.size==13 and edit.autoFocus==false,'native font/focus changed')
    assert(not shared.input and shared:GetText()=='Blizzard search','shared Blizzard map input modified')

@@ -150,7 +150,18 @@ local S = {GetFont=function() return fontFace,'' end, GetAccentColor=function() 
     GetPanelColor=function() return 0.06,0.06,0.07,0.95 end, OnLooksChanged=function(fn) looks[#looks+1]=fn end}
 S.SquareIcon=function(t) t:SetTexCoord(0.08,0.92,0.08,0.92) end
 S.Font=function(f,r,g,b) assert(not combat); fontWrites=fontWrites+1; f:SetFont(fontFace, f.size, ''); if r then f:SetTextColor(r,g,b,1) end end
-S.Panel=function(f) if not f.panel then f.panel=true; f:CreateTexture(nil,'BACKGROUND') end end
+S.Panel=function(f)
+    if f.panel then return end
+    f.panel=true
+    if f.kind=='EditBox' then
+        f.input=true
+        for _,region in ipairs(f.regions) do region:SetAlpha(0) end
+        f.mapFill=f:CreateTexture(nil,'BACKGROUND');f.mapFill:SetColorTexture(S.GetPanelColor());f.mapFill:SetAllPoints(f)
+        f.mapFill.surface='panel'
+        local border=Object('Frame',f);f.mapBorder=border
+        for i=1,4 do local edge=border:CreateTexture(nil,'BORDER');edge:SetColorTexture(0.2,0.2,0.2,1) end
+    else f:CreateTexture(nil,'BACKGROUND') end
+end
 S.Inset=function(f) f.inset=true end
 S.FadeNineSlice=function(f) f.faded=true end
 S.Tab=function(f)

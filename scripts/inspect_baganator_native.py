@@ -8,7 +8,7 @@ with urllib.request.urlopen(URL,timeout=40) as response:raw=response.read()
 assert hashlib.sha256(raw).hexdigest()==SHA256
 z=ZipFile(BytesIO(raw));assert z.testzip() is None
 def read(path):return z.read("Baganator/"+path).decode("utf-8-sig").replace("\r\n","\n")
-toc=read("Baganator.toc");api=read("API/Main.lua")
+toc=read("Baganator.toc").replace(chr(92),"/");api=read("API/Main.lua")
 init=read("Skins/Initialize.lua");native=read("Skins/EllesmereUI.lua")
 assert "## Version: 870" in toc
 interfaces=re.search(r"^## Interface: (.+)$",toc,re.M).group(1)

@@ -20,3 +20,30 @@ for url in ("https://www.curseforge.com/wow/addons/baganator/files/all?page=1&pa
   print("FILE_METADATA",json.dumps(records[:20]))
  except Exception as error:
   print("SOURCE_ACCESS_LIMITATION",url,type(error).__name__,str(error))
+
+# Official author download, inspection only. Never use a blocked mirror.
+url="https://www.curseforge.com/wow/addons/baganator/download/9826681/file"
+try:
+ raw=get(url);z=ZipFile(BytesIO(raw));assert z.testzip() is None
+ print("AUTHOR_ARCHIVE",json.dumps({"url":url,"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}))
+ names=z.namelist()
+ for name in names:
+  if name.endswith(".toc"):
+   toc=z.read(name).decode("utf-8-sig")
+   print("TOC_METADATA",name,json.dumps([line for line in toc.splitlines() if line.startswith(("## Version","## Interface","## OptionalDeps","## Dependencies"))]))
+ for name in names:
+  if name.endswith(".lua") and ("Skin" in name or name.endswith(("API/Main.lua","Core/Config.lua","Core/Initialize.lua"))):
+   text=z.read(name).decode("utf-8-sig")
+   functions=re.findall(r"(?:function\\s+([\\w.:]+)\\s*\\(([^)]*)\\)|([\\w.]+)\\s*=\\s*function\\s*\\(([^)]*)\\))",text)
+   print("SOURCE_FUNCTIONS",name,json.dumps(functions))
+   # Names/calls describe API and lifecycle without publishing source bodies.
+   calls=sorted(set(re.findall(r"(?:Baganator\\.(?:API\\.)?Skins|addonTable\\.(?:Skins|Skin[^. ]*))[.:][A-Za-z_]+",text)))
+   print("SKIN_CALLS",name,json.dumps(calls))
+   if "Skin" in name:print("SKIN_KEYS",name,json.dumps(sorted(set(re.findall(r'\\[["\\\']([A-Za-z_][A-Za-z_0-9 -]*)["\\\']\\]',text)))))
+ root=Path("/tmp/baganator-source");root.mkdir(exist_ok=True)
+ for name in names:
+  if name.endswith((".lua",".toc",".xml")):
+   path=root/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(z.read(name))
+ print("SOURCE_INSPECTION_COMPLETE; no target execution, redistribution or runtime changes")
+except Exception as error:
+ print("AUTHOR_ARCHIVE_UNAVAILABLE",type(error).__name__,str(error))

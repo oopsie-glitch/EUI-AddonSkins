@@ -461,8 +461,13 @@ if sourceDir then
  combat=true;scanner:Show();scanner:HideButton();assert(scanner:IsShown() and scanner.pendingToHide)
  combat=false;scanner:HideButton();assert(not scanner:IsShown())
  scanner.HideButton=savedHide
-
- local file=assert(io.open(sourceDir..'/'..sourceClient..'/RSExplorerMixin.lua'));local source=file:read('*a'):gsub('\r\n','\n');file:close()
+ print('SOURCE PASS: actual '..sourceClient..' HideButton visibility and native combat deferral')
+ -- The four-radio OrderBy/filter contracts below are Forever-specific.
+ -- Retail has a different Explorer schema; do not substitute its methods.
+ if sourceClient~='Forever' then
+  local file=assert(io.open(sourceDir..'/Forever/RareScanner.lua'));actual=file:read('*a');file:close()
+ end
+ local file=assert(io.open(sourceDir..'/Forever/RSExplorerMixin.lua'));local source=file:read('*a'):gsub('\r\n','\n');file:close()
  local setup=assert(source:match('(local orderByValues%s*=.-)\nend'))
  local constants={EXPLORER_ORDER_BY_NPC_LEVEL=1,EXPLORER_ORDER_BY_ALPHABETICALLY=2,EXPLORER_ORDER_BY_MISSING_COLLECTIBLE=3,EXPLORER_ORDER_BY_FAVOURITE=4}
  local selected,radioRows=1,{}

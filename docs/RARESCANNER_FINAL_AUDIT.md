@@ -61,6 +61,9 @@ FPS certification.
   from Forever. The initial expanded test failed on an extractor assumption,
   not runtime behavior. Extract the verified method through its top-level end
   instead. Do not weaken combat assertions or alter runtime to fit fixtures.
+  Retail also lacks Forever's four-radio OrderBy constructor in its Explorer
+  mixin; this contract is tested only against Forever. Retail's actual HideButton
+  is executed separately; optional XML field coverage is inspected per client.
 
 ## Reproducible workloads
 
@@ -123,7 +126,7 @@ Every warm workload showed no new UI objects/hooks or positive retained memory.
 
 Run all 60 standard suites, source/version/hash checks, native navigation and
 filter actions, map early/late/combat/disabled scenarios, Retail native
-HideButton/sort compatibility, full packaging and exact downloadable archive
+HideButton and per-client Explorer schema checks, full packaging and exact downloadable archive
 verification. Compare runtime bytes to f233b4b and unrelated files to main.
 The install ZIP must contain exactly the 83 intended runtime files, no test
 macros, benchmarks, source archives, scripts or workflows.

@@ -29,3 +29,14 @@ for client,url in urls.items():
   for key in ("RareLoot","OrderByDropDown","FilterDropDown","WantedButton","ToggleLootButton"):assert 'parentKey="'+key+'"' in xml
   assert "self.OrderByDropDown:SetupMenu" in mixin and "rootDescription:CreateRadio" in mixin
  print("SOURCE_VERIFIED",client,version,checksums[client])
+
+# Verify optional client-specific Explorer coverage without pretending their
+# native constructors are interchangeable.
+for client in ("Forever","Retail"):
+ root=Path("/tmp/rarescanner-source")/client
+ xml=(root/"RSExplorerTemplate.xml").read_text()
+ mixin=(root/"RSExplorerMixin.lua").read_text()
+ print("CLIENT_EXPLORER_CONTRACT",client,json.dumps({
+  key:('parentKey="'+key+'"') in xml for key in
+  ("RareLoot","OrderByDropDown","FilterDropDown","WantedButton","ToggleLootButton")}))
+ print("CLIENT_SORT_CONTRACT",client,"four_radio_values" if "local orderByValues" in mixin else "different_native_implementation")

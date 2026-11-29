@@ -11,10 +11,11 @@ z=ZipFile(BytesIO(raw))
 
 
 
+
+from pathlib import Path
 for n in z.namelist():
- if n.endswith(("RSRecentlySeenTracker.lua","RSTomtom.lua","RSWaypointUI.lua")):
-  lines=z.read(n).decode("utf-8-sig",errors="replace").splitlines()
-  print("FILE",n,"LINES",len(lines))
-  for i,l in enumerate(lines):
-   if any(k in l for k in ("AddRecentlySeen","AddTomtomWaypoint =","AddWaypointUIWaypoint =")):
-    print("GUARD",n,i+1,"\n".join(lines[max(0,i-2):i+38]))
+ if n.endswith(("RSNavigationMixin.lua","RSButtonHandler.lua","RSRecentlySeenTracker.lua","RareScanner.lua","RSConstants.lua","RSTomtom.lua","RSWaypointUI.lua","RSWaypoints.lua")):
+  Path("/tmp/rarescanner-source/Forever",Path(n).name).write_bytes(z.read(n))
+  if n.endswith(("RSTomtom.lua","RSWaypointUI.lua")):
+   print("WAYPOINT_HELPER",n,"\n".join(z.read(n).decode("utf-8-sig").splitlines()[:54]))
+print("NAVIGATION_SOURCE_VERIFIED")

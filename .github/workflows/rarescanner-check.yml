@@ -21,6 +21,12 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y liblua5.4-0
+      - name: Validate temporary macro with actual upstream navigation
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+          RS_CHILD: '1'
+          RS_TEST: tests/rarescanner_navigation_spec.lua
+        run: python3 scripts/benchmark_rarescanner.py
       - name: Full regression and package checks
         env:
           RARESCANNER_SOURCE: /tmp/rarescanner-source

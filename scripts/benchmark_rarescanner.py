@@ -12,7 +12,7 @@ lua.lua_close.argtypes=[ctypes.c_void_p]
 def run():
  state=lua.luaL_newstate();lua.luaL_openlibs(state)
  try:
-  rc=lua.luaL_loadfilex(state,b"tests/rarescanner_spec.lua",None)
+  rc=lua.luaL_loadfilex(state,os.getenv("RS_TEST", "tests/rarescanner_spec.lua").encode(),None)
   if not rc:rc=lua.lua_pcallk(state,0,0,0,0,None)
   if rc:raise RuntimeError(lua.lua_tolstring(state,-1,None).decode())
  finally:lua.lua_close(state)

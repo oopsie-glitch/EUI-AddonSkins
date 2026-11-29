@@ -49,12 +49,14 @@ env.RSButtonHandler.AddAlert=function(b,info,nav)
 end
 local libs={
  RareScannerWaypoints={AddAutomaticWaypoint=function(map,x,y) assert(map==nil and x==nil and y==nil);waypoints=waypoints+1 end},
- RareScannerButtonHandler=env.RSButtonHandler,RareScannerTooltip={}}
+ RareScannerButtonHandler=env.RSButtonHandler,RareScannerTooltip={Tooltip={
+ SetOwner=function(self,owner) self.owner=owner end,SetText=function(self,text) self.text=text end,
+ Show=function(self) self.shown=true end,Hide=function(self) self.shown=false end}}}
 local private={db={display={navigationLockEntity=false}},ImportLib=function(name) return assert(libs[name],name) end}
 env.LibStub=function(name) assert(name=='AceLocale-3.0');return {GetLocale=function() return {} end} end
 assert(load(read('RSNavigationMixin.lua'),'@native/navigation','t',env))('RareScanner',private)
 local function navFrame()
- return setmetatable({ShowAnim={Play=function() end},GetParent=function() return button end,
+ return setmetatable({ShowAnim={Play=function() end,Stop=function() end},GetParent=function() return button end,
   SetShown=function(self,v) self.shown=v end,Hide=function(self) self.shown=false end},{__index=env.RSNavigationMixin})
 end
 button.NextButton,button.PreviousButton=navFrame(),navFrame()
@@ -85,5 +87,11 @@ for _,lock in ipairs({false,true}) do
  combat=false;button:HideButton()
  assert(not button.shown and not button.NextButton:EnableNextButton() and not button.PreviousButton:EnablePreviousButton())
 end
+button.NextButton:OnNextEnter()
+assert(libs.RareScannerTooltip.Tooltip.shown and libs.RareScannerTooltip.Tooltip.owner==button.NextButton)
+button.NextButton:OnNextLeave();assert(not libs.RareScannerTooltip.Tooltip.shown)
+button.PreviousButton:OnPreviousEnter()
+assert(libs.RareScannerTooltip.Tooltip.shown and libs.RareScannerTooltip.Tooltip.owner==button.PreviousButton)
+button.PreviousButton:OnPreviousLeave();assert(not libs.RareScannerTooltip.Tooltip.shown)
 assert(calls==8 and waypoints==14)
 print('PASS: actual native navigation + AddAlert navigation-only path + recently-seen guard; 3 entries, both lock modes, native clicks, combat refusal and cleanup')

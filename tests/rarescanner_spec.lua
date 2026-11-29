@@ -358,7 +358,14 @@ local alertGeometry,alertScripts={},{}
 for _,key in ipairs({'CloseButton','FilterEntityButton','UnFilterEntityButton','PreviousButton','NextButton'}) do
  local f=scanner[key];alertGeometry[key]={f.width,f.height,f.point};alertScripts[key]=f.scripts.OnClick or f.scripts.OnMouseDown
 end
+local secretUV={}
+local secretBefore=issecretvalue
+local getCoordsBefore=scanner.UnFilterEntityButton.normal.GetTexCoord
+scanner.UnFilterEntityButton.normal.GetTexCoord=function() return secretUV,0.65,0,0.3 end
+issecretvalue=function(value) return value==secretUV end
 assert(module.available()); module.install(S,module); Flush()
+issecretvalue=secretBefore
+scanner.UnFilterEntityButton.normal.GetTexCoord=getCoordsBefore
 if not benchOnly then
  for key,geometry in pairs(alertGeometry) do
   local f=scanner[key]
@@ -371,6 +378,7 @@ if not benchOnly then
  assert(not scanner.CloseButton.closeGlyph and not scanner.FilterEntityButton.buttonBorder,'duplicate alert chrome allocated')
  assert(scanner.CloseButton.pushed.vertex[4]==1 and scanner.CloseButton.disabled.vertex[4]==0.35)
  assert(scanner.FilterEntityButton.disabled.texture=='native-stop' and scanner.FilterEntityButton.disabled.coords[2]==0.3)
+ assert(scanner.UnFilterEntityButton.disabled.texture=='template-disabled-x','secret UV fallback should retain native disabled art')
  assert(scanner.FilterEntityButton.normal.coords[1]==0 and scanner.FilterEntityButton.normal.coords[2]==0.3)
  assert(scanner.NextButton.HighlightTexture.alpha==1 and scanner.NextButton.HighlightTexture.texture==scanner.NextButton.Texture.texture)
 end

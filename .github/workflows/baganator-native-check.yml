@@ -1,0 +1,16 @@
+name: Baganator author-source investigation
+on:
+  push:
+    branches: [skin/baganator-native]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Inspect author distribution metadata without executing addon code
+        run: python3 scripts/inspect_baganator_native.py

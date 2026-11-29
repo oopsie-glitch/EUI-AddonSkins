@@ -452,7 +452,7 @@ local sourceDir=os.getenv('RARESCANNER_SOURCE')
 local sourceClient=os.getenv('RS_SOURCE_CLIENT') or 'Forever'
 if sourceDir then
  local file=assert(io.open(sourceDir..'/'..sourceClient..'/RareScanner.lua')); local actual=file:read('*a');file:close()
- local body=assert(actual:match('(function scanner_button:HideButton%(%)%s.-)\nfunction scanner_button:UpdateNavigationArrows'))
+ local body=assert(actual:gsub('\r\n','\n'):match('(function scanner_button:HideButton%(%)%s.-\nend)'))
  local savedHide=scanner.HideButton
  local modelClears=0
  scanner.ModelView.ClearModel=function() modelClears=modelClears+1 end
@@ -533,6 +533,15 @@ if os.getenv('RS_BENCH') then
   collectgarbage('collect')
   print(string.format('RS_BENCH %s ms=%.3f retained_KiB=%.3f objects=%d hooks=%d children=%d regions=%d fonts=%d colours=%d vertices=%d textures=%d geometry=%d',
    name,elapsed,collectgarbage('count')-mem,allocated-a,hookCount+scriptHooks-h,childReads-c,regionReads-r,fontWrites-w,colourWrites-p,vertexWrites-v,textureWrites-tw,geometryWrites-gw))
+  if finalAudit then
+   assert(allocated==a and hookCount+scriptHooks==h,'audit workload accumulated UI objects/hooks: '..name)
+   collectgarbage('collect');collectgarbage('stop')
+   local gross=collectgarbage('count')
+   for i=1,100 do fn(i) end
+   gross=collectgarbage('count')-gross
+   collectgarbage('restart');collectgarbage('collect')
+   print(string.format('RS_ALLOC %s cycles=100 noGC_KiB=%.3f',name,gross))
+  end
  end
  measure('map_reopen_search_tooltip',mapSearchTest.cycle)
  measure('warm_alert_explorer',function() scanner:ShowButton();explorer:Show() end)

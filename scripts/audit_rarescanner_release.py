@@ -12,7 +12,7 @@ for label,adapter in (("published_v1.6.9",str(released)),("candidate","EUIAddonS
   assert result.returncode==0,result.stderr
   for line in result.stdout.splitlines():
    if line.startswith("RS_INVENTORY "): print("FINAL_INVENTORY",label,line)
-   if not line.startswith(("RS_STAGE ","RS_BENCH ")):continue
+   if not line.startswith(("RS_STAGE ","RS_BENCH ","RS_ALLOC ")):continue
    category,workload,*values=line.split()
    entry={k:float(v) for k,v in (s.split("=") for s in values)}
    trials.setdefault((category,workload),[]).append(entry)

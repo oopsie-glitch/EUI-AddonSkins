@@ -35,6 +35,7 @@ else:
    result=subprocess.run(["python3",__file__],env=env,capture_output=True,text=True)
    assert result.returncode==0,result.stderr
    for line in result.stdout.splitlines():
+    if line.startswith("RS_INVENTORY "):print("INVENTORY",label,line)
     if not line.startswith("RS_BENCH "):continue
     _,workload,*values=line.split();entry={k:float(v) for k,v in (s.split("=") for s in values)}
     trials.setdefault(workload,[]).append(entry)

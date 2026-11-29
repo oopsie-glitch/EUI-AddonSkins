@@ -6,6 +6,7 @@ local menuBindings, dialogStyles=0,0
 local module, factory, fontFace, accent = nil, nil, 'EUI', 0.25
 local fontWrites, checkboxPaints, colourWrites = 0, 0, 0
 local childReads, regionReads, parentReads = 0, 0, 0
+local objectCounts, scriptHooks, viewCallbacks = {}, 0, 0
 local ns = {IsEnabled = function() return enabled end}
 ns.RegisterSkinDefinition = function(id, fn) assert(id == 'RareScanner'); factory = fn end
 ns.RegisterModule = function(id, _, available, install) module = {id=id, available=available, install=install} end
@@ -35,6 +36,7 @@ local function Flush()
 end
 local function Object(kind, parent)
     allocated = allocated + 1
+    local objectKind = kind or "Frame"; objectCounts[objectKind] = (objectCounts[objectKind] or 0) + 1
     local f = {kind=kind or 'Frame', parent=parent, regions={}, children={}, scripts={}, shown=true, alpha=1,
         path='Native', size=13, flags='', color={0.2,0.8,0.1,1}, width=16, height=20}
     function f:GetObjectType() return self.kind end
@@ -119,6 +121,7 @@ local function Object(kind, parent)
     function f:RegisterEvent(e) self.events=self.events or {}; self.events[e]=true end
     function f:SetScript(k, fn) self.scripts[k]=fn end
     function f:HookScript(k, fn)
+        scriptHooks = scriptHooks + 1
         local old=self.scripts[k]; self.scripts[k]=function(...) if old then old(...) end; fn(...) end
     end
     function f:CreateTexture(_,layer)
@@ -248,7 +251,7 @@ explorer.RareNPCList=Object('Frame',explorer)
 explorer.RareNPCList.scrollBox=Object('Frame',explorer.RareNPCList)
 explorer.RareNPCList.scrollBar=Object('Frame',explorer.RareNPCList)
 local listView={}
-function listView:RegisterCallback(event,fn,owner) assert(event=='OnInitializedFrame' and not self.fn); self.fn,self.owner=fn,owner end
+function listView:RegisterCallback(event,fn,owner) assert(event=='OnInitializedFrame' and not self.fn); self.fn,self.owner=fn,owner; viewCallbacks=viewCallbacks+1 end
 function explorer.RareNPCList.scrollBox:GetView() return self.view end
 function explorer.RareNPCList:Initialize() self.scrollBox.view=listView; return 'native-list-init' end
 local row=Object('Button',explorer.RareNPCList.scrollBox)
@@ -360,16 +363,37 @@ if sourceDir then
  combat=true;scanner:Show();scanner:HideButton();assert(scanner:IsShown() and scanner.pendingToHide)
  combat=false;scanner:HideButton();assert(not scanner:IsShown())
  scanner.HideButton=savedHide
- print('SOURCE PASS: actual Forever HideButton hides parent art; combat defers natively')
+
+ local file=assert(io.open(sourceDir..'/Forever/RSExplorerMixin.lua'));local source=file:read('*a'):gsub('\r\n','\n');file:close()
+ local setup=assert(source:match('(local orderByValues%s*=.-)\nend'))
+ local constants={EXPLORER_ORDER_BY_NPC_LEVEL=1,EXPLORER_ORDER_BY_ALPHABETICALLY=2,EXPLORER_ORDER_BY_MISSING_COLLECTIBLE=3,EXPLORER_ORDER_BY_FAVOURITE=4}
+ local selected,radioRows=1,{}
+ sort.SetSelectionTranslator=function(_,fn) sort.translator=fn end
+ sort.SetupMenu=function(_,fn)
+  fn(sort,{CreateRadio=function(_,label,isSelected,response,data)
+   radioRows[#radioRows+1]={label=label,isSelected=isSelected,response=response,data=data}
+  end})
+ end
+ explorer.RareNPCList.dataProvider={SetSortComparator=function(_,fn) assert(fn=='native-comparator') end}
+ assert(load(setup,'@upstream/OrderBy','t',{self=explorer.RareNPCList,RSConstants=constants,
+  AL=setmetatable({},{__index=function(_,k) return k end}),
+  RSConfigDB={GetExplorerOrderBy=function() return selected end,SetExplorerOrderBy=function(v) selected=v end},
+  GetOrderByComparator=function() return 'native-comparator' end,ipairs=ipairs}))()
+ assert(#radioRows==4 and radioRows[1].isSelected(1))
+ radioRows[2].response(2);assert(selected==2 and radioRows[2].isSelected(2))
+ assert(sort.translator({text='Native selected label'}):find('Native selected label',1,true))
+ print('SOURCE PASS: actual Forever HideButton and four-radio OrderBy constructor/selection')
+
 end
 if os.getenv('RS_BENCH') then
+ print(string.format('RS_INVENTORY frames=%d textures=%d fonts=%d hooks=%d view_callbacks=%d',allocated-(objectCounts.Texture or 0)-(objectCounts.FontString or 0),objectCounts.Texture or 0,objectCounts.FontString or 0,hookCount+scriptHooks,viewCallbacks))
  local function measure(name,fn)
   fn();collectgarbage('collect')
-  local mem=collectgarbage('count');local a,h,c,r,w=allocated,hookCount,childReads,regionReads,fontWrites
+  local mem=collectgarbage('count');local a,h,c,r,w,p=allocated,hookCount+scriptHooks,childReads,regionReads,fontWrites,colourWrites
   local start=os.clock();for i=1,1000 do fn(i) end;local elapsed=(os.clock()-start)*1000
   collectgarbage('collect')
-  print(string.format('RS_BENCH %s ms=%.3f retained_KiB=%.3f objects=%d hooks=%d children=%d regions=%d fonts=%d',
-   name,elapsed,collectgarbage('count')-mem,allocated-a,hookCount-h,childReads-c,regionReads-r,fontWrites-w))
+  print(string.format('RS_BENCH %s ms=%.3f retained_KiB=%.3f objects=%d hooks=%d children=%d regions=%d fonts=%d colours=%d',
+   name,elapsed,collectgarbage('count')-mem,allocated-a,hookCount+scriptHooks-h,childReads-c,regionReads-r,fontWrites-w,colourWrites-p))
  end
  measure('warm_alert_explorer',function() scanner:ShowButton();explorer:Show() end)
  measure('pooled_loot_row',function() rareLoot:OnElementInitialize(lootRow) end)
@@ -486,6 +510,17 @@ explorerMenuManager.list=menuList
 assert(explorerMenuManager:OpenMenu()=='native-menu')
 assert(menuRow.leftTexture2.width==7 and menuRow.leftTexture2.color[1]==accent and not menuRow.leftTexture2:IsShown())
 assert(menuRow.arrow.texture:find('eui%-arrow%-right'))
+
+if not benchOnly then
+ for _,launcher in ipairs({sort,rareLoot.FilterDropDown}) do
+  menuList:Hide();menuList.dropdown=launcher;menuList:Show()
+  local width,height=menuRow.width,menuRow.height
+  explorerMenuManager:OpenMenu()
+  assert(menuRow.leftTexture2.width==7 and menuRow.width==width and menuRow.height==height)
+  assert(menuRow.GetElementDescription()==desc and not menuRow.leftTexture2:IsShown())
+ end
+ menuList:Hide();menuList.dropdown=filters.ContinentDropDown;menuList:Show();explorerMenuManager:OpenMenu()
+end
 -- A native response clears cosmetics and runs the appended initializer again.
 menuRow.leftTexture1:SetTexture('native-radio-circle');menuRow.leftTexture2:SetTexture('native-radio-mark')
 for _,fn in ipairs(desc.initializers) do fn(menuRow,desc,menuList) end

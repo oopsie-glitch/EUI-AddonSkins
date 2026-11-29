@@ -22,7 +22,7 @@ for url in ("https://www.curseforge.com/wow/addons/baganator/files/all?page=1&pa
   print("SOURCE_ACCESS_LIMITATION",url,type(error).__name__,str(error))
 
 # Official author download, inspection only. Never use a blocked mirror.
-url="https://www.curseforge.com/wow/addons/baganator/download/9826681/file"
+url="https://edge.forgecdn.net/files/9826/681/Baganator-870.zip"
 try:
  raw=get(url);z=ZipFile(BytesIO(raw));assert z.testzip() is None
  print("AUTHOR_ARCHIVE",json.dumps({"url":url,"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}))

@@ -21,14 +21,7 @@ local function DefineSkin()
             if InCombatLockdown and InCombatLockdown() then pending = true; return false end
             return true
         end
-        local function Font(fs)
-            if not H.Allowed(fs) or not fs.GetFont then return end
-            local face, size, flags = fs:GetFont()
-            if not ns.IsValidFontHeight(size)
-                or issecretvalue and (issecretvalue(face) or issecretvalue(flags)) then return end
-            local target, targetFlags = S.GetFont()
-            if face ~= target or (flags or "") ~= (targetFlags or "") then H.Font(fs) end
-        end
+        -- Posty owns every font and text colour, including processing states.
         local function Accent(texture, alpha)
             local r, g, b = ns.AccentBarColor(S)
             texture:SetColorTexture(r, g, b, alpha or 1)
@@ -51,14 +44,12 @@ local function DefineSkin()
                     bar:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT")
                     bar:SetHeight(1); bars[frame] = bar
                     soft.Button(frame, {"icon", "euiPostyBar"})
-                    if kind ~= "recipient" and S.StateButtonLabel then S.StateButtonLabel(frame) end
                 end
             end
             if bars[frame] then
                 Accent(bars[frame], 0.35)
                 bars[frame]:SetShown(ns.AccentBarShown())
             end
-            Font(frame.GetFontString and frame:GetFontString())
             painted[frame] = generation
         end
         local function InboxCheck(cb)
@@ -73,7 +64,6 @@ local function DefineSkin()
                 end
                 Accent(tick)
             end
-            Font(cb.text)
             checks[cb] = generation
         end
         local function Panel(frame)
@@ -175,7 +165,6 @@ local function DefineSkin()
             local slider = scroll and (scroll.ScrollBar or _G.PostalAboutScrollScrollBar)
             local thumb = slider and slider.GetThumbTexture and H.Texture(slider:GetThumbTexture())
             if thumb and painted[frame] ~= generation then Accent(thumb, 0.65) end
-            Font(frame.editBox)
             painted[frame] = generation
         end
         Discover = function()
@@ -212,14 +201,7 @@ local function DefineSkin()
         -- even an all-modules-disabled profile must acquire the core menu button.
         H.Hook(app, "OnInitialize", Discover)
         H.Hook(app, "CreateAboutFrame", About)
-        -- Style text at the completed row builder, BEFORE native Layout measures
-        -- its width. Never resize menu rows or repaint fonts after measurement.
-        H.Hook(_G, "PostyDDM_AddButton", function(_, level)
-            if _G.PostyDDM_OPEN_MENU ~= _G.Postal_DropDownMenu or not Ready() then return end
-            local list = _G["PostyDDList" .. (level or 1)]
-            local row = list and list.buttons and list.buttons[list.numButtons]
-            if H.Allowed(row) and row:GetParent() == list then Font(row.Text) end
-        end)
+        -- Native dropdown construction owns text and width measurement.
         H.Hook(_G, "PostyDDM_Toggle", function(level) Menu(level) end)
         module.refresh = function()
             if not Ready() then return end

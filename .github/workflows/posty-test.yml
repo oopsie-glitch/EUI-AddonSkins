@@ -1,7 +1,7 @@
 name: Posty Forever source and test package
 on:
   push:
-    branches: [skin/posty-forever]
+    branches: [fix/posty-native-text]
 permissions:
   contents: read
   actions: read
@@ -24,10 +24,12 @@ jobs:
       - name: Full regressions, exact-source dropdown and packaging
         env:
           POSTY_SOURCE: /tmp/posty-source
+          POSTY_EUI_LABEL_SOURCE: /tmp/posty-source/eui-state-label.lua
         run: python3 scripts/package.py
       - name: Five fresh-state hosted performance trials
         env:
           POSTY_SOURCE: /tmp/posty-source
+          POSTY_EUI_LABEL_SOURCE: /tmp/posty-source/eui-state-label.lua
           POSTY_BENCH: '1'
         run: python3 scripts/benchmark_posty.py
       - name: Stage one-folder installable archive

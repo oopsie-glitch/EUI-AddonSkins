@@ -34,3 +34,19 @@ with zipfile.ZipFile(io.BytesIO(data)) as z:
     assert dd.index("dropDownFrame.initialize(dropDownFrame, level, menuList)") < dd.index("Layout(list)", dd.index("function PostyDDM_Toggle"))
 print("Verified Posty Forever 1.0.15 / interface 16001; SHA256", SHA256)
 print("Private menus, completed constructors, recipient recycling and borrowed Chatter fallback verified; source stays outside package/logs.")
+
+# EUI public buttons leave text native; the optional state-label helper does not.
+# Stage only that reviewed helper for source-backed ownership regression tests.
+EUI_REF="3760057b3f3642df7827c0f821b9b097617cbc1a"
+eui_url="https://raw.githubusercontent.com/EllesmereGaming/EllesmereUI/"+EUI_REF+"/EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua"
+engine=urllib.request.urlopen(eui_url,timeout=40).read().decode("utf-8-sig")
+label=re.search(r"^function WSkin[.]StateButtonLabel\(.*?^end",engine,re.M|re.S)
+assert label and 'HookScript("OnEnable", reflect)' in label.group(0) and 'SetTextColor(0.5, 0.5, 0.5)' in label.group(0)
+button=engine[engine.index("local function ApplyButton("):engine.index("function WSkin.Button(")]
+assert "SetFont(" not in button and "SetTextColor(" not in button
+helper=root/"eui-state-label.lua";helper.write_text(label.group(0)+"\n")
+adapter=pathlib.Path("EUIAddonSkins/Skins/PostyForever.lua").read_text()
+assert "StateButtonLabel" not in adapter and "SetTextColor" not in adapter
+assert 'PostyDDM_AddButton' not in adapter and 'local function Font(' not in adapter
+print("Verified EUI button text ownership and exact state-label callback source",EUI_REF)
+print("Candidate has no font/text-colour writes or dropdown text-builder hook; source helper remains outside package/logs.")

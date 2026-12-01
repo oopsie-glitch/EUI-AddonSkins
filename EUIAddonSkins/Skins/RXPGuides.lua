@@ -2600,6 +2600,7 @@ end, function(S, module)
         reset = ResetSkinSettings,
     }
     local function OpenOpacitySettings()
+        if ns.OpenAddonSettings and ns.OpenAddonSettings("RXPGuides") then return end
         if CombatLocked() then return end
         local registry = LibStub and LibStub("AceConfigRegistry-3.0", true)
         local dialog = LibStub and LibStub("AceConfigDialog-3.0", true)

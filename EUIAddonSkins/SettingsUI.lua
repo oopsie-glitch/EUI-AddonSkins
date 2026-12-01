@@ -10,6 +10,7 @@ function ns.RegisterSettingsProvider(id, provider)
     assert(type(provider.label) == "string" and type(provider.options) == "table", "Invalid settings provider")
     providers[id] = provider
     if ui and ui.open then Refresh() end
+    if ns.PluginSettingsChanged then ns.PluginSettingsChanged(true) end
 end
 
 local function Combat()
@@ -44,6 +45,7 @@ end
 
 -- Core calls this after successful activation, including deferred loads.
 function ns.SettingsAvailabilityChanged(id)
+    if ns.PluginSettingsChanged then ns.PluginSettingsChanged(true) end
     if ui and ui.open and (not id or providers[id]) then Refresh() end
 end
 
@@ -403,7 +405,7 @@ Refresh = function()
     ui.activeModules = {}
     for id, provider in pairs(providers) do
         local module = ActiveModule(id)
-        if module then
+        if module and not provider.nativeOnly then
             ui.activeModules[id] = module
             ui.entries[#ui.entries+1] = {id = id, label = provider.label}
         end
@@ -486,6 +488,7 @@ local function Build(root)
 end
 
 function ns.SettingsPreferenceChanged(id, key)
+    if ns.PluginSettingsChanged then ns.PluginSettingsChanged(false, key == "style" or key == nil) end
     if not ui or not ui.open or ui.updating or ui.selected ~= id then return end
     ui.updating = true
     for _, pool in pairs(ui.pools) do
@@ -536,6 +539,12 @@ local function RegisterCanvas()
 end
 
 function ns.OpenAddonSettings(id)
+    if ns.OpenPluginSettings and ns.OpenPluginSettings(id) then return true end
+    return ns.OpenFallbackAddonSettings(id)
+end
+
+function ns.OpenFallbackAddonSettings(id)
+    if id and providers[id] and providers[id].nativeOnly then return false end
     if not ns.SupportsAddonSettingsCanvas() or id and not ActiveModule(id) then return false end
     RegisterCanvas()
     if not category then return false end
@@ -559,26 +568,31 @@ ns.RegisterSettingsProvider("RXPGuides", {label="RestedXP", options={
 }})
 
 -- Appearance providers delegate to the active adapter.
-local function Handler()
-    return ui.module and ui.module.settingsAppearance
+local function Handler(id)
+    local module = ActiveModule(id)
+    return module and module.settingsAppearance
 end
 
-local function Appearance(kind, key, label, description)
+-- Both frontends share provider metadata, availability gates and adapter setters.
+function ns.GetAddonSettingsProviders() return providers end
+ns.GetActiveSettingsModule = ActiveModule
+
+local function Appearance(id, kind, key, label, description)
     local option = {kind=kind, key=key, label=label, description=description}
-    option.enabled = function() return Handler() ~= nil end
+    option.enabled = function() return Handler(id) ~= nil end
     option.get = function()
-        local handler = Handler()
+        local handler = Handler(id)
         if handler then return handler.get(key) end
     end
-    option.set = function(value) Handler().set(key, value) end
+    option.set = function(value) Handler(id).set(key, value) end
     if kind == "slider" then option.min, option.max, option.step, option.unit = 0, 100, 1, "%" end
     return option
 end
 
-local function Reset(description)
-    local option = Appearance("action", "reset", "Reset Skin Settings", description)
+local function Reset(id, description)
+    local option = Appearance(id, "action", "reset", "Reset Skin Settings", description)
     option.buttonLabel = "Reset"
-    option.run = function() Handler().reset() end
+    option.run = function() Handler(id).reset() end
     return option
 end
 
@@ -586,15 +600,15 @@ local function ForeverAvailable()
     return _G.EllesmereUI and _G.EllesmereUI.IS_FOREVER == true
 end
 
-local function SkinStyle(available, unsupportedText)
-    local option = Appearance("dropdown", "style", "Skin Style")
+local function SkinStyle(id, available, unsupportedText)
+    local option = Appearance(id, "dropdown", "style", "Skin Style")
     option.values = {
         {value="auto", label="Automatic"},
         {value="standard", label="EUI Standard"},
         {value="forever", label="EUI Forever", available=available},
     }
     option.status = function()
-        local handler = Handler()
+        local handler = Handler(id)
         if not handler then return "The effective style is available when the skin is active." end
         local text = "Effective: " .. handler.effectiveStyle()
         local supported = handler.supportsForever or available
@@ -603,47 +617,91 @@ local function SkinStyle(available, unsupportedText)
     end
     return option
 end
-local style = SkinStyle(ForeverAvailable, "The saved EUI Forever choice requires the Forever client.")
+local style = SkinStyle("RXPGuides", ForeverAvailable, "The saved EUI Forever choice requires the Forever client.")
 local rxp = providers.RXPGuides
-local rxpOpacity = Appearance("slider", "opacity", "Background Opacity", "Changes the guide background while leaving text and controls visible.")
+local rxpOpacity = Appearance("RXPGuides", "slider", "opacity", "Background Opacity", "Changes the guide background while leaving text and controls visible.")
 rxpOpacity.dependsOn = "style"
 table.insert(rxp.options, 1, rxpOpacity)
 table.insert(rxp.options, 1, style)
-rxp.reset = Reset("Resets guide style and opacity. Keeps the navigation arrow setting.")
+rxp.reset = Reset("RXPGuides", "Resets guide style and opacity. Keeps the navigation arrow setting.")
 
 ns.RegisterSettingsProvider("AllTheThings", {label="AllTheThings", options={
-    Appearance("slider", "opacity", "Background Opacity", "Changes the window background without fading text or icons."),
+    Appearance("AllTheThings", "slider", "opacity", "Background Opacity", "Changes the window background without fading text or icons."),
 }})
 ns.RegisterSettingsProvider("RareScanner", {label="RareScanner", options={
-    Appearance("slider", "opacity", "Background Opacity", "Changes the alert and navigation button backgrounds."),
+    Appearance("RareScanner", "slider", "opacity", "Background Opacity", "Changes the alert and navigation button backgrounds."),
 }})
 
-local kiwiSource = Appearance("choice", "opacitySource", "Background Opacity Source", "Follow KiwiFarm's opacity or set it here.")
+local kiwiSource = Appearance("KiwiFarm", "choice", "opacitySource", "Background Opacity Source", "Follow KiwiFarm's opacity or set it here.")
 kiwiSource.values = {{value="native", label="KiwiFarm"}, {value="custom", label="Custom"}}
 kiwiSource.dependsOn = "backgroundOpacity"
-local kiwiOpacity = Appearance("slider", "backgroundOpacity", "Background Opacity")
+local kiwiOpacity = Appearance("KiwiFarm", "slider", "backgroundOpacity", "Background Opacity")
 kiwiOpacity.enabled = function() return kiwiSource.get() == "custom" end
-local kiwiTreatment = Appearance("choice", "backgroundStyle", "Background Style")
+local kiwiTreatment = Appearance("KiwiFarm", "choice", "backgroundStyle", "Background Style")
 kiwiTreatment.values = {{value="soft", label="Soft highlight"}, {value="flat", label="Flat charcoal"}}
 ns.RegisterSettingsProvider("KiwiFarm", {label="KiwiFarm",
     ready=function(module) return module.settingsAppearance ~= nil end, options={
     kiwiTreatment,
-    Appearance("toggle", "useEUIFont", "Use EUI Font", "Applies to KiwiFarm statistics. Turn off to restore the original font and outline."),
+    Appearance("KiwiFarm", "toggle", "useEUIFont", "Use EUI Font", "Applies to KiwiFarm statistics. Turn off to restore the original font and outline."),
     kiwiSource,
     kiwiOpacity,
-    Appearance("slider", "menuOpacity", "Menu Background Opacity"),
-    Appearance("toggle", "accent", "Show Accent Line"),
-}, reset=Reset("Restores KiwiFarm's AddonSkins appearance defaults.")})
+    Appearance("KiwiFarm", "slider", "menuOpacity", "Menu Background Opacity"),
+    Appearance("KiwiFarm", "toggle", "accent", "Show Accent Line"),
+}, reset=Reset("KiwiFarm", "Restores KiwiFarm's AddonSkins appearance defaults.")})
 
-local spyReset = Reset("Restores Spy's AddonSkins style and opacity. Keeps native Spy settings.")
+local spyReset = Reset("Spy", "Restores Spy's AddonSkins style and opacity. Keeps native Spy settings.")
 spyReset.label = "Reset Appearance"
 ns.RegisterSettingsProvider("Spy", {label="Spy", options={
-    SkinStyle(function()
-        local handler = Handler()
+    SkinStyle("Spy", function()
+        local handler = Handler("Spy")
         return handler and handler.supportsForever()
     end, "EUI Forever rendering is unavailable on this client or EUI version."),
-    Appearance("slider", "opacity", "Background Opacity", "Changes only the Forever decorative background. Spy controls its own bar textures and window fading."),
+    Appearance("Spy", "slider", "opacity", "Background Opacity", "Changes only the Forever decorative background. Spy controls its own bar textures and window fading."),
 }, reset=spyReset})
+
+-- DBM keeps its original side panel on clients without the Plugin API.
+-- Native-only controls are not passed to the older canvas renderer.
+local dbmOptions = {}
+local function DBMOption(kind, key, label, section, min, max, step)
+    local option = Appearance("DBM", kind, key, label)
+    option.section = section
+    if kind == "slider" then option.min, option.max, option.step, option.unit = min, max, step, "" end
+    dbmOptions[#dbmOptions + 1] = option
+    return option
+end
+for _, entry in ipairs({{"small", "Small Bars"}, {"huge", "Big Bars"}}) do
+    local prefix, section = entry[1], entry[2]
+    DBMOption("toggle", prefix .. "Enabled", "Style bars", section)
+    local layout = DBMOption("dropdown", prefix .. "Layout", "Layout", section)
+    layout.values = {{value="strip", label="Name above progress"}, {value="fill", label="Name over progress"}}
+    local colour = DBMOption("dropdown", prefix .. "Colour", "Progress colour", section)
+    colour.values = {{value="category", label="DBM category colours"}, {value="accent", label="Accent colour"}}
+    DBMOption("slider", prefix .. "Opacity", "Background opacity (0–1)", section, 0, 1, 0.01)
+    DBMOption("toggle", prefix .. "Border", "Accent border", section)
+end
+DBMOption("toggle", "hugeGlyphs", "Use custom mechanic icons", "Mechanic Icons")
+DBMOption("slider", "hugeIconScale", "Mechanic icon scale", "Mechanic Icons", 0.5, 2.5, 0.05)
+DBMOption("toggle", "hugeIconAccent", "Use accent colour", "Mechanic Icons")
+local dbmColour = DBMOption("colorpicker", "hugeIconColour", "Custom icon colour", "Mechanic Icons")
+dbmColour.get = function()
+    local h = Handler("DBM")
+    if h then return h.get("hugeIconR"), h.get("hugeIconG"), h.get("hugeIconB") end
+    return 1, 1, 1
+end
+dbmColour.set = function(...) Handler("DBM").setIconColour(...) end
+dbmColour.enabled = function()
+    local h = Handler("DBM")
+    return h and h.get("hugeEnabled") and h.get("hugeGlyphs") and not h.get("hugeIconAccent")
+end
+for _, entry in ipairs({{"rangeOpacity", "Text range background"}, {"radarOpacity", "Radar background"}, {"infoOpacity", "Info background"}}) do
+    DBMOption("slider", entry[1], entry[2] .. " (0–1)", "Frames", 0, 1, 0.01)
+end
+local preview = DBMOption("action", "preview", "Preview DBM bars", "Preview")
+preview.buttonLabel = "Preview"
+preview.run = function() Handler("DBM").preview() end
+ns.RegisterSettingsProvider("DBM", {label="Deadly Boss Mods", nativeOnly=true,
+    ready=function(module) return module.settingsAppearance ~= nil end,
+    options=dbmOptions, reset=Reset("DBM", "Restores the existing DBM skin appearance defaults. Native DBM settings are unchanged.")})
 
 local login = CreateFrame("Frame")
 login:RegisterEvent("PLAYER_LOGIN")

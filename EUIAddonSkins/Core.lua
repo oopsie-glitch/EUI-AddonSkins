@@ -93,6 +93,10 @@ SlashCmdList.EUIADDONSKINS = function(message)
         EUIAddonSkinsDB.disabled = command == "off"
         if ns.SettingsAvailabilityChanged then ns.SettingsAvailabilityChanged() end
         Print((command == "off" and "Disabled." or "Enabled.") .. " Run /reload to apply.")
+    elseif command == "settings" and ns.OpenAddonSettings then
+        if not (InCombatLockdown and InCombatLockdown()) and not ns.OpenAddonSettings() then
+            ns.OpenLegacyAddonSettings()
+        end
     elseif command == "diagnostics" and ns.ShowLoaderDiagnostics then
         ns.ShowLoaderDiagnostics()
     elseif command == "refresh" then
@@ -104,7 +108,7 @@ SlashCmdList.EUIADDONSKINS = function(message)
             Print("Refresh requested.")
         else Print("Skins are inactive. Enable skinning and run /reload.") end
     else
-        Print("v" .. ns.VERSION .. " | /euiskins on, off, refresh, list")
+        Print("v" .. ns.VERSION .. " | /euiskins settings, on, off, refresh, list")
         if not ns.IsEnabled() then Print("Skinning disabled. Enable it and run /reload.") end
         for _, module in ipairs(ns.modules) do
             local status = "not installed or not loaded"

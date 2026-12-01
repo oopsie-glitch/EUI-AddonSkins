@@ -806,6 +806,7 @@ end, function(S, module)
         supportsForever = SupportsForever,
     }
     local function OpenSettings()
+        if ns.OpenAddonSettings and ns.OpenAddonSettings("Spy") then return end
         if Locked() then return end
         local registry = LibStub and LibStub("AceConfigRegistry-3.0", true)
         local dialog = LibStub and LibStub("AceConfigDialog-3.0", true)

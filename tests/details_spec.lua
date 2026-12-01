@@ -1162,6 +1162,7 @@ ns.SetDetailsSetting('meter',true); flush()
 assert(meter.row_info.height==18 and not ownHeader.hidden,'legacy appearance did not resume when leaving native prototype')
 print('PASS: legacy-to-native handoff preserves newly selected settings; prototype and original windows remain isolated')
 
+assert(loadfile("tests/settings_coverage.lua"))()("Details", ns, modules.Details, flush)
 if os.getenv('DETAILS_NATIVE_BENCH') then
     DetailsOptionsWindow:Hide()
     ns.DetailsSettings().menus=false

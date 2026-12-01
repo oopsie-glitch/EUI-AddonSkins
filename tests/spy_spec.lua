@@ -1296,6 +1296,8 @@ if upstreamRoot then
     CreateFrame, LibStub, AceGUIWidgetLSMlists = savedFactory, savedLibStub, savedLists
 end
 
+enabled=true; combat=false; module.refresh(); flush()
+assert(loadfile("tests/settings_coverage.lua"))()("Spy", ns, module, flush)
 Enum=priorEnum
 print("PASS: Spy Standard/Forever/Automatic restoration, native class/status colours, secure rows, callbacks/truncation, controls, pooling, settings/menu ownership, combat and bounded warm work")
 end

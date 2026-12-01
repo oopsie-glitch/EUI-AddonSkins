@@ -1562,6 +1562,38 @@ do
     DBMRangeCheck,DBMRangeCheckRadar,DBMInfoFrame = nil,nil,nil
     print('PASS: range/radar/info styling and opacity; expanded-hit-area native drag/menu forwarding, locks, stop/save, disable/hide/combat/protected guards and warm reuse')
 end
+-- The native settings frontend delegates to these exact HUD adapter paths.
+do
+    local h = assert(modules.DBM.settingsAppearance)
+    assert(h.get("smallLayout") == EUIAddonSkinsDB.dbm.smallLayout)
+    local notifications = 0
+    ns.SettingsPreferenceChanged = function(id) assert(id == "DBM"); notifications = notifications + 1 end
+    local before = iteratorCalls
+    for i=1,40 do h.set("smallOpacity", i / 100) end
+    assert(iteratorCalls == before, "native settings slider scanned timers on every input")
+    flush(); assert(iteratorCalls == before + 1)
+    local savedColour = EUIAddonSkinsDB.dbm.hugeIconR
+    h.setIconColour(nil, 0.3, 0.4)
+    h.setIconColour(0/0, 0.3, 0.4)
+    local opaque = {}
+    issecretvalue = function(value) return value == opaque end
+    h.setIconColour(opaque, 0.3, 0.4)
+    issecretvalue = nil
+    assert(EUIAddonSkinsDB.dbm.hugeIconR == savedColour)
+    h.setIconColour(0.2,0.3,0.4);flush()
+    assert(h.get("hugeIconR") == 0.2 and h.get("hugeIconB") == 0.4)
+    local objects, bound = created, hooks
+    before=iteratorCalls
+    for _=1,1000 do h.set("smallOpacity",0.4) end
+    flush()
+    assert(iteratorCalls == before and created == objects and hooks == bound, "unchanged native settings allocated or repainted")
+    h.reset();flush()
+    assert(h.get("smallOpacity")==0.65 and h.get("hugeIconR")==1 and notifications>=42)
+    assert(dropdowns.smallLayout.value=="strip" and dropdowns.hugeLayout.value=="fill")
+    ns.SettingsPreferenceChanged=nil
+    print("PASS: actual DBM settings adapter: shared defaults/reset, coalesced slider burst, no-op writes, native page synchronization and invalid/secret colour guards")
+end
+
 -- Disabled skins can save preferences without repainting anything.
 enabled = false
 sidePreview.scripts.OnShow(); assert(not sidePreview.enabled)
@@ -1591,6 +1623,8 @@ end
 assert(created==fontRestoreObjects and hooks==fontRestoreHooks,'font-safe toggles duplicated UI objects/hooks')
 assert(#errors==0,table.concat(errors,'\n'))
 print('PASS: native font metrics/shadows restore without FontObject capture/reassignment; 50 repeated toggles add no UI objects/hooks')
+enabled=true; combat=false; modules.DBM.refresh(); flush()
+assert(loadfile("tests/settings_coverage.lua"))()("DBM", ns, modules.DBM, flush)
 DBM, DBT, C_Secrets, DebuffTypeColor, AuraUtil = nil, nil, nil, nil, nil
 DBMWarning1, DBMSpecialWarning1, issecretvalue = nil, nil, nil
 UIParent = previousUIParent

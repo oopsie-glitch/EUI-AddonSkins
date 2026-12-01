@@ -208,6 +208,11 @@ for _, forever in ipairs({false,true}) do
         h:Build("Options","Guides and Tools")
         local before=h.counts.writes
         h.combat=true
+        local fallback=h.ns.OpenFallbackAddonSettings
+        h.ns.OpenFallbackAddonSettings=function() error("combat attempted fallback construction") end
+        SlashCmdList.EUIDETAILS()
+        assert(not h.ns.OpenAddonSettings("Details"))
+        h.ns.OpenFallbackAddonSettings=fallback
         sliders[1].setValue(5)
         h.ns.PluginSettingsChanged(true)
         assert(h.counts.writes==before and not h.ns.OpenPluginSettings())

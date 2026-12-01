@@ -539,6 +539,7 @@ local function RegisterCanvas()
 end
 
 function ns.OpenAddonSettings(id)
+    if Combat() then return false end
     if ns.OpenPluginSettings and ns.OpenPluginSettings(id) then return true end
     return ns.OpenFallbackAddonSettings(id)
 end

@@ -67,6 +67,15 @@ with ZipFile(BytesIO(archive)) as z:
     packed=z.read("ShortestPathForever/UI/ServicesPanel.lua")
     reviewed=(DEST/"UI/ServicesPanel.lua").read_bytes()
     print("Panel packaging comparison:",len(packed),len(reviewed),"CRLF counts",packed.count(bytes((13,10))),reviewed.count(bytes((13,10))),"packaged SHA",hashlib.sha256(packed).hexdigest())
+    import difflib, re
+    before=reviewed.decode().splitlines()
+    after=packed.decode().splitlines()
+    for tag,a,b,c,d in difflib.SequenceMatcher(None,before,after,autojunk=False).get_opcodes():
+        if tag!="equal":
+            left=before[a:b];right=after[c:d]
+            print("Panel difference metadata:",tag,"repository lines",a+1,b,"archive lines",c+1,d,
+                  "comment-only",all(not x.strip() or x.lstrip().startswith("--") for x in left+right),
+                  "identifier sets",sorted(set(re.findall(r"[A-Za-z_][A-Za-z_0-9]*"," ".join(left))) ^ set(re.findall(r"[A-Za-z_][A-Za-z_0-9]*"," ".join(right)))))
     assert packed.replace(bytes((13,10)),bytes((10,)))==reviewed.replace(bytes((13,10)),bytes((10,))),"Published panel differs beyond CRLF packaging"
     # Exercise the actual published bytes, not a silently substituted source version.
     (DEST/"UI/ServicesPanel.lua").write_bytes(packed)

@@ -57,3 +57,7 @@ negative("EUIAddonSkins/SettingsUI.lua",
          "return h and h.canPreview and h.canPreview() or false",
          "return h ~= nil",
          "preview offered without DBM native DemoMode")
+negative("EUIAddonSkins/PluginSettings.lua",
+         "setValue = function(value)\n            if Combat() then return end",
+         "setValue = function(value)\n            if Combat() or value == (not (EUIAddonSkinsDB and EUIAddonSkinsDB.disabled)) then return end",
+         "explicit collection enable")

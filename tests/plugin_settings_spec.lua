@@ -283,6 +283,16 @@ if os.getenv("PLUGIN_BENCH") then
         samples.cold[3],samples.warm[3],samples.reads[3],samples.retained[3]))
 end
 
+local collection=Setup(true,false,nil)
+collection:Build("Setup","Settings")
+collection:Row("Enable AddonSkins").setValue(true)
+assert(EUIAddonSkinsDB and EUIAddonSkinsDB.disabled==false,"explicit collection enable did not match /euiskins on")
+collection:Row("Enable AddonSkins").setValue(false)
+assert(EUIAddonSkinsDB.disabled==true)
+local persisted=EUIAddonSkinsDB
+local collectionReload=Setup(true,false,persisted)
+collectionReload:Build("Setup","Settings")
+assert(collectionReload:Row("Enable AddonSkins").getValue()==false and EUIAddonSkinsDB==persisted)
 local late=Setup(true,false,nil,true)
 assert(late.counts.registrations==0)
 EllesmereUI=late.E;late.combat=true

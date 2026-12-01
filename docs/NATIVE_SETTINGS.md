@@ -65,7 +65,8 @@ from PR #112; this audit found two behavior/availability differences instead.
 
 - Removed the plugin's extra same-value rejection. Original setters can
   intentionally materialize an inherited default as an explicit override
-  (for example RXP style/opacity or ATT/Spy opacity). Merely opening, searching
+  (for example RXP style/opacity or ATT/Spy opacity; Setup also matches an
+  explicit /euiskins on by saving disabled=false). Merely opening, searching
   or refreshing still never invokes a setter. Existing setter-level no-op
   guards and EUI's changed-snap drag behavior remain authoritative.
 - DBM preview now follows the actual native DemoMode capability, matching the

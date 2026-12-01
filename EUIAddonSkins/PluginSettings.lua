@@ -137,7 +137,7 @@ local function BuildSetup(_, parent, y)
         getValue = function() return not (EUIAddonSkinsDB and EUIAddonSkinsDB.disabled) end,
         disabled = Combat, disabledTooltip = "Leave combat before changing settings.",
         setValue = function(value)
-            if Combat() or value == (not (EUIAddonSkinsDB and EUIAddonSkinsDB.disabled)) then return end
+            if Combat() then return end
             EUIAddonSkinsDB = EUIAddonSkinsDB or {}
             EUIAddonSkinsDB.disabled = not value
             ns.SettingsAvailabilityChanged()

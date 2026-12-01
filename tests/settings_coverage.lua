@@ -1,6 +1,17 @@
 -- Exhaustive bridge test using the real, already activated skin adapter.
 -- Called from the seven existing addon fixtures; no substitute setters/defaults.
-return function(id, original, module, flush)
+local function Run(id, original, module, flush, mode)
+    if not mode then
+        local e=EllesmereUI or {}
+        local previous,flag=EllesmereUI,e.IS_FOREVER
+        EllesmereUI=e
+        for _,client in ipairs({false,true}) do
+            e.IS_FOREVER=client
+            Run(id,original,module,flush,client and "Forever" or "Retail")
+        end
+        e.IS_FOREVER=flag;EllesmereUI=previous
+        return
+    end
     flush = flush or function() end
     local expected = {
         Details={"menus","meter","tiny"},
@@ -177,5 +188,6 @@ return function(id, original, module, flush)
     end
     for _,key in ipairs(keys) do _G[key]=prior[key][1] end
     if module.refresh then module.refresh();flush() end
-    print(("PASS: exhaustive %s native coverage: %d controls match actual original setters, saved values, defaults, reset and reload"):format(id,compared))
+    print(("PASS: exhaustive %s %s native coverage: %d controls match actual original setters, saved values, defaults, reset and reload"):format(mode,id,compared))
 end
+return Run

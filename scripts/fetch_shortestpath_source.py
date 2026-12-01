@@ -33,3 +33,21 @@ for name in ("ForeverCore.toc","UI/QuestLogTabs.lua"):
     print("ForeverCore",name,hashlib.sha256(data).hexdigest())
 assert '## X-Forever-Core: v1.17.8' in (DEST/"ShortestPathForever.toc").read_text()
 print("Matching shared-core source verified:",core)
+
+# UI revision used by the target's own Forever simulator (client build 1.60.1.70425).
+client="b401e0332adfbf0460d319b06d8ea29279a941f1"
+name="Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml"
+with urlopen(f"https://raw.githubusercontent.com/Gethe/wow-ui-source/{client}/{name}",timeout=40) as response:
+    data=response.read()
+(DEST/"client-input.xml").write_bytes(data)
+import xml.etree.ElementTree as ET
+xml=ET.fromstring(data)
+namespace={"ui":"http://www.blizzard.com/wow/ui/"}
+search=xml.find(".//ui:EditBox[@name='SearchBoxTemplate']",namespace)
+visual=xml.find(".//ui:EditBox[@name='InputBoxVisualTemplate']",namespace)
+assert search is not None and visual is not None
+assert search.find(".//ui:Layer[@level='OVERLAY']/ui:Texture[@parentKey='searchIcon']",namespace) is not None
+assert search.find(".//ui:Button[@parentKey='clearButton']/ui:Layers/ui:Layer/ui:Texture[@parentKey='Icon']",namespace) is not None
+for field in ("Left","Middle","Right"):
+    assert visual.find(f".//ui:Layer[@level='BACKGROUND']/ui:Texture[@parentKey='{field}']",namespace) is not None
+print("Pinned native search art ownership verified:",client,hashlib.sha256(data).hexdigest())

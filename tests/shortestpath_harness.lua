@@ -63,7 +63,15 @@ function C.Decorate(factory, nativeRegion)
         end
         if f.Instructions then
             region(f.Instructions,"FontString",f); table.insert(f.regions,f.Instructions)
-            for _=1,3 do local t=f:CreateTexture(nil,"BACKGROUND"); t:SetAtlas("search-background") end
+            for _,key in ipairs({"Left","Middle","Right"}) do
+                local t=f:CreateTexture(nil,"BACKGROUND"); t:SetAtlas("common-search-border-"..key:lower()); f[key]=t
+            end
+            f.searchIcon=f:CreateTexture(nil,"OVERLAY"); f.searchIcon:SetAtlas("common-search-magnifyingglass")
+            f.clearButton=wrap(factory("Button",nil,f))
+            f.clearButton:SetSize(17,17)
+            f.clearButton.Icon=f.clearButton:CreateTexture(nil,"ARTWORK")
+            f.clearButton.Icon:SetAtlas("common-search-clearbutton")
+            f.clearButton:SetScript("OnClick",function() f:SetText("") end)
         end
         if f.frameType=="CheckButton" then
             for _,key in ipairs({"Normal","Pushed","Highlight","Checked","DisabledChecked"}) do

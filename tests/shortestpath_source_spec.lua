@@ -23,6 +23,9 @@ end
 if not C.baseline then
     assert(C.hooks==2,"only owned content height and background atlas hooks; got "..C.hooks)
     assert(search.Instructions.face=="eui-font","owned placeholder font")
+    assert(search.searchIcon.atlas=="common-search-magnifyingglass" and search.clearButton.Icon.atlas=="common-search-clearbutton","native search and clear glyphs preserved")
+    search:SetText("bank"); search.clearButton.scripts.OnClick(search.clearButton)
+    assert(search:GetText()=="" and scroll:GetVerticalScroll()==0,"native clear action and query reset preserved")
     panel.regions[1]:SetAtlas("QuestLog-main-background")
     assert(panel.regions[1].file=="solid","native resize atlas reset is repaired without map scripts")
     assert(panel.scripts.OnShow==nil and panel.scripts.OnHide==nil)

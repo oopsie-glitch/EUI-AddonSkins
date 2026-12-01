@@ -260,18 +260,15 @@ local function DefineSkin()
                     end)
                 end
             end)
-            Regions(search, function(t)
-                if Kind(t, "Texture") then
-                    local layer = t:GetDrawLayer()
-                    if layer == "BACKGROUND" or layer == "BORDER" then PaintTexture(t, "surface") end
-                elseif Kind(t, "FontString") then Font(t) end
-            end)
+            -- Pinned InputBoxVisualTemplate fields, excluding searchIcon and clearButton.Icon.
+            for _, key in ipairs({"Left","Middle","Right"}) do PaintTexture(search[key], "surface") end
             Font(search.Instructions)
             Regions(header, function(t) if Kind(t, "FontString") then Font(t, true) end end)
             Regions(list, function(t) if Kind(t, "FontString") then Font(t) end end)
             local bar = foundScroll.ScrollBar
             if Allowed(bar) and bar.GetThumbTexture then PaintTexture(bar:GetThumbTexture(), "thumb") end
-            -- Refresh's rows/state are complete here; UpdateRow/ranking never uses this setter.
+            -- Refresh's rows/state are complete here, including a ranking-completion layout.
+            -- Individual UpdateRow/time paints never use this setter.
             hooksecurefunc(content, "SetHeight", function() Apply() end)
             Apply(true)
         end

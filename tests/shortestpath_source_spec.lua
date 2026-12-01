@@ -8,7 +8,7 @@ source=source:gsub('local frame, region, created, fontStrings = assert%(loadfile
     ..'local context = dofile(os.getenv("EUI_TEST_ROOT").."/tests/shortestpath_harness.lua")\n'
     ..'context.baseline=os.getenv("SPF_BASELINE")=="1"; context.late=os.getenv("SPF_ORDER")=="late"; context.explicit=os.getenv("SPF_ORDER")=="explicit"\n'
     ..'context.case=os.getenv("SPF_CASE"); frame, region = context.Decorate(frame, region)',1)
-source=source:gsub("env.ForeverCore = { QuestLogTabs = QuestLogTabs }","env.ForeverCore = { QuestLogTabs = QuestLogTabs }\\ncontext.Install(env, ns)",1)
+source=source:gsub("env.ForeverCore = { QuestLogTabs = QuestLogTabs }","env.ForeverCore = { QuestLogTabs = QuestLogTabs }\ncontext.Install(env, ns)",1)
 local extra=[==[
 local C=context
 ns.NearbyServices.State=function() return "ready" end

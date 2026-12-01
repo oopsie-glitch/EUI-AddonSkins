@@ -21,7 +21,7 @@ if C.explicit and not C.baseline then
     C.module.refresh(); C.Flush()
 end
 if not C.baseline then
-    assert(C.hooks==2,"only owned content height and background atlas hooks")
+    assert(C.hooks==2,"only owned content height and background atlas hooks; got "..C.hooks)
     assert(search.Instructions.face=="eui-font","owned placeholder font")
     panel.regions[1]:SetAtlas("QuestLog-main-background")
     assert(panel.regions[1].file=="solid","native resize atlas reset is repaired without map scripts")
@@ -105,12 +105,13 @@ end)
 local themeTime=measure(function()
     if C.looks then C.accent={0.1,C.accent[2]==0.6 and 0.7 or 0.6,0.8}; C.looks(); C.Flush() end
 end)
+for i=#tickers,1,-1 do if tickers[i].cancelled then table.remove(tickers,i) end end
 local framesBefore,hooksBefore=#created,C.hooks
 collectgarbage("collect"); local mem=collectgarbage("count")
 for _=1,1000 do ns.RefreshServiceFilters() end
 collectgarbage("collect"); local retained=collectgarbage("count")-mem
 assert(#created==framesBefore and C.hooks==hooksBefore,"stable warmed resource counts")
-print(string.format("SPF_BENCH baseline=%s order=%s activation_ms=%.4f first_open_ms=%.4f refresh_1000_ms=%.4f reopen_1000_ms=%.4f query_1000_ms=%.4f theme_1000_ms=%.4f retained_KiB=%.4f frames=%d hooks=%d extra_skin_frames=%d",
-    tostring(C.baseline),os.getenv("SPF_ORDER") or "early",C.activation or 0,C.firstOpen or 0,warm,open,queryTime,themeTime,retained,#created,C.hooks,C.skinFrames or 0))
+print(string.format("SPF_BENCH baseline=%s order=%s activation_ms=%.4f first_open_ms=%.4f refresh_1000_ms=%.4f reopen_1000_ms=%.4f query_1000_ms=%.4f theme_1000_ms=%.4f retained_KiB=%.4f frames=%d hooks=%d extra_skin_frames=%d textures=%d fontstrings=%d",
+    tostring(C.baseline),os.getenv("SPF_ORDER") or "early",C.activation or 0,C.firstOpen or 0,warm,open,queryTime,themeTime,retained,#created,C.hooks,C.skinFrames or 0,C.textureObjects or 0,C.fontObjects or 0))
 ]==]
 assert(loadstring(source.."\n"..extra,"@source-backed-nearby-panel"))()

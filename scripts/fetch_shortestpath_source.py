@@ -22,3 +22,14 @@ assert 'function Art.RowArt(row)' in art
 assert 'common-button-list-large-hover' in art
 assert '## Interface: 16001' in (DEST / "ShortestPathForever.toc").read_text()
 print("Pinned ServicesPanel completed-layout and ranking-isolation source checks passed:", PIN)
+
+core="9b00dd312003bd2cef967599e9f04bb7651a26af"
+for name in ("ForeverCore.toc","UI/QuestLogTabs.lua"):
+    with urlopen(f"https://raw.githubusercontent.com/cjber/forever-core/{core}/{name}",timeout=40) as response:
+        data=response.read()
+    path=DEST/"forever-core"/name
+    path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_bytes(data)
+    print("ForeverCore",name,hashlib.sha256(data).hexdigest())
+assert '## X-Forever-Core: v1.17.8' in (DEST/"ShortestPathForever.toc").read_text()
+print("Matching shared-core source verified:",core)

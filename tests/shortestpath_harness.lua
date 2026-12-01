@@ -33,9 +33,18 @@ function C.Decorate(factory, nativeRegion)
     wrap=function(f)
         if f.decorated then return f end
         f.decorated,f.regions,f.children = true,{},{}
+        f.scriptHooks.OnShow=f.scriptHooks.OnShow or {}
+        f.scriptHooks.OnHide=f.scriptHooks.OnHide or {}
         region(f,f.frameType,f.parent)
         if f.parent and f.parent.children then table.insert(f.parent.children,f) end
         if f.name then C.named[f.name]=f; if C.env then C.env[f.name]=f end end
+        function f:SetPoint(...)
+            local point={...}
+            for i,old in ipairs(self.points) do
+                if old[1]==point[1] then self.points[i]=point; return end
+            end
+            self.points[#self.points+1]=point
+        end
         function f:GetName() return self.name end
         function f:GetChildren() C.childReads=C.childReads+1; return unpack(self.children) end
         function f:GetNumChildren() return #self.children end
@@ -43,10 +52,12 @@ function C.Decorate(factory, nativeRegion)
         function f:IsVisible() return self.shown and (not self.parent or not self.parent.IsVisible or self.parent:IsVisible()) end
         local texture,font = f.CreateTexture,f.CreateFontString
         function f:CreateTexture(name,layer)
+            C.textureObjects=(C.textureObjects or 0)+1
             local t=region(texture(self,name,layer),"Texture",self,layer)
             table.insert(self.regions,t); return t
         end
         function f:CreateFontString(...)
+            C.fontObjects=(C.fontObjects or 0)+1
             local t=region(font(self,...),"FontString",self)
             table.insert(self.regions,t); return t
         end
@@ -61,6 +72,7 @@ function C.Decorate(factory, nativeRegion)
             end
         end
         if f.ScrollBar then
+            function f:GetScrollChild() return self.child end
             wrap(f.ScrollBar)
             local t=f.ScrollBar:CreateTexture(nil,"ARTWORK"); t:SetTexture("native-thumb")
             function f.ScrollBar:GetThumbTexture() return t end
@@ -142,8 +154,7 @@ function C.Start(env)
         hooksecurefunc=function(object,key,callback)
             C.hooks=C.hooks+1; local original=object[key]
             object[key]=function(...)
-                local result={original(...)}; C.callbacks=C.callbacks+1; callback(...)
-                return unpack(result)
+                original(...); C.callbacks=C.callbacks+1; callback(...) -- both hooked native setters return nothing
             end
         end,
         DEFAULT_CHAT_FRAME={AddMessage=function() end},

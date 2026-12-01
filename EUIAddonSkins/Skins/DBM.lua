@@ -870,7 +870,7 @@ local function HUD(C)
         db[key] = value
         local refresh = key == "rangeOpacity" or key == "radarOpacity" or key == "infoOpacity"
         refresh = refresh and RefreshAux or RefreshBars
-        if coalesce then H.Queue(C.dbmPreview, refresh) else refresh() end
+        if coalesce then H.Queue(C.dbmPreview or refresh, refresh) else refresh() end
         if UpdateSide then UpdateSide() end
         SyncLayoutControls()
         if ns.SettingsPreferenceChanged then ns.SettingsPreferenceChanged("DBM", key) end
@@ -1592,18 +1592,17 @@ local function HUD(C)
             if type(db) == "table" and db[key] ~= nil then return db[key] end
             return defaults[key]
         end,
-        set = ChangeSetting,
+        set = function(key, value) ChangeSetting(key, value, type(defaults[key]) == "number") end,
         reset = ResetStyling,
         preview = RunPreview,
         setIconColour = function(r, g, b)
-            for _, value in ipairs({r, g, b}) do
-                if issecretvalue and issecretvalue(value) then return end
-                if type(value) ~= "number" or value ~= value or value < 0 or value > 1 then return end
-            end
+            if issecretvalue and (issecretvalue(r) or issecretvalue(g) or issecretvalue(b)) then return end
+            if type(r) ~= "number" or type(g) ~= "number" or type(b) ~= "number" then return end
+            if r ~= r or g ~= g or b ~= b or r < 0 or r > 1 or g < 0 or g > 1 or b < 0 or b > 1 then return end
             local db = Settings()
             if db.hugeIconR == r and db.hugeIconG == g and db.hugeIconB == b then return end
             db.hugeIconR, db.hugeIconG, db.hugeIconB = r, g, b
-            RefreshBars(); UpdateSide()
+            H.Queue(C.dbmPreview or RefreshBars, RefreshBars); UpdateSide()
             if ns.SettingsPreferenceChanged then ns.SettingsPreferenceChanged("DBM", "hugeIconColour") end
         end,
     }

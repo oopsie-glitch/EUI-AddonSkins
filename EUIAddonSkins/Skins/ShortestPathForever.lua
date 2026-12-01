@@ -18,7 +18,7 @@ local function DefineSkin()
         local textures, fonts = setmetatable({}, {__mode = "k"}), setmetatable({}, {__mode = "k"})
         local root, content, list, background
         local generation, dirty, lastCount, applying, restored = 1, true, -1, false, false
-        local pending, queued, exhausted = false, false, {}
+        local pending, queued = false, false
         local events = CreateFrame("Frame")
         local Discover, Apply, Restore
         local function Secret(value) return issecretvalue and issecretvalue(value) end
@@ -235,7 +235,7 @@ local function DefineSkin()
             end
             if not Allowed(nextList) or not Allowed(header) then return end
             root, content, list = candidate, nextContent, nextList
-            events:UnregisterEvent("ADDON_LOADED"); events:UnregisterEvent("PLAYER_LOGIN")
+            events:UnregisterEvent("PLAYER_LOGIN")
             Regions(root, function(t)
                 local atlas = t.GetAtlas and t:GetAtlas()
                 if not Secret(atlas) and atlas == "QuestLog-main-background" then
@@ -265,20 +265,21 @@ local function DefineSkin()
             Apply(true)
         end
         local function QueueDiscovery()
+            if not ns.IsEnabled(module) then Restore(); return end
             if queued then return end
             queued = true
             C_Timer.After(0, function() queued = false; Discover() end)
         end
-        events:RegisterEvent("ADDON_LOADED")
-        events:RegisterEvent("PLAYER_LOGIN")
+        if not IsLoggedIn or not IsLoggedIn() then events:RegisterEvent("PLAYER_LOGIN") end
+        if EventUtil and EventUtil.ContinueOnAddOnLoaded then
+            EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", QueueDiscovery)
+        end
         events:SetScript("OnEvent", function(_, event, name)
             if event == "PLAYER_REGEN_ENABLED" then
                 events:UnregisterEvent(event)
                 if pending then pending = false; Discover() end
             elseif event == "PLAYER_LOGIN" then
                 events:UnregisterEvent(event); QueueDiscovery()
-            elseif (name == "ShortestPathForever" or name == "Blizzard_WorldMap") and not exhausted[name] then
-                exhausted[name] = true; QueueDiscovery()
             end
         end)
         module.refresh = function() dirty = true; QueueDiscovery() end

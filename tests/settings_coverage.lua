@@ -62,6 +62,17 @@ return function(id, original, module, flush)
     if provider.reset then options[#options+1]=provider.reset end
     assert(#expected[id]==#options,id..": missing or unexpected setting")
     for n,key in ipairs(expected[id]) do assert(options[n].key==key,id..": missing/misordered "..key) end
+    local adapter=module.settingsAppearance
+    local function Read(option)
+        if id=="Details" then return (original.ReadDetailsSetting or front.ReadDetailsSetting)(option.key) end
+        if id=="RXPGuides" and option.key=="arrow" then return (original.ReadRXPSetting or front.ReadRXPSetting)(option.key) end
+        return adapter.get(option.key)
+    end
+    local function Write(option,value)
+        if id=="Details" then return (original.SetDetailsSetting or front.SetDetailsSetting)(option.key,value) end
+        if id=="RXPGuides" and option.key=="arrow" then return (original.SetRXPSetting or front.SetRXPSetting)(option.key,value) end
+        return adapter.set(option.key,value)
+    end
     local page=id=="DBM" and "DBM" or
         (id=="Details" or id=="AllTheThings" or id=="RareScanner") and "Meters and Alerts" or "Guides and Tools"
     local function Build()
@@ -88,17 +99,18 @@ return function(id, original, module, flush)
             -- Preview can be unavailable in a supported DBM build.
             if not row.disabled() then
                 local seed=Copy(EUIAddonSkinsDB)
-                option.run();flush();local wanted=Copy(EUIAddonSkinsDB)
+                if option.key=="preview" then adapter.preview() else adapter.reset() end
+                flush();local wanted=Copy(EUIAddonSkinsDB)
                 EUIAddonSkinsDB=Copy(seed);row.onClick();flush()
                 assert(Equal(EUIAddonSkinsDB,wanted),id..": action differs "..option.key)
             else assert(option.key=="preview",id..": unexpected disabled action") end
         elseif option.kind=="colorpicker" then
             local seed=Copy(EUIAddonSkinsDB)
-            option.set(0.23,0.41,0.67);flush();local wanted=Copy(EUIAddonSkinsDB)
+            adapter.setIconColour(0.23,0.41,0.67);flush();local wanted=Copy(EUIAddonSkinsDB)
             EUIAddonSkinsDB=Copy(seed);row.setValue(0.23,0.41,0.67);flush()
             assert(Equal(EUIAddonSkinsDB,wanted),id..": custom colour differs")
         else
-            local values={option.get()}
+            local values={Read(option)}
             if option.kind=="toggle" then values[#values+1]=not values[1]
             elseif option.kind=="slider" then values[#values+1]=option.min;values[#values+1]=option.max
             elseif option.values then
@@ -112,12 +124,12 @@ return function(id, original, module, flush)
                     if item.value==value and item.available and not item.available() then supported=false end
                 end
                 if supported then
-                    local seed,previous=Copy(EUIAddonSkinsDB),option.get()
-                    option.set(value);flush()
-                    local wanted,read=Copy(EUIAddonSkinsDB),option.get()
+                    local seed,previous=Copy(EUIAddonSkinsDB),Read(option)
+                    Write(option,value);flush()
+                    local wanted,read=Copy(EUIAddonSkinsDB),Read(option)
                     -- Restore through the real setter before rewinding persistence:
                     -- Details owns live backup/restore state outside SavedVariables.
-                    option.set(previous);flush()
+                    Write(option,previous);flush()
                     EUIAddonSkinsDB=Copy(seed)
                     if module.refresh then module.refresh();flush() end
                     row.setValue(value);flush()
@@ -137,6 +149,25 @@ return function(id, original, module, flush)
             end
         end
         compared=compared+1
+    end
+    -- Verify the original dependency rules, not just eventual write-through.
+    local function ByKey(key)
+        for i,option in ipairs(options) do if option.key==key then return rows[i] end end
+        error(key)
+    end
+    if id=="KiwiFarm" then
+        adapter.set("opacitySource","native");flush();Build()
+        assert(ByKey("backgroundOpacity").disabled() and not ByKey("menuOpacity").disabled())
+        adapter.set("opacitySource","custom");flush();assert(not ByKey("backgroundOpacity").disabled())
+    elseif id=="DBM" then
+        adapter.set("hugeEnabled",true);adapter.set("smallEnabled",false);flush();Build()
+        for _,key in ipairs({"smallLayout","smallColour","smallOpacity","smallBorder"}) do assert(ByKey(key).disabled(),key) end
+        assert(not ByKey("smallEnabled").disabled() and not ByKey("hugeLayout").disabled())
+        adapter.set("smallEnabled",true);adapter.set("hugeGlyphs",false);flush()
+        assert(ByKey("hugeIconAccent").disabled() and ByKey("hugeIconColour").disabled() and not ByKey("hugeIconScale").disabled())
+        adapter.set("hugeGlyphs",true);adapter.set("hugeIconAccent",true);flush()
+        assert(ByKey("hugeIconColour").disabled())
+        adapter.set("hugeIconAccent",false);flush();assert(not ByKey("hugeIconColour").disabled())
     end
     -- Search metadata and cached page controls must expose every option.
     Build()

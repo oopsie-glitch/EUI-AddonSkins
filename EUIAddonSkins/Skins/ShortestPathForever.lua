@@ -21,7 +21,10 @@ local function DefineSkin()
         local pending, queued = false, false
         local events = CreateFrame("Frame")
         local Discover, Apply, Restore
-        local function Secret(value) return issecretvalue and issecretvalue(value) end
+        local function Secret(value)
+            if canaccessvalue and not canaccessvalue(value) then return true end
+            return issecretvalue and issecretvalue(value)
+        end
         local function Allowed(f)
             if Secret(f) or (type(f) ~= "table" and type(f) ~= "userdata")
                 or type(f.GetObjectType) ~= "function" then return false end
@@ -61,7 +64,7 @@ local function DefineSkin()
             return values
         end
         local function PaintTexture(t, role, reset)
-            if not Kind(t, "Texture") or not Owned(t) then return end
+            if not Allowed(root) or not Kind(t, "Texture") or not Owned(t) then return end
             local state = textures[t]
             if not state then
                 local atlas = t.GetAtlas and t:GetAtlas()
@@ -93,9 +96,9 @@ local function DefineSkin()
             state.generation = generation
         end
         local function Font(f, accent)
-            if not Kind(f, "FontString") or not Owned(f) or not f.GetFont then return end
+            if not Allowed(root) or not Kind(f, "FontString") or not Owned(f) or not f.GetFont then return end
             local face,size,flags = f:GetFont()
-            if Secret(face) or Secret(flags) or not ns.IsValidFontHeight(size) then return end
+            if Secret(face) or Secret(size) or Secret(flags) or not ns.IsValidFontHeight(size) then return end
             local state = fonts[f]
             if not state then
                 local r,g,b,a = f:GetTextColor()
@@ -158,7 +161,7 @@ local function DefineSkin()
             end
         end
         Restore = function()
-            if restored or not root then return end
+            if restored or not Allowed(root) then return end
             if Combat() then return end
             applying = true
             for t, state in pairs(textures) do
@@ -244,7 +247,7 @@ local function DefineSkin()
                     hooksecurefunc(t, "SetAtlas", function()
                         if applying then return end
                         if not ns.IsEnabled(module) then Restore(); return end
-                        if Combat() or not Visible() then dirty = true; return end
+                        if Combat() or not Allowed(root) or not Visible() then dirty = true; return end
                         PaintTexture(t, "surface", true)
                     end)
                 end

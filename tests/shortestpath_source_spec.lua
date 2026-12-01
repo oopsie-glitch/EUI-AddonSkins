@@ -7,7 +7,7 @@ source=source:gsub('local frame, region, created, fontStrings = assert%(loadfile
     'local frame, region, created, fontStrings = assert(loadfile("tests/services_panel_frames.lua"))()\n'
     ..'local context = dofile(os.getenv("EUI_TEST_ROOT").."/tests/shortestpath_harness.lua")\n'
     ..'context.baseline=os.getenv("SPF_BASELINE")=="1"; context.late=os.getenv("SPF_ORDER")=="late"; context.explicit=os.getenv("SPF_ORDER")=="explicit"\n'
-    ..'context.case=os.getenv("SPF_CASE"); frame, region = context.Decorate(frame, region)',1)
+    ..'context.case=os.getenv("SPF_CASE"); context.delay=os.getenv("SPF_ORDER")=="delayed"; frame, region = context.Decorate(frame, region)',1)
 source=source:gsub("env.ForeverCore = { QuestLogTabs = QuestLogTabs }","env.ForeverCore = { QuestLogTabs = QuestLogTabs }\ncontext.Install(env, ns)",1)
 local extra=[==[
 local C=context
@@ -110,7 +110,7 @@ collectgarbage("collect"); local mem=collectgarbage("count")
 for _=1,1000 do ns.RefreshServiceFilters() end
 collectgarbage("collect"); local retained=collectgarbage("count")-mem
 assert(#created==framesBefore and C.hooks==hooksBefore,"stable warmed resource counts")
-print(string.format("SPF_BENCH baseline=%s order=%s activation_ms=%.4f first_open_ms=%.4f refresh_1000_ms=%.4f reopen_1000_ms=%.4f query_1000_ms=%.4f theme_1000_ms=%.4f retained_KiB=%.4f frames=%d hooks=%d",
-    tostring(C.baseline),os.getenv("SPF_ORDER") or "early",C.activation or 0,C.firstOpen or 0,warm,open,queryTime,themeTime,retained,#created,C.hooks))
+print(string.format("SPF_BENCH baseline=%s order=%s activation_ms=%.4f first_open_ms=%.4f refresh_1000_ms=%.4f reopen_1000_ms=%.4f query_1000_ms=%.4f theme_1000_ms=%.4f retained_KiB=%.4f frames=%d hooks=%d extra_skin_frames=%d",
+    tostring(C.baseline),os.getenv("SPF_ORDER") or "early",C.activation or 0,C.firstOpen or 0,warm,open,queryTime,themeTime,retained,#created,C.hooks,C.skinFrames or 0))
 ]==]
 assert(loadstring(source.."\n"..extra,"@source-backed-nearby-panel"))()

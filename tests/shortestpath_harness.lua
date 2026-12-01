@@ -100,11 +100,13 @@ function C.Install(env, ns)
     ns.Art.CoverFrame=function(_,t,atlas) t:SetAtlas(atlas) end
     local nativeLoaded=env.EventUtil.ContinueOnAddOnLoaded
     env.EventUtil.ContinueOnAddOnLoaded=function(name,fn)
+        if C.starting then C.bootstrap=fn; return end
         nativeLoaded(name,function(...)
             fn(...)
             local root=C.named.ShortestPathForeverServicesPanel
             if C.case=="protected" then root.protected=true elseif C.case=="secret" then root.protected=C.secret end
             if C.late then C.Start(env) end
+            if not C.explicit and C.bootstrap then local fn=C.bootstrap; C.bootstrap=nil; fn() end
             if C.explicit then C.Flush(); C.Fire("ADDON_LOADED", "UnrelatedAddon")
             else C.Fire("ADDON_LOADED","Blizzard_WorldMap"); C.Flush() end
         end)
@@ -116,7 +118,7 @@ function C.Install(env, ns)
         return result
     end
     if not C.late then C.Start(env) end
-    if C.explicit then C.Flush() end
+    if C.explicit or C.delay then C.Flush() end
 end
 function C.Start(env)
     if C.started or C.baseline then return end
@@ -129,7 +131,10 @@ function C.Start(env)
         InCombatLockdown=function() return C.combat end,
         C_Timer={After=function(_,fn) C.queue[#C.queue+1]=fn end},
         CreateFrame=function(...)
-            local f=env.CreateFrame(...)
+            C.skinFrames=(C.skinFrames or 0)+1
+            local f={events={},scripts={}}
+            function f:RegisterEvent(event) self.events[event]=true end
+            function f:SetScript(event,fn) self.scripts[event]=fn end
             C.namedEvents=C.namedEvents or {}; C.namedEvents[#C.namedEvents+1]=f
             function f:UnregisterEvent(e) self.events[e]=nil end
             return f
@@ -159,7 +164,9 @@ function C.Start(env)
             end
         end,
     }
+    C.starting=true
     setfenv(assert(loadfile(os.getenv("EUI_TEST_ROOT").."/EUIAddonSkins/Skins/ShortestPathForever.lua")),skinEnv)("EUIAddonSkins",eui)
+    C.starting=false
     C.activation=(os.clock()-start)*1000
 end
 return C

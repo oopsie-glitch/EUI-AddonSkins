@@ -21,6 +21,13 @@ local function DefineSkin()
         local pending, queued = false, false
         local events = CreateFrame("Frame")
         local Discover, Apply, Restore
+        local warned
+        local function Notice()
+            if not warned and DEFAULT_CHAT_FRAME then
+                warned=true
+                DEFAULT_CHAT_FRAME:AddMessage("EUI AddonSkins: Nearby Services kept native (protected or unexpected panel structure).")
+            end
+        end
         local function Secret(value)
             if canaccessvalue and not canaccessvalue(value) then return true end
             return issecretvalue and issecretvalue(value)
@@ -206,7 +213,8 @@ local function DefineSkin()
             if Combat() then return end
             if root then Apply(); return end
             local candidate = _G.ShortestPathForeverServicesPanel
-            if not Allowed(candidate) or candidate:GetParent() ~= _G.QuestMapFrame then return end
+            if candidate == nil then return end
+            if not Allowed(candidate) or candidate:GetParent() ~= _G.QuestMapFrame then Notice(); return end
             local foundScroll, search, scrolls, searches, visited = nil,nil,0,0,0
             local function Visit(f, depth)
                 visited = visited + 1
@@ -219,13 +227,13 @@ local function DefineSkin()
                 end
             end
             Visit(candidate, 0)
-            if scrolls ~= 1 or searches ~= 1 or visited > 48 then return end
+            if scrolls ~= 1 or searches ~= 1 or visited > 48 then Notice(); return end
             local sc = foundScroll:GetScrollChild()
-            if not Allowed(sc) then return end
+            if not Allowed(sc) then Notice(); return end
             local children = {sc:GetChildren()}
-            if #children ~= 1 then return end
+            if #children ~= 1 then Notice(); return end
             local nextContent, nextList = children[1]
-            if not Allowed(nextContent) then return end
+            if not Allowed(nextContent) then Notice(); return end
             local header
             for _, child in ipairs({nextContent:GetChildren()}) do
                 local fontCount, textureCount = 0, 0
@@ -236,7 +244,7 @@ local function DefineSkin()
                 if fontCount == 1 and textureCount == 0 then nextList = child
                 elseif fontCount == 2 and textureCount == 1 then header = child end
             end
-            if not Allowed(nextList) or not Allowed(header) then return end
+            if not Allowed(nextList) or not Allowed(header) then Notice(); return end
             root, content, list = candidate, nextContent, nextList
             events:UnregisterEvent("PLAYER_LOGIN")
             Regions(root, function(t)

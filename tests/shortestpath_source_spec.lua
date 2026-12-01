@@ -44,7 +44,9 @@ if not C.baseline then
         end
         return sections
     end
+    local largeStart=os.clock()
     ns.RefreshServiceFilters()
+    C.largeMs=(os.clock()-largeStart)*1000
     local expanded=#created
     ns.RefreshServiceFilters()
     assert(#created==expanded and C.hooks==sourceHooks,"expanded pool is reused")
@@ -60,7 +62,7 @@ if not C.baseline then
     local cacheWrites=C.colorWrites
     C.looks(); C.Flush()
     assert(C.colorWrites==cacheWrites,"unchanged theme is a no-op")
-    for i=1,2000 do
+    for i=1,(os.getenv("SPF_PERF")=="1" and 0 or 2000) do
         C.accent={0.1,i%2==0 and 0.6 or 0.7,0.8}; C.looks(); C.Flush()
     end
     assert(C.hooks==sourceHooks and #created==expanded,"theme cycles add no native UI objects/hooks")
@@ -87,7 +89,8 @@ if C.baseline then
         for i=1,250 do sections[#sections+1]={section="extra"..i,label="Extra",count=1,rows={{id="extra"..i,group=groups[2],npc=places.bank[1]}}} end
         return sections
     end
-    ns.RefreshServiceFilters(); ns.NearbyServices.Sections=existing; ns.RefreshServiceFilters()
+    local largeStart=os.clock(); ns.RefreshServiceFilters(); C.largeMs=(os.clock()-largeStart)*1000
+    ns.NearbyServices.Sections=existing; ns.RefreshServiceFilters()
 end
 local function measure(fn)
     collectgarbage("collect"); local start=os.clock()
@@ -110,8 +113,11 @@ local framesBefore,hooksBefore=#created,C.hooks
 collectgarbage("collect"); local mem=collectgarbage("count")
 for _=1,1000 do ns.RefreshServiceFilters() end
 collectgarbage("collect"); local retained=collectgarbage("count")-mem
+local settled=collectgarbage("count")
+for _=1,4 do for _=1,1000 do ns.RefreshServiceFilters() end; collectgarbage("collect") end
+local sustained=collectgarbage("count")-settled
 assert(#created==framesBefore and C.hooks==hooksBefore,"stable warmed resource counts")
-print(string.format("SPF_BENCH baseline=%s order=%s activation_ms=%.4f first_open_ms=%.4f refresh_1000_ms=%.4f reopen_1000_ms=%.4f query_1000_ms=%.4f theme_1000_ms=%.4f retained_KiB=%.4f frames=%d hooks=%d extra_skin_frames=%d textures=%d fontstrings=%d",
-    tostring(C.baseline),os.getenv("SPF_ORDER") or "early",C.activation or 0,C.firstOpen or 0,warm,open,queryTime,themeTime,retained,#created,C.hooks,C.skinFrames or 0,C.textureObjects or 0,C.fontObjects or 0))
+print(string.format("SPF_BENCH baseline=%s order=%s activation_ms=%.4f first_open_ms=%.4f refresh_1000_ms=%.4f reopen_1000_ms=%.4f query_1000_ms=%.4f theme_1000_ms=%.4f retained_KiB=%.4f frames=%d hooks=%d extra_skin_frames=%d textures=%d fontstrings=%d large_ms=%.4f bootstrap_ms=%.4f sustained_KiB=%.4f",
+    tostring(C.baseline),os.getenv("SPF_ORDER") or "early",C.activation or 0,C.firstOpen or 0,warm,open,queryTime,themeTime,retained,#created,C.hooks,C.skinFrames or 0,C.textureObjects or 0,C.fontObjects or 0,C.largeMs or 0,C.bootstrapMs or 0,sustained))
 ]==]
 assert(loadstring(source.."\n"..extra,"@source-backed-nearby-panel"))()

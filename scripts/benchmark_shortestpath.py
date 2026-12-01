@@ -7,12 +7,12 @@ for baseline in (True,False):
     trials=[]
     for _ in range(5):
         env=dict(os.environ, EUI_TEST_ROOT=str(root), SPF_SOURCE="/tmp/spf-nearby-source",
-                 SPF_BASELINE="1" if baseline else "0")
-        result=subprocess.run(["luajit",str(root/"tests/shortestpath_source_spec.lua")],
+                 SPF_BASELINE="1" if baseline else "0", SPF_PERF="1")
+        result=subprocess.run(["luajit","-joff",str(root/"tests/shortestpath_source_spec.lua")],
             cwd="/tmp/spf-nearby-source",env=env,text=True,capture_output=True,check=True)
         line=next(x for x in result.stdout.splitlines() if x.startswith("SPF_BENCH"))
         trials.append({k:float(v) for k,v in re.findall(r"(\w+)=(-?\d+(?:\.\d+)?)",line)})
     results["native" if baseline else "skinned"]={k:statistics.median(t[k] for t in trials) for k in trials[0]}
-print("Five-trial source-backed hosted medians (not WoW FPS/taint):")
+print("Five-trial JIT-disabled source-backed hosted medians (not WoW FPS/taint):")
 print(json.dumps(results,indent=2))
 (root/"shortestpath-benchmarks.json").write_text(json.dumps(results,indent=2)+"\n")

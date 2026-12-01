@@ -84,12 +84,14 @@ function C.Decorate(factory, nativeRegion)
     end, nativeRegion
 end
 function C.Flush()
+    local start,initialHooks=os.clock(),C.hooks
     local n=0
     while #C.queue>0 do
         n=n+1; assert(n<8,"uncontrolled refresh queue")
         local batch=C.queue; C.queue={}
         for _,fn in ipairs(batch) do fn() end
     end
+    if initialHooks==0 and C.hooks>0 then C.bootstrapMs=(os.clock()-start)*1000 end
 end
 function C.Fire(event,name)
     for _,f in pairs(C.namedEvents or {}) do

@@ -1,7 +1,8 @@
 -- Owned UI fixture; the optional source run executes the actual private dropdown.
+local nativeTextExpected = os.getenv('POSTY_EXPECT_NATIVE_TEXT') ~= '0'
 local E = setmetatable({}, {__index = _G}); E._G = E
 local enabled, combat, build, accent = true, false, 16001, {0.9, 0.6, 0.3}
-local count = {frames=0,textures=0,fonts=0,hooks=0,events=0,writes=0,reads=0,geometry=0,paints=0,callbacks=0,fontWrites=0}
+local count = {frames=0,textures=0,fonts=0,hooks=0,events=0,writes=0,reads=0,geometry=0,paints=0,callbacks=0,fontWrites=0,textColorWrites=0,labelCalls=0}
 local function put(t,k,v) count.writes=count.writes+1;t[k]=v end
 local function points(o)
     function o:SetPoint(...) self.points={...};count.geometry=count.geometry+1 end
@@ -40,16 +41,18 @@ local function texture(parent,name,layer)
     if name then E[name]=t end
     return t
 end
+local allText={}
 local function text(parent,name)
     count.fonts=count.fonts+1
     local f=points({parent=parent,kind='FontString',face='native',size=12,color={1,1,1,1},text=''})
+    allText[#allText+1]=f
     function f:GetObjectType() return self.kind end
     function f:GetFont() return self.face,self.size,self.flags end
     function f:SetFont(a,b,c) assert(type(b)=='number' and b>0);self.face=a;self.size=b;self.flags=c;count.writes=count.writes+1;count.fontWrites=count.fontWrites+1 end
     function f:SetText(v) self.text=v end
     function f:GetText() return self.text end
     function f:GetStringWidth() return #self.text*(self.face=='eui-font' and 7 or 6) end
-    function f:SetTextColor(...) put(self,'color',{...}) end
+    function f:SetTextColor(...) count.textColorWrites=count.textColorWrites+1;put(self,'color',{...}) end
     function f:GetTextColor() return table.unpack(self.color) end
     function f:SetJustifyH() end
     if name then E[name]=f end
@@ -95,8 +98,8 @@ local function frame(kind,name,parent)
     function f:SetHighlightFontObject() end
     function f:SetDisabledFontObject() end
     function f:IsEnabled() return self.enabled end
-    function f:Enable() local old=self.enabled;self.enabled=true;if not old and self.scripts.OnEnable then self.scripts.OnEnable(self) end end
-    function f:Disable() local old=self.enabled;self.enabled=false;if old and self.scripts.OnDisable then self.scripts.OnDisable(self) end end
+    function f:Enable() local old=self.enabled;self.enabled=true;if self.Text and self.normalTextColor then self.Text:SetTextColor(table.unpack(self.normalTextColor)) end;if not old and self.scripts.OnEnable then self.scripts.OnEnable(self) end end
+    function f:Disable() local old=self.enabled;self.enabled=false;if self.Text and self.disabledTextColor then self.Text:SetTextColor(table.unpack(self.disabledTextColor)) end;if old and self.scripts.OnDisable then self.scripts.OnDisable(self) end end
     function f:IsMouseOver() return self.mouseOver end
     return f
 end
@@ -170,7 +173,27 @@ S.Button=function(f,keys)
 end
 S.Checkbox=function(f) paint(f);if f.tick then f.tick:SetVertexColor(table.unpack(accent)) end end
 S.PageButton=paint
-S.StateButtonLabel=function(f) f.stateLabel=true end
+-- Match the public helper's real enabled/disabled colour writes and hooks.
+-- The exact EUI function is loaded when source CI supplies it.
+local labelStates=setmetatable({}, {__mode='k'})
+local euiLabelSource=os.getenv('POSTY_EUI_LABEL_SOURCE')
+local actualLabel
+if euiLabelSource then
+ local engine={White=function(fs) fs:SetTextColor(1,1,1) end}
+ local env=setmetatable({WSkin=engine,GetFFD=function(f) labelStates[f]=labelStates[f] or {};return labelStates[f] end},{__index=E})
+ assert(loadfile(euiLabelSource,'t',env))()
+ actualLabel=assert(engine.StateButtonLabel)
+end
+S.StateButtonLabel=function(f)
+ count.labelCalls=count.labelCalls+1;f.stateLabel=true
+ if actualLabel then return actualLabel(f) end
+ if labelStates[f] then return end
+ labelStates[f]=true
+ local function reflect()
+  if f:IsEnabled() then f.Text:SetTextColor(1,1,1) else f.Text:SetTextColor(.5,.5,.5) end
+ end
+ f:HookScript('OnEnable',reflect);f:HookScript('OnDisable',reflect);reflect()
+end
 local looks;S.OnLooksChanged=function(fn) assert(not looks);looks=fn end
 local ns={IsEnabled=function() return enabled end,AccentBarColor=S.GetAccentColor,AccentBarShown=function() return true end}
 assert(loadfile('EUIAddonSkins/Widgets.lua','t',E))('EUIAddonSkins',ns)
@@ -196,7 +219,21 @@ E.PostyForever=nil;assert(not module.available());E.PostyForever=app
 build=120105;assert(not module.available(),'Retail activated Forever skin');build=16001;assert(module.available())
 collectgarbage('collect');local coldHeap=collectgarbage('count');local coldStart=os.clock()
 local coldBefore={frames=count.frames,textures=count.textures,hooks=count.hooks}
+local textBefore={}
+for _,fs in ipairs(allText) do textBefore[fs]={fs.face,fs.size,fs.flags,table.unpack(fs.color)} end
+local nativeAddButton=E.PostyDDM_AddButton
+local initialFontWrites,initialColorWrites=count.fontWrites,count.textColorWrites
 module.install(S,module)
+if nativeTextExpected then
+ assert(count.fontWrites==initialFontWrites and count.textColorWrites==initialColorWrites,
+        'POSTY_NATIVE_TEXT: skin activation changed native font/text colour')
+ assert(count.labelCalls==0,'POSTY_NATIVE_TEXT: native processing labels acquired colour-enforcement hooks')
+ assert(E.PostyDDM_AddButton==nativeAddButton,'POSTY_NATIVE_TEXT: dropdown builder hooked for text styling')
+ for fs,old in pairs(textBefore) do
+  assert(fs.face==old[1] and fs.size==old[2] and fs.flags==old[3],'POSTY_NATIVE_TEXT: font tuple changed')
+  for i=1,4 do assert(fs.color[i]==old[i+3],'POSTY_NATIVE_TEXT: native text colour changed') end
+ end
+end
 if os.getenv('POSTY_BENCH') then
     print(string.format('POSTY_BENCH activation %.6f %.6f %d %d %d %d',(os.clock()-coldStart)*1000,collectgarbage('count')-coldHeap,
         count.frames-coldBefore.frames,count.textures-coldBefore.textures,count.hooks-coldBefore.hooks,0))
@@ -247,7 +284,7 @@ if source then
     local l=E.PostyDDList1;local check=l.buttons[1]
     assert(l.skinned and check.Check:GetTexture()=='solid' and check.Check:IsShown())
     assert(l.buttons[2].Text:GetText()=='|cff00ff00Class Name|r')
-    assert(l.buttons[2]:GetWidth()>=l.buttons[2].Text:GetStringWidth()+40,'native menu measured before EUI font application')
+    assert(l.buttons[2]:GetWidth()>=l.buttons[2].Text:GetStringWidth()+40,'native menu measured with its own font')
     check.scripts.OnClick(check);assert(not check.Check:IsShown() and check.UnCheck:IsShown())
     l.buttons[2].scripts.OnEnter(l.buttons[2]);assert(E.PostyDDList2:IsShown() and E.PostyDDList2.skinned)
     assert(not E.PostyDDList2.buttons[2]:IsEnabled(),'disabled native state lost')
@@ -271,6 +308,26 @@ local w,h,p=f.w,f.h,f.points
 f.scripts.OnClick(f);assert(f.clicks==1)
 local r1,r2,r3=modules.OpenAll:OnEnable();assert(r1=='native' and r2==nil and r3=='result')
 assert(f.w==w and f.h==h and f.points==p,'native button geometry changed')
+-- Simulate native mail-processing font-object state changes on Open All.
+-- Never send/delete mail in fixtures: only exercise the owned button states.
+local batchButton=E.PostalOpenAllButton
+local styleFace,styleSize,styleFlags=batchButton.Text:GetFont()
+batchButton.Text:SetFont('native-custom-font',13,'MONOCHROME')
+batchButton.normalTextColor={.2,.7,.35,1};batchButton.disabledTextColor={.65,.3,.2,1}
+for i=1,1000 do
+ batchButton:Disable()
+ if nativeTextExpected then assert(batchButton.Text.color[1]==.65,'POSTY_NATIVE_TEXT: disabled native colour overwritten') end
+ batchButton:Enable()
+ if nativeTextExpected then assert(batchButton.Text.color[1]==.2,'POSTY_NATIVE_TEXT: bulk-mail enabled colour overwritten') end
+end
+local beforeTextFonts,beforeTextColours=count.fontWrites,count.textColorWrites
+for i=1,20 do looks() end
+if nativeTextExpected then
+ assert(count.fontWrites==beforeTextFonts and count.textColorWrites==beforeTextColours,'POSTY_NATIVE_TEXT: theme repainted native text')
+ assert(batchButton.Text.face=='native-custom-font' and batchButton.Text.size==13 and batchButton.Text.flags=='MONOCHROME','POSTY_NATIVE_TEXT: native font customization overwritten')
+end
+batchButton.Text:SetFont(styleFace,styleSize,styleFlags)
+batchButton.normalTextColor=nil;batchButton.disabledTextColor=nil
 local snapshots={frames=count.frames,textures=count.textures,fonts=count.fonts,hooks=count.hooks,events=count.events,paints=count.paints,writes=count.writes}
 for i=1,1000 do reopen() end
 for k,v in pairs(snapshots) do assert(count[k]==v,'warm path grew '..k..': '..count[k]..' vs '..v) end
@@ -418,6 +475,14 @@ if os.getenv('POSTY_AUDIT') then
         measured('warm-check-click',function() local b=E.PostyDDList1.buttons[1];b.scripts.OnClick(b) end,1000)
         E.PostyDDM_Close()
     end
+end
+
+if nativeTextExpected then
+ local fw,cw=count.fontWrites,count.textColorWrites
+ for i=1,100 do modules.OpenAll:OnEnable();modules.QuickRecipients:Refresh();looks() end
+ assert(count.fontWrites==fw and count.textColorWrites==cw,'POSTY_NATIVE_TEXT: refresh took text ownership')
+ assert(count.labelCalls==0,'POSTY_NATIVE_TEXT: state label styling installed')
+ print('PASS: native Posty font tuples/colours, bulk enable/disable, class text, theme and refresh text ownership')
 end
 
 print('PASS: Posty owned controls, exact-source private menus when supplied, native actions/geometry, dynamic rows, combat, disabled/Retail gates and bounded resources')

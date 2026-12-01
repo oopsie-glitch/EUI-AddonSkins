@@ -4,6 +4,8 @@ Investigation date: 2026-12-01. Target client: **WoW Forever only**. This docume
 
 ## Decision
 
+**Latest unified reassessment:** section I finds automatic multi-component discovery **BLOCKED** under the current constraints. A manual snapshot of already-completed windows is an intentionally incomplete alternative for separate approval, not an implemented fallback. No upstream contact is recommended or authorized by this follow-up. Section H's unsent API proposal is retained as prior investigation context only.
+
 **Phase 1: BLOCKED on the current upstream lifecycle.** A follow-up discovery investigation (section H) confirms that no supported current mechanism provides complete first-open and late-row coverage under the stated constraints. A small, separately approved cosmetic phase remains feasible in principle after reliable owned-frame discovery is exposed. Journey Stops and Farming are the strongest first targets. Nearby Services is a useful second phase, but it lives under the world map and depends on a shared ForeverCore tab host. Preserve navigation artwork, route/compass semantics and third-party UI.
 
 Ownership is not a sufficient safety test: an addon-owned secure action or map descendant can still be taint-sensitive. There is no verified public Shortest Path skin API, UI getter or completed-construction callback. The private addon namespace and ForeverCore's internal tracker/settings modules are not integration contracts for an external skin. A broad scanner, global frame hook or recurring discovery timer would be the wrong solution.
@@ -453,3 +455,155 @@ This follow-up does not add a test runner or workflow to the repository: the app
 > We prefer observational notifications with ignored return values over exposing private controllers/upvalues, replacing constructors or modifying shared map/ForeverCore infrastructure. This is a request for discussion, not a proposed dependency or change to Shortest Path's routing behavior.
 
 The wording above is prepared for owner review only. **No upstream issue, comment, pull request or message has been submitted.** Phase 1 remains BLOCKED until a supported complete discovery contract is available and validated, then separately approved for implementation.
+
+
+## I. Unified discovery reassessment
+
+### I1. Outcome and verified baseline
+
+**BLOCKED for dependable automatic multi-component initialization.** This result follows a new review of the target and EUI AddonSkins loader, not merely the earlier findings. No component receives full lifecycle coverage through the examined shared mechanisms. A deliberately manual, static-only snapshot is a less invasive possible alternative, with substantial limitations; it is **not approved or implemented** and must not be presented as complete automatic support.
+
+Verified source remains upstream v1.51.4 / main `a2300c706c89fae738bc8df55d082d620bead465`, ForeverCore v1.17.8 / `9b00dd312003bd2cef967599e9f04bb7651a26af`, and EUI AddonSkins main `5648e521a89d4715128aaf7fa3c7427790203b5e`. PR #113 was reverified at `df816068a129123b9e9eeb534968b9f1cb071893`. The relevant constructors, entry points, Core, public API and TOC were fetched again; they match the audited source.
+
+Only this document changes. No runtime, TOC, settings, SavedVariables, existing skin, workflow or upstream files are changed. No upstream issue or message is submitted.
+
+### I2. What the shared loader does—and does not—provide
+
+| Existing mechanism | Verified behavior | Consequence for unified discovery |
+| --- | --- | --- |
+| [EUIAddonSkins/Loader.lua:91](https://github.com/oopsie-glitch/EUI-AddonSkins/blob/5648e521a89d4715128aaf7fa3c7427790203b5e/EUIAddonSkins/Loader.lua#L91) LoadSkin | Gates the factory on the collection/skin toggle, target enable/load state, EUI skin API and combat. Loading is one-shot after successful factory execution | Good activation gate; not a provider UI-ready event. A loaded target may still have no lazy windows |
+| [EUIAddonSkins/Core.lua:16](https://github.com/oopsie-glitch/EUI-AddonSkins/blob/5648e521a89d4715128aaf7fa3c7427790203b5e/EUIAddonSkins/Core.lua#L16) TryModules | Checks available modules and marks each attempted before install; called by registration and addon/login/combat lifecycle | Can install one adapter, but does not notify that later children or roots were created |
+| Core event dispatcher :69 | ADDON_LOADED, PLAYER_LOGIN and PLAYER_REGEN_ENABLED cause registration/load attempts | Those events establish addon/API availability, not ordering after every target UI callback. Arbitrary later addon loads are not evidence of utility-window completion |
+| Core command :102 | Explicit `/euiskins refresh` invokes active enabled modules' refresh callbacks | A potential shared, user-requested snapshot entry point; no automatic first-show guarantee and no existing SPF adapter |
+| [EUIAddonSkins/Scoped.lua:164](https://github.com/oopsie-glitch/EUI-AddonSkins/blob/5648e521a89d4715128aaf7fa3c7427790203b5e/EUIAddonSkins/Scoped.lua#L164) Apply | Looks up declared roots, then binds root/control hooks and scans eligible owned subtrees | Hooks only exist after a root was found. Generic root enumeration cannot observe an absent root's future birth |
+| Scoped event frame :32 and look refresh :230 | Refreshes on addon/login/world-entry, eligible combat recovery and EUI look changes | Reusing defaults indiscriminately would cause repeated event-based discovery, not a proven finite constructor observer |
+| [EUIAddonSkins/Widgets.lua:101](https://github.com/oopsie-glitch/EUI-AddonSkins/blob/5648e521a89d4715128aaf7fa3c7427790203b5e/EUIAddonSkins/Widgets.lua#L101) H.Queue | Coalesces callbacks into an existing C_Timer.After(0) batch | Prevents duplicate same-batch work; does not provide missing lifecycle information. “Next callback turn” is not “all future lazy UI has been built” |
+| [Core/Core.lua:267](https://github.com/cjber/shortest-path-forever/blob/a2300c706c89fae738bc8df55d082d620bead465/Core/Core.lua#L267) ns.Init | Private startup queue; target ADDON_LOADED populates native stores, attaches core and starts queued modules | It is not publicly subscribable, and Journey Stops/Farming/Compass may be created long after it drains |
+| Public SPF API / ForeverCore APIKit | Routing/state subscriptions; map opener; registered-addon information; logical map-marker records | No owned-frame registry or completed-build callback. MapMarkers yields coordinates/kind/addon, not UI frame handles |
+| ForeverCore tracker/tab/settings modules | Shared services build and attach suite UI; explicitly internal third-party contract | Do not hook these private services as a surrogate universal skin initializer |
+
+A coalescing queue or one-shot callback can run after the **current** synchronous call stack returns. That does not prove a future private builder ran, nor that another provider's queued attachment, asynchronous row population or pooled rebuild completed. No added timer is proposed here.
+
+### I3. Construction and visibility reassessment
+
+**Compass:** [UI/Compass.lua:395](https://github.com/cjber/shortest-path-forever/blob/a2300c706c89fae738bc8df55d082d620bead465/UI/Compass.lua#L395) creates the named root before Backdrop, Mover/MoverHint, 24 ticks, four cardinal labels, Center, Goal/Stop/Next/Bend and Distance/Time. It installs scripts and hides only at the end. Private RefreshCompass then shows it and calls Update(0). First creation is reachable through settings/move mode, heading-mode world entry ([Core/Core.lua:653](https://github.com/cjber/shortest-path-forever/blob/a2300c706c89fae738bc8df55d082d620bead465/Core/Core.lua#L653)), guide changes and arrival/bearing changes ([UI/Arrow.lua:835](https://github.com/cjber/shortest-path-forever/blob/a2300c706c89fae738bc8df55d082d620bead465/UI/Arrow.lua#L835), :942, :976). No single public completed utility opener covers these paths. Once complete, regions are stable; native rotation/edge fade, arrival tint, behind dimming, scale/position/background and existing 0.1-second polling must remain native. No discovery should be attached to them.
+
+**Journey Stops and Farming:** section H's source order and diagrams remain valid. Slash and map-menu entry points call private openers. Native refresh grows indexed rows later without necessarily showing the window again. A root hook after first discovery cannot catch its own first construction and does not, by itself, observe later row growth.
+
+**Nearby Services:** [UI/ServicesPanel.lua:832](https://github.com/cjber/shortest-path-forever/blob/a2300c706c89fae738bc8df55d082d620bead465/UI/ServicesPanel.lua#L832) creates the named panel, then body/search/list, then registers its shared tab, fits tab artwork and installs OnReady behavior. EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", Attach) is a real one-time bootstrap path, **not an external completed-panel callback**. The private tab `shown` callback starts/stops ranking. Dynamic rows can arrive later. The source deliberately avoids map-child OnShow/OnHide scripts because of gamepad taint; a generic scoped adapter would undo that boundary.
+
+**Map Services button:** [UI/MapButton.lua:167](https://github.com/cjber/shortest-path-forever/blob/a2300c706c89fae738bc8df55d082d620bead465/UI/MapButton.lua#L167) builds an anonymous button during private ns.Init and stores it in private ns.nearbyMapButton. Named map hosts, API marker records and addon readiness do not provide this button's identity. Finding it by scanning map children, texture or tooltip text is excluded.
+
+**Journey Tracker:** [UI/Tracker.lua:685](https://github.com/cjber/shortest-path-forever/blob/a2300c706c89fae738bc8df55d082d620bead465/UI/Tracker.lua#L685) creates a named section through ForeverCore. [TrackerSection.Create](https://github.com/cjber/forever-core/blob/9b00dd312003bd2cef967599e9f04bb7651a26af/UI/TrackerSection.lua#L46) returns the root before core's later world-event/After(0) host attachment. Thus finding the section does not establish completed shared-host layout or ready pooled lines. The whole host, grip, protected attachment and other sections remain outside cosmetic ownership.
+
+**Navigation arrow:** [UI/Arrow.lua:555](https://github.com/cjber/shortest-path-forever/blob/a2300c706c89fae738bc8df55d082d620bead465/UI/Arrow.lua#L555) creates an anonymous root; its cast prompt is also anonymous and its secure action separate. Public owner/visibility APIs do not expose cosmetic frame handles. Route observations are not an approved discovery loop.
+
+**Readiness is not a name or script-presence check.** Source-order assertions show when the target installs its scripts; they do not make `GetScript("OnShow") ~= nil` a reliable external marker. A template or another addon may supply a script, and we cannot identify the target's private closure through that test. Likewise, visibility, a child count, an expected RGB, or the existence of Time is not a documented complete-root contract. Source-pinned structural validation can reject incomplete/unexpected shapes; it must not be advertised as a universal completion notification.
+
+### I4. Shared-strategy decision matrix
+
+| Strategy | First-show coverage | Late creation | Dynamic children | Taint risk | Runtime overhead | Maintenance risk / verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| Single activation snapshot after target/API load | Only roots already complete; no universal ordering guarantee | Misses roots built after snapshot | Misses later rows | Low for reads; mutation still owner/protection dependent | Fixed exact-name lookups once | Useful availability snapshot, not sufficient automatic support |
+| Finite ADDON_LOADED/login/first-world-entry bootstrap | May cover some startup objects; relative provider handler/queue completion not guaranteed for all | Can always miss construction after final accepted event | Misses later rows | Low if read-only; unsafe if event is treated as permission to style shared UI | Bounded only when accepted events are consumed/unregistered | Incomplete, no GO for requested lifecycle |
+| Wait for all named roots, then stop | Depends on those windows ever being opened | Cannot bound wait when optional UI is never constructed | Still misses later row pools | No lifecycle safety proof | Keeps checking indefinitely or needs a timeout that misses late roots | Reject |
+| Recheck on every addon/world/combat/theme/gameplay event | Accidental coverage, not provider completion | Event may occur after first display or never at relevant time | Depends on unrelated events | Race/shared-host issues remain | Event-driven polling; no finite completion proof | Reject as automatic discovery |
+| EUI RegisterScopedSkin defaults | Works after a found root; show hook cannot observe absent root | Depends on later unrelated refresh | May discover through later scans, not guaranteed provider completion | Inappropriate map show/hide hooks/scans; compass root hooks could feed render-related work | Repeated eligible-event/visible subtree work | Not an acceptable blanket SPF adapter |
+| Posthook one completed public SPF opener | No such all-component opener exists | No cover for independent builders | No row-acquisition contract | Would be preferable if genuinely public, stable and post-build | Potentially minimal | Unavailable; private ns access is not a substitute |
+| Public navigation Subscribe/ObserveStops | Not a UI-ready signal; heading/move/filter paths independent | Some journey-caused construction only | UI refresh/order differs from navigation state | Unnecessary cross-lifecycle coupling | Additional navigation-update work | Reject |
+| Exact-root OnShow observation | Cannot bind until root exists; misses its first creation | Misses first show when discovered later | No new Show required for later rows | Unsafe for map descendants; must not own native scripts | Per-show work/hook state; does not solve root birth | Partial only after independent reliable discovery |
+| Generic native frame/factory/template or shared menu hook | Broad observation is not completed-owner notification | Can observe unrelated activity | Often before initialization | Unacceptable scope/taint risk | Broad interception | Reject under constraints |
+| Explicit user-requested, static-only snapshot | No automatic first-show promise | Can inspect a window the user has already opened/completed | Deliberately excludes new/recycled rows | Lower for exact ordinary owned roots; map/tracker remain excluded | One request, fixed root list; no self-retry | Possible reduced-scope alternative, not approved; needs its own readiness/ownership validation |
+| Supported provider UI-ready/replay contract | Could cover all independently built owners if defined accordingly | Yes | Only owners with row-ready/acquisition contract | Still requires protected/shared-map scoping | Construction/replay only, not movement work | Not present. No upstream contact is a recommended next action in this task |
+
+**Finite-discovery counterexample:** let T be the final observation in any finite bootstrap strategy. Compass can remain off, and utility windows unopened, through T. The player can enable compass or open either window from its map-menu entry after T. Those private constructors publish no new addon/UI-ready event. The strategy therefore misses that first appearance. Keeping it registered for arbitrary future events changes it into recurring discovery; a timeout merely moves T. Even “stop when all roots were seen” may never terminate because those optional components need never be created.
+
+A finite number of possible frames or a maximum stop count does not bound when the player constructs them. Positive caches reduce repeated work on known objects but provide no signal for unknown future roots or rows.
+
+### I5. Coverage by component
+
+“Partial” below means what can be inspected or considered under explicitly reduced scope; it is not approval to apply cosmetics or a claim that first-show requirements are met.
+
+| Component | Accessible reference | First appearance / long-delayed construction | Existing before activation / repeated show | Dynamic children | Shared-mechanism eligibility |
+| --- | --- | --- | --- | --- | --- |
+| Compass | Exact named root; public fields for native static regions | No universal completion signal across settings, move mode, world entry and journeys | A deliberate later snapshot can validate existing static regions; native show/hide stays untouched | No late row pool at inspected revision | **Partial candidate:** existing completed static text/readability only, if reduced manual scope approved; automatic complete lifecycle unsupported |
+| Journey Stops | Exact named root; anonymous local controls/rows | Both private opening paths can occur after final bootstrap | Existing static root can be inspected; native events/visibility untouched | Rows grow/rebind from private refresh | **Partial candidate:** completed static shell/control chrome only; no automatic first-show or row coverage |
+| Farming | Exact named root; anonymous local controls/choices | Both private opening paths can occur after final bootstrap | Existing static root can be inspected | Private filter refresh grows/reuses choices, native Paint changes state | **Partial candidate:** completed static shell/control chrome only; choices excluded without completed acquisition |
+| Nearby Services | Named ServicesPanel/ServicesTab on QuestMapFrame | Known native bootstrap but no external complete-content signal | Exact references permit read-only inspection; shared-host taint rules persist | Query/ranking/QuestieDB completion creates/reuses rows | **Partial discovery only; exclude styling** from reduced option pending separate map-safe lifecycle/protection validation |
+| Map Services button | Anonymous; private namespace field | No public completed reference | No reliable exact external handle | Owned icon/highlight/press regions | **Unsupported** without forbidden scan/private access |
+| Journey Tracker | Named SPF section, but shared core attachment/lines | Root can precede delayed host attachment | Root presence is not shared layout readiness | Pooled blocks/lines and header updates | **Partial discovery only; exclude styling** from reduced option because shared/protected/core ownership is unresolved |
+| Navigation arrow | Anonymous; no public cosmetic getter | Private refresh/creation paths | Public visibility APIs do not identify frame | Dynamic readouts/arrival/prompt states, separate secure action | **Unsupported**; no navigation subscription or private access fallback |
+
+No row, map child, tracker or secure action becomes a cosmetic target merely because a reference can be read. All seven components remain unsupported for the **complete automatic** shared mechanism requested.
+
+### I6. Conservative alternative without upstream cooperation
+
+The least invasive option, if the owner deliberately accepts missing automatic coverage, is one **explicit “open the desired UI, then request refresh” snapshot**. Existing /euiskins refresh could be an entry point for a future target adapter; no new recurring listener or command is necessary. It is not a current SPF feature, and no such adapter is implemented here.
+
+Proposed boundary for separate approval:
+1. One fixed list of three named ordinary roots: Compass, Journey Stops and Farming. No global, UIParent or map scan. Missing/disabled target or toggle returns before lookups.
+2. The user's explicit completed-opening workflow supplies the intended boundary. Guard target/client/source support and validate each current object's allowed/nonforbidden/nonprotected state and expected owned structure. If readiness/ownership cannot be justified, skip it. A native script-presence check alone is not sufficient. No implicit retry.
+3. Compass: at most static, nonsemantic text readability, preserving face-size/layout compatibility, cardinal/indicator semantics and all native alpha. Do not repaint ticks/center, native marker art, backdrop opacity, mover or navigation labels per update.
+4. Journey Stops/Farming: at most completed static owned surfaces/control chrome. Do not scan or skin their evolving row pools under this reduced contract. No native refresh, controller action or constructor is invoked to obtain UI.
+5. Theme callbacks repaint **already-known** eligible cosmetic owners only; they are not another discovery source. No visibility hooks, navigation subscriptions, native Paint hooks or automatic layout writes.
+6. State is bounded to current owners, not historical frame/color/event lists. Disabling cancels pending work and restores only owned cosmetics; never restore stale user preferences.
+7. An explicit request during combat may be declined with a clear reason, or coalesced into one cancellable recovery request consumed at PLAYER_REGEN_ENABLED. No unbounded retries. Any deferred request must recheck toggle/current owner before doing work.
+8. No attempt to style Nearby Services, shared tracker, Map Services button, arrow, protected actions or other addons.
+
+Trade-offs: native first display; user refresh required for later windows; no row skin coverage; repeat source review if native static reset paths change; no claim of immediate full UI consistency after every native redraw. If those limitations are unacceptable, the safest option is **no integration and retain native SPF appearance/settings**.
+
+This intentionally partial workflow is a proposal, not a workaround silently enabled to evade the first-show requirement. It requires separate scope approval and successful readiness/ownership/client tests before any runtime implementation. It does not justify PARTIAL GO for the original automatic objective.
+
+### I7. Source checks, bounded trace validation and limits
+
+**13 static checks passed** over re-fetched production source and current EUI helpers:
+- Static constructor/region ordering for Compass, Journey Stops and Farming.
+- Private row-growth/filter paths and both slash/map entry points.
+- Absence of public utility/compass getters in the inspected API.
+- Anonymous/private Map Services button identity and explicit no-show/hide policy for ServicesPanel.
+- EUI one-shot module installation, root-before-show-hook order, repeated scoped event behavior, and the fact that H.Queue is a generic coalescer rather than an SPF completion signal.
+
+**30 source-ordered model assertions passed** in an isolated cloud analysis model. It models only three roots, an explicit snapshot, known static owners, theme generations and a single coalesced combat request. Event ordering is based on the verified constructors/entry paths above. Its “ready” flag is an **oracle representing genuinely completed construction**, not a readiness detector available in WoW. Positive model results therefore do not establish that current client objects can be automatically recognized or styled safely. These were not executions of upstream Lua or a real EUI adapter.
+
+| Modeled scenario | Result / limitation |
+| --- | --- |
+| EUI before provider/roots | Bootstrap sees no roots; later native construction causes no discovery automatically |
+| Roots completed before activation | Explicit snapshot initializes modeled existing static owners once |
+| Journey/Farming first open through slash and map menu | Both can be missed after bootstrap; deliberate later snapshot works only in the model's completed state |
+| Immediate vs late Compass | Immediate available root can be observed; late birth does not schedule skin work |
+| Named root before completion | Model skips it; completing the build alone supplies no observer event |
+| Late/recycled rows, 1,000 changes | No discovery work under static-only policy; **rows intentionally remain unstyled** |
+| 1,000 reopen cycles | No new discovery or static reinitialization in the observer-free model |
+| 2,000 theme alternations | Only known modeled owners change; root-lookup count stays fixed; same generation is a no-op |
+| Missing target / disabled toggle | Zero modeled named-root reads |
+| Combat requests / disable before recovery | One coalesced pending flag/listener, no mutation in combat; disable cancels pending model work |
+| Re-enable and repeated explicit requests | Known set bounded; request reads are explicit, not scheduled retries |
+
+The model's 1,000 explicit requests after initial discovery produce **3,003 root lookups and one static initialization** for a single already-completed root. This is an operation count of the proposed fixed-list model, **not measured addon CPU time, actual font/texture writes or WoW memory usage**. It excludes any future readiness validation/one-time owned-region work. There is no self-scheduled discovery, movement callback, recurring timer or added UI object in that model. It cannot prove a native implementation would have identical allocations or taint behavior.
+
+**No new runtime benchmark is claimed:** there is no skin implementation. Existing pinned upstream compass results (10,000 moving frames, reported 0.000 KB allocation, no extra regions/text/atlas writes) remain useful native reference evidence, not measurements of a discovery strategy. No live FPS, retained-memory delta, CPU median or secret-value safety claim is possible here.
+
+The ordinary EUI regression/package workflow is run for the documentation commit. It verifies the unchanged runtime, not an unimplemented SPF adapter. The prior pinned upstream UI test results remain independently attributed; no provider tests or workflows were modified.
+
+### I8. Required tests before any reduced-scope implementation
+
+If the owner elects to approve a manual/static-only alternative, its own implementation PR must first cover:
+- Actual target constructors/templates at the supported pin, not a simulated ready flag; incomplete, unexpected and foreign-collision objects must be skipped without private access.
+- Manual request after a genuinely completed opening, with both load orders and both slash/map entry paths; late root creation remains native until a new explicit request. No hidden first-show claim.
+- Native template scripts and downstream cosmetic resets; source-aware ownership, no assumptions that script presence alone proves readiness, no comparison of private closures.
+- Dynamic/new/recycled rows intentionally untouched, including same-count replacement; static treatment must not leak into list content or semantic labels.
+- Repeated show/hide, destination/arrival/behind states, movement, rotation and native opacity/scale/move behavior: no added discovery/write/geometry work.
+- Disable/absence, re-enable, multiple requests, theme changes while hidden and before creation; 2,000 theme alternations; pending-combat cancellation.
+- Map/tracker/anonymous arrow/button exclusions enforced, including protected/forbidden/secret-value cases and no shared FontObject mutations.
+- Matched >=5-trial cold/explicit-refresh/theme benchmarks plus 1,000 reopen/native-row updates; counts for root reads, cosmetic writes, native objects, hooks, temporary allocations and retained references.
+- Full regression/package CI plus live WoW Forever verification of first visible native appearance, manual skin transition, combat/taint, native actions/settings, UI scaling and long-session resources.
+
+### I9. Recommended next action
+
+Keep the automatic unified integration **BLOCKED**. Do not add a mix of fallback events that recreates polling, widen hooks, or use navigation notifications to force discovery.
+
+For owner review, choose between:
+- Preserve native SPF UI and end implementation planning under the existing complete-coverage requirement; or
+- Separately authorize the explicitly manual, static-only reduced scope in I6, with its missing first-show/dynamic-row coverage and additional validation needs.
+
+No upstream cooperation or contact is requested as the automatic next step. No fallback or skin is implemented. Await scope approval.

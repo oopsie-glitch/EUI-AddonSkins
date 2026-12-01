@@ -1595,6 +1595,9 @@ local function HUD(C)
         set = function(key, value) ChangeSetting(key, value, type(defaults[key]) == "number") end,
         reset = ResetStyling,
         preview = RunPreview,
+        canPreview = function()
+            return type(_G.DBM) == "table" and type(_G.DBM.DemoMode) == "function"
+        end,
         setIconColour = function(r, g, b)
             if issecretvalue and (issecretvalue(r) or issecretvalue(g) or issecretvalue(b)) then return end
             if type(r) ~= "number" or type(g) ~= "number" or type(b) ~= "number" then return end

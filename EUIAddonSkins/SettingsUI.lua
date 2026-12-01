@@ -712,6 +712,11 @@ for _, entry in ipairs({{"rangeOpacity", "Text range background"}, {"radarOpacit
 end
 local preview = DBMOption("action", "preview", "Preview DBM bars", "Preview")
 preview.buttonLabel = "Preview"
+preview.enabled = function()
+    local h = Handler("DBM")
+    return h and h.canPreview and h.canPreview() or false
+end
+preview.description = "Uses DBM\'s native bar preview. Unavailable in DBM builds without DemoMode; never runs in combat."
 preview.run = function() Handler("DBM").preview() end
 ns.RegisterSettingsProvider("DBM", {label="Deadly Boss Mods", nativeOnly=true,
     ready=function(module) return module.settingsAppearance ~= nil end,

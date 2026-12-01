@@ -1623,6 +1623,8 @@ end
 assert(created==fontRestoreObjects and hooks==fontRestoreHooks,'font-safe toggles duplicated UI objects/hooks')
 assert(#errors==0,table.concat(errors,'\n'))
 print('PASS: native font metrics/shadows restore without FontObject capture/reassignment; 50 repeated toggles add no UI objects/hooks')
+enabled=true; combat=false; modules.DBM.refresh(); flush()
+assert(loadfile("tests/settings_coverage.lua"))()("DBM", ns, modules.DBM, flush)
 DBM, DBT, C_Secrets, DebuffTypeColor, AuraUtil = nil, nil, nil, nil, nil
 DBMWarning1, DBMSpecialWarning1, issecretvalue = nil, nil, nil
 UIParent = previousUIParent

@@ -128,6 +128,7 @@ local function Setup(forever, old, db, late)
             effectiveStyle=function() return forever and "EUI Forever" or "EUI Standard" end,
             supportsForever=function() return forever end,
             preview=function() h.preview=true end,
+            canPreview=function() return not h.noPreview end,
             setIconColour=function(r,g,b) values.hugeIconR,values.hugeIconG,values.hugeIconB=r,g,b; h.counts.writes=h.counts.writes+1 end,
         }
         self.ns.modules[#self.ns.modules+1]=m
@@ -204,7 +205,12 @@ for _, forever in ipairs({false,true}) do
         assert(not h:Row("Custom icon colour").disabled())
         h:Row("Custom icon colour").setValue(0.2,0.3,0.4)
         assert(h:Row("Custom icon colour").getValue()==0.2)
-        h:Row("Preview DBM bars").onClick(); assert(h.preview)
+        local preview=h:Row("Preview DBM bars")
+        h.noPreview=true
+        assert(preview.disabled(),"preview offered without DBM native DemoMode")
+        h.preview=false;preview.onClick();assert(not h.preview)
+        h.noPreview=false;assert(not preview.disabled())
+        preview.onClick(); assert(h.preview)
         h:Build("Options","Guides and Tools")
         local before=h.counts.writes
         h.combat=true

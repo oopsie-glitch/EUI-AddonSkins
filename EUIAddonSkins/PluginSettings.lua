@@ -66,7 +66,7 @@ local function Config(id, option)
     else
         cfg.getValue = option.get
         cfg.setValue = function(value)
-            if not Editable(id, option) or option.get() == value then return end
+            if not Editable(id, option) then return end
             if option.values then
                 local allowed = false
                 for _, item in ipairs(option.values) do

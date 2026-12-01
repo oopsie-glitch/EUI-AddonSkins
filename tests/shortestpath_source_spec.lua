@@ -12,9 +12,9 @@ source=source:gsub("env.ForeverCore = { QuestLogTabs = QuestLogTabs }","env.Fore
 if os.getenv("SPF_ORDER")=="embedded" then
     local needle='setfenv(assert(loadfile("UI/ServicesPanel.lua")), env)("ShortestPathForever", ns)'
     local at=assert(source:find(needle,1,true),"native load boundary")
-    local wrapped='ns.ForeverCoreHostChunks={}\\n'..needle
-        ..'\\nassert(ns.registered==nil and #ns.ForeverCoreHostChunks==1,"published chunk waits for native host readiness")'
-        ..'\\nlocal chunks=ns.ForeverCoreHostChunks; ns.ForeverCoreHostChunks=nil; chunks[1]("ShortestPathForever",ns)\\n'
+    local wrapped='ns.ForeverCoreHostChunks={}\n'..needle
+        ..'\nassert(ns.registered==nil and #ns.ForeverCoreHostChunks==1,"published chunk waits for native host readiness")'
+        ..'\nlocal chunks=ns.ForeverCoreHostChunks; ns.ForeverCoreHostChunks=nil; chunks[1]("ShortestPathForever",ns)\n'
     source=source:sub(1,at-1)..wrapped..source:sub(at+#needle)
 end
 local extra=[==[

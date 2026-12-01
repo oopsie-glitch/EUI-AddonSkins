@@ -44,6 +44,7 @@ if not C.baseline then
             local cb=row.Filter
             if cb then
                 count=count+1
+                assert(cb:GetWidth()==32 and cb:GetHeight()==32 and #cb.points==1 and cb.points[1][1]=="LEFT","native checkbox geometry unchanged")
                 local normal=cb:GetNormalTexture()
                 assert(normal.file==normal.nativeFile and normal.file~="solid","checkbox normal mask preserved")
                 local pr,pg,pb=unpack(C.panel)
@@ -67,6 +68,24 @@ if not C.baseline then
         assert(count>0,"source created native service filters")
     end
     VerifyCheckboxes()
+    local actionRow
+    for _,row in ipairs(created) do if row.Filter and row.group and row.group.key~="flight" then actionRow=row; break end end
+    assert(actionRow,"native service filter")
+    local filter=actionRow.Filter
+    filter.scripts.OnEnter(filter)
+    assert(tooltip.shown and tooltip.owner==filter and tooltip.text=="Show on map","native checkbox tooltip")
+    filter.scripts.OnLeave(filter); assert(not tooltip.shown,"native tooltip dismissal")
+    local setter=ns.SetTownServiceGroupShown
+    local actionGroup,actionValue,actionCalls
+    actionCalls=0
+    ns.SetTownServiceGroupShown=function(group,value) actionGroup,actionValue=group,value; actionCalls=actionCalls+1 end
+    local checked=filter:GetChecked()
+    for _,value in ipairs({false,true}) do
+        filter:SetChecked(value); filter.scripts.OnClick(filter)
+        assert(actionGroup==actionRow.group and actionValue==value,"native filter action receives current checkbox state")
+    end
+    assert(actionCalls==2,"no duplicate checkbox actions")
+    ns.SetTownServiceGroupShown=setter; filter:SetChecked(checked)
     if os.getenv("SPF_CHECKBOX_REGRESSION_ONLY")=="1" then
         print("PASS: native checkbox masks, contrast, states, actions and theme ownership")
         return

@@ -74,6 +74,7 @@ function C.Decorate(factory, nativeRegion)
             f.clearButton:SetScript("OnClick",function() f:SetText("") end)
         end
         if f.frameType=="CheckButton" then
+            f:SetSize(32,32) -- verified inherited UICheckButtonTemplate size
             for _,key in ipairs({"Normal","Pushed","Highlight","Checked","DisabledChecked"}) do
                 local t=f:CreateTexture(nil,key=="Highlight" and "HIGHLIGHT" or "ARTWORK")
                 local file=[[Interface\Buttons\UI-CheckBox-]]..({Normal="Up",Pushed="Down",Highlight="Highlight",Checked="Check",DisabledChecked="Check-Disabled"})[key]
@@ -109,6 +110,7 @@ function C.Fire(event,name)
 end
 function C.Install(env, ns)
     C.env,C.nativeNS=env,ns
+    function env.GameTooltip:SetText(text) self.text=text end
     C.inactive=C.case=="retail" or C.case=="disabled" or C.case=="protected" or C.case=="secret" or C.case=="missing" or C.case=="version"
     C.enabled=C.case~="disabled"; C.build=C.case=="retail" and 120105 or 16001
     C.combat=C.case=="combat"

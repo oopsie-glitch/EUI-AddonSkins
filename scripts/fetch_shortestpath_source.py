@@ -84,3 +84,27 @@ with ZipFile(BytesIO(archive)) as z:
     # Exercise the actual published bytes, not a silently substituted source version.
     (DEST/"UI/ServicesPanel.lua").write_bytes(packed)
 print("Published archive verified:",digest,"TOC version",version,"panel body matches exact deferred wrapper plus line endings; tests use published bytes")
+
+
+# Verify the actual state masks, inherited button size and owning SPF constructor.
+name="Interface/AddOns/Blizzard_SharedXML/Shared/Button/CheckButtonTemplates.xml"
+with urlopen(f"https://raw.githubusercontent.com/Gethe/wow-ui-source/{client}/{name}",timeout=40) as response:
+    data=response.read()
+(DEST/"client-checkbox.xml").write_bytes(data)
+xml=ET.fromstring(data)
+art=xml.find(".//ui:CheckButton[@name='UICheckButtonArtTemplate']",namespace)
+template=xml.find(".//ui:CheckButton[@name='UICheckButtonTemplate']",namespace)
+assert template.attrib["inherits"]=="UICheckButtonArtTemplate"
+assert template.find("ui:Size",namespace).attrib=={"x":"32","y":"32"}
+for tag,tail in (("NormalTexture","Up"),("PushedTexture","Down"),("HighlightTexture","Highlight"),("CheckedTexture","Check"),("DisabledCheckedTexture","Check-Disabled")):
+    assert art.find("ui:"+tag,namespace).attrib["file"]==r"Interface\Buttons\UI-CheckBox-"+tail
+assert 'CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")' in source
+assert 'row.Filter:SetChecked(shown == true)' in source
+assert 'SetOnMap(row.group, button:GetChecked())' in source
+print("Pinned checkbox ownership/state masks verified:",client,hashlib.sha256(data).hexdigest())
+# Previous EUI candidate is fixture input for regression sensitivity and matched benchmarks.
+previous="716fff65f0f74ea66c1e40a0dc7691db0a1f7c80"
+with urlopen(f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{previous}/EUIAddonSkins/Skins/ShortestPathForever.lua",timeout=40) as response:
+    data=response.read()
+(DEST/"previous-eui-skin.lua").write_bytes(data)
+print("Previous EUI candidate:",previous,hashlib.sha256(data).hexdigest())

@@ -1,6 +1,6 @@
 -- Test-only stateful client extensions; no production constructors are changed.
 local C = {queue={}, named={}, hooks=0, callbacks=0, childReads=0, regionReads=0,
-    colorWrites=0, fontWrites=0, pointWrites=0, enabled=true, accent={0.1,0.6,0.8},
+    colorWrites=0, vertexWrites=0, textureWrites=0, fontWrites=0, pointWrites=0, enabled=true, accent={0.1,0.6,0.8},
     panel={0.07,0.08,0.09,0.9}, frames=0}
 local function region(r, kind, parent, layer)
     r.kind,r.parent,r.layer = kind,parent,layer or "ARTWORK"
@@ -14,11 +14,11 @@ local function region(r, kind, parent, layer)
     function r:GetTexture() return self.file end
     function r:GetDrawLayer() return self.layer end
     function r:GetVertexColor() return unpack(self.vertex) end
-    function r:SetVertexColor(...) self.vertex={...} end
+    function r:SetVertexColor(...) self.vertex={...}; C.vertexWrites=C.vertexWrites+1 end
     function r:GetTexCoord() return unpack(self.coords) end
     function r:SetTexCoord(...) self.coords={...} end
     function r:SetColorTexture(...) self.color={...}; self.atlas=nil; self.file="solid"; C.colorWrites=C.colorWrites+1 end
-    function r:SetTexture(file) self.file,self.atlas=file,nil end
+    function r:SetTexture(file) self.file,self.atlas=file,nil; C.textureWrites=C.textureWrites+1 end
     function r:GetFont() return self.face,self.size,self.flags end
     function r:SetFont(face,size,flags)
         assert(type(size)=="number" and size>0)
@@ -76,7 +76,8 @@ function C.Decorate(factory, nativeRegion)
         if f.frameType=="CheckButton" then
             for _,key in ipairs({"Normal","Pushed","Highlight","Checked","DisabledChecked"}) do
                 local t=f:CreateTexture(nil,key=="Highlight" and "HIGHLIGHT" or "ARTWORK")
-                t:SetTexture("native-"..key); f["Get"..key.."Texture"]=function() return t end
+                local file=[[Interface\Buttons\UI-CheckBox-]]..({Normal="Up",Pushed="Down",Highlight="Highlight",Checked="Check",DisabledChecked="Check-Disabled"})[key]
+                t:SetTexture(file); t.nativeFile=file; f["Get"..key.."Texture"]=function() return t end
             end
         end
         if f.ScrollBar then
@@ -186,7 +187,7 @@ function C.Start(env)
         end,
     }
     C.starting=true
-    setfenv(assert(loadfile(os.getenv("EUI_TEST_ROOT").."/EUIAddonSkins/Skins/ShortestPathForever.lua")),skinEnv)("EUIAddonSkins",eui)
+    setfenv(assert(loadfile(os.getenv("SPF_SKIN_SOURCE") or os.getenv("EUI_TEST_ROOT").."/EUIAddonSkins/Skins/ShortestPathForever.lua")),skinEnv)("EUIAddonSkins",eui)
     C.starting=false
     C.activation=(os.clock()-start)*1000
 end

@@ -37,11 +37,47 @@ if not C.baseline then
     panel.regions[1]:SetAtlas("QuestLog-main-background")
     assert(panel.regions[1].file=="solid","native resize atlas reset is repaired without map scripts")
     assert(panel.scripts.OnShow==nil and panel.scripts.OnHide==nil)
+    local function VerifyCheckboxes()
+        if os.getenv("SPF_COMPARE_PREVIOUS")=="1" then return end -- timing-only previous implementation
+        local count=0
+        for _,row in ipairs(created) do
+            local cb=row.Filter
+            if cb then
+                count=count+1
+                local normal=cb:GetNormalTexture()
+                assert(normal.file==normal.nativeFile and normal.file~="solid","checkbox normal mask preserved")
+                local pr,pg,pb=unpack(C.panel)
+                assert(normal.vertex[1]==pr+(1-pr)*0.5 and normal.vertex[2]==pg+(1-pg)*0.5
+                    and normal.vertex[3]==pb+(1-pb)*0.5 and normal.vertex[4]==1,"checkbox unchecked contrast independent of panel opacity")
+                for _,key in ipairs({"Pushed","Highlight","Checked","DisabledChecked"}) do
+                    local t=cb["Get"..key.."Texture"](cb)
+                    assert(t.file==t.nativeFile and t.file~="solid","checkbox "..key.." native state mask preserved")
+                    local alpha=key=="Highlight" and 0.5 or key=="DisabledChecked" and 0.45 or 1
+                    assert(t.vertex[1]==C.accent[1] and t.vertex[2]==C.accent[2]
+                        and t.vertex[3]==C.accent[3] and t.vertex[4]==alpha,"checkbox "..key.." current theme tint")
+                end
+                -- Native state selection needs no cosmetic hooks or scripts.
+                local checked=cb:GetChecked()
+                cb:SetChecked(true); assert(cb:GetChecked()==true)
+                cb:SetChecked(false); assert(cb:GetChecked()==false)
+                cb:SetChecked(checked)
+                assert(cb.scripts.OnClick and cb.scripts.OnEnter and cb.scripts.OnLeave,"native filter interaction scripts preserved")
+            end
+        end
+        assert(count>0,"source created native service filters")
+    end
+    VerifyCheckboxes()
+    if os.getenv("SPF_CHECKBOX_REGRESSION_ONLY")=="1" then
+        print("PASS: native checkbox masks, contrast, states, actions and theme ownership")
+        return
+    end
     local sourceHooks=C.hooks
     local beforeFrames,reads,writes=#created,C.childReads,C.colorWrites
+    local vertexWrites,textureWrites=C.vertexWrites,C.textureWrites
     for _=1,1000 do ns.RefreshServiceFilters() end
     assert(#created==beforeFrames and C.hooks==sourceHooks,"no pool or hook growth")
     assert(C.childReads==reads and C.colorWrites==writes,"warm native refresh: no skin traversal/writes")
+    assert(C.vertexWrites==vertexWrites and C.textureWrites==textureWrites,"warm refresh: no checkbox tint/texture rewrites")
     local nativeRow
     for _,f in ipairs(created) do if f.Label and f.Filter then nativeRow=f; break end end
     assert(nativeRow and nativeRow.Label.face=="eui-font")
@@ -68,6 +104,7 @@ if not C.baseline then
         end
     end
     assert(active>250,"large current result set")
+    VerifyCheckboxes()
     ns.NearbyServices.Sections=existing
     ns.RefreshServiceFilters()
     local cacheWrites=C.colorWrites
@@ -77,6 +114,10 @@ if not C.baseline then
         C.accent={0.1,i%2==0 and 0.6 or 0.7,0.8}; C.looks(); C.Flush()
     end
     assert(C.hooks==sourceHooks and #created==expanded,"theme cycles add no native UI objects/hooks")
+    VerifyCheckboxes()
+    local opacity=C.panel[4]
+    for _,alpha in ipairs({0,1}) do C.panel[4]=alpha; C.looks(); C.Flush(); VerifyCheckboxes() end
+    C.panel[4]=opacity; C.looks(); C.Flush()
     -- Simulate native shared tab host hiding its panel, not just its callback.
     ns.registered.spec.shown(false); panel:Hide()
     local closedReads,closedWrites=C.childReads,C.colorWrites
@@ -90,8 +131,13 @@ if not C.baseline then
     assert(C.hooks==sourceHooks,"recovery reuses hooks")
     C.enabled=false; C.looks(); C.Flush()
     assert(search.Instructions.face=="native-font","disabled restores owned native font")
+    for _,row in ipairs(created) do if row.Filter then
+        local t=row.Filter:GetNormalTexture()
+        assert(t.file==t.nativeFile and t.vertex[1]==1 and t.vertex[4]==1,"disabled restores native checkbox art/tint")
+    end end
     C.enabled=true; C.module.refresh(); C.Flush()
     assert(search.Instructions.face=="eui-font","reenable reuses owned art")
+    VerifyCheckboxes()
 end
 if C.baseline then
     local existing=ns.NearbyServices.Sections

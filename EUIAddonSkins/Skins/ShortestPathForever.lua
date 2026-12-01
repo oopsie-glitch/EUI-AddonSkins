@@ -87,10 +87,24 @@ local function DefineSkin()
             if not coords then return end
             local r,g,b,a = S.GetPanelColor()
             local ar,ag,ab = S.GetAccentColor()
+            if role == "checkboxNormal" or role == "checkboxPushed" or role == "checkboxHover"
+                or role == "checkboxChecked" or role == "checkboxDisabledChecked" then
+                -- Retain UICheckButtonArtTemplate's padded square/checkmark masks.
+                -- Flattening them erases the unchecked outline and exposes a full hover quad.
+                if role == "checkboxNormal" then
+                    r,g,b,a = r + (1-r)*0.5, g + (1-g)*0.5, b + (1-b)*0.5, 1
+                else
+                    r,g,b,a = ar,ag,ab,role == "checkboxHover" and 0.5
+                        or role == "checkboxDisabledChecked" and 0.45 or 1
+                end
+                if state.r ~= r or state.g ~= g or state.b ~= b or state.a ~= a then
+                    t:SetVertexColor(r,g,b,a)
+                    state.r,state.g,state.b,state.a = r,g,b,a
+                end
+                state.generation = generation
+                return
+            end
             if role == "hover" then r,g,b,a = ar,ag,ab,0.12
-            elseif role == "check" then r,g,b,a = ar,ag,ab,0.85
-            elseif role == "disabledCheck" then r,g,b,a = ar,ag,ab,0.25
-            elseif role == "pressed" then r,g,b,a = ar,ag,ab,0.2
             elseif role == "thumb" then r,g,b,a = ar,ag,ab,0.65
             elseif role == "divider" then a = a * 0.35
             elseif role == "row" then a = a * 0.4 end
@@ -144,10 +158,10 @@ local function DefineSkin()
                     for _, getter in ipairs({"GetNormalTexture","GetPushedTexture","GetHighlightTexture",
                         "GetCheckedTexture","GetDisabledCheckedTexture"}) do
                         local t = f.Filter[getter] and f.Filter[getter](f.Filter)
-                        PaintTexture(t, getter == "GetHighlightTexture" and "hover"
-                            or getter == "GetCheckedTexture" and "check"
-                            or getter == "GetDisabledCheckedTexture" and "disabledCheck"
-                            or getter == "GetPushedTexture" and "pressed" or "row")
+                        PaintTexture(t, getter == "GetHighlightTexture" and "checkboxHover"
+                            or getter == "GetCheckedTexture" and "checkboxChecked"
+                            or getter == "GetDisabledCheckedTexture" and "checkboxDisabledChecked"
+                            or getter == "GetPushedTexture" and "checkboxPushed" or "checkboxNormal")
                     end
                 end
             elseif f.Name and f.Count and f.CollapseButton then

@@ -95,7 +95,9 @@ local function Setup(forever, old, db, late)
         E.RegisterPlugin = function(id, spec) h.spec = spec; return native(id, spec) end -- fixture instrumentation only
         if os.getenv("EUI_SEARCH_SOURCE") then
             local searchEnv = setmetatable({EllesmereUI=E,
-                AbsorberRegister=function(text, tooltip) h.rows[#h.rows+1]={text=text,tooltip=tooltip} end,
+                AbsorberRegister=function(text, tooltip)
+                    if type(text)=="string" and text~="" then h.rows[#h.rows+1]={text=text,tooltip=tooltip} end
+                end,
                 NewAbsorber=function() return {} end,
                 AbsorberRow=function() return {} end,
             }, {__index=_G})

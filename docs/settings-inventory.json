@@ -423,5 +423,411 @@
       "key": "fallback",
       "effect": "Existing Blizzard settings canvas, no preference migration"
     }
+  ],
+  "toggles": [
+    {
+      "id": "AddonMrgl",
+      "label": "Addon Manargl",
+      "targets": [
+        "AddonMrgl"
+      ],
+      "registration": "EUI AddonSkins - Addon Manargl"
+    },
+    {
+      "id": "AllTheThings",
+      "label": "AllTheThings",
+      "targets": [
+        "AllTheThings"
+      ],
+      "registration": "EUI AddonSkins - AllTheThings"
+    },
+    {
+      "id": "Altoholic",
+      "label": "Altoholic",
+      "targets": [
+        "Altoholic"
+      ],
+      "registration": "EUI AddonSkins - Altoholic"
+    },
+    {
+      "id": "AngrierWorldQuests",
+      "label": "Angrier World Quests",
+      "targets": [
+        "AngrierWorldQuests"
+      ],
+      "registration": "EUI AddonSkins - Angrier World Quests"
+    },
+    {
+      "id": "Atlas",
+      "label": "Atlas",
+      "targets": [
+        "Atlas"
+      ],
+      "registration": "EUI AddonSkins - Atlas"
+    },
+    {
+      "id": "AtlasLootContinued",
+      "label": "AtlasLootClassic Continued",
+      "targets": [
+        "AtlasLootContinued"
+      ],
+      "registration": "EUI AddonSkins - AtlasLootClassic Continued"
+    },
+    {
+      "id": "Attune",
+      "label": "Attune",
+      "targets": [
+        "Attune"
+      ],
+      "registration": "EUI AddonSkins - Attune"
+    },
+    {
+      "id": "Auctionator",
+      "label": "Auctionator",
+      "targets": [
+        "Auctionator"
+      ],
+      "registration": "EUI AddonSkins - Auctionator"
+    },
+    {
+      "id": "BtWQuests",
+      "label": "BtWQuests",
+      "targets": [
+        "BtWQuests"
+      ],
+      "registration": "EUI AddonSkins - BtWQuests"
+    },
+    {
+      "id": "BugSack",
+      "label": "BugSack",
+      "targets": [
+        "BugSack"
+      ],
+      "registration": "EUI AddonSkins - BugSack"
+    },
+    {
+      "id": "CheapUpgrades",
+      "label": "Cheap Upgrades",
+      "targets": [
+        "CheapUpgrades"
+      ],
+      "registration": "EUI AddonSkins - Cheap Upgrades"
+    },
+    {
+      "id": "CraftSim",
+      "label": "CraftSim",
+      "targets": [
+        "CraftSim"
+      ],
+      "registration": "EUI AddonSkins - CraftSim"
+    },
+    {
+      "id": "DBM",
+      "label": "Deadly Boss Mods",
+      "targets": [
+        "DBM-Core",
+        "DBM-GUI"
+      ],
+      "registration": "EUI AddonSkins - Deadly Boss Mods"
+    },
+    {
+      "id": "DecorVendor",
+      "label": "Decor Vendor",
+      "targets": [
+        "DecorVendor"
+      ],
+      "registration": "EUI AddonSkins - Decor Vendor"
+    },
+    {
+      "id": "Details",
+      "label": "Details!",
+      "targets": [
+        "Details"
+      ],
+      "registration": "EUI AddonSkins - Details!"
+    },
+    {
+      "id": "ForeverCompanion",
+      "label": "Forever Companion",
+      "targets": [
+        "ForeverCompanion"
+      ],
+      "registration": "EUI AddonSkins - Forever Companion"
+    },
+    {
+      "id": "ForeverDungeonJournal",
+      "label": "Forever Dungeon Journal",
+      "targets": [
+        "ForeverDungeonJournal"
+      ],
+      "registration": "EUI AddonSkins - Forever Dungeon Journal"
+    },
+    {
+      "id": "Gargul",
+      "label": "Gargul",
+      "targets": [
+        "Gargul"
+      ],
+      "registration": "EUI AddonSkins - Gargul"
+    },
+    {
+      "id": "GTFO",
+      "label": "GTFO",
+      "targets": [
+        "GTFO"
+      ],
+      "registration": "EUI AddonSkins - GTFO"
+    },
+    {
+      "id": "GuildRosterManager",
+      "label": "Guild Roster Manager",
+      "targets": [
+        "Guild_Roster_Manager"
+      ],
+      "registration": "EUI AddonSkins - Guild Roster Manager"
+    },
+    {
+      "id": "Guildy",
+      "label": "Guildy",
+      "targets": [
+        "Guildy"
+      ],
+      "registration": "EUI AddonSkins - Guildy"
+    },
+    {
+      "id": "HandyNotes",
+      "label": "HandyNotes",
+      "targets": [
+        "HandyNotes"
+      ],
+      "registration": "EUI AddonSkins - HandyNotes"
+    },
+    {
+      "id": "HekiLight",
+      "label": "HekiLight",
+      "targets": [
+        "HekiLight"
+      ],
+      "registration": "EUI AddonSkins - HekiLight"
+    },
+    {
+      "id": "HomeBound",
+      "label": "Home Bound",
+      "targets": [
+        "HomeBound"
+      ],
+      "registration": "EUI AddonSkins - Home Bound"
+    },
+    {
+      "id": "HuntersFieldGuide",
+      "label": "Hunter's Field Guide",
+      "targets": [
+        "HuntersFieldGuide"
+      ],
+      "registration": "EUI AddonSkins - Hunter's Field Guide"
+    },
+    {
+      "id": "ItemRack",
+      "label": "ItemRack",
+      "targets": [
+        "ItemRack",
+        "ItemRackOptions"
+      ],
+      "registration": "EUI AddonSkins - ItemRack"
+    },
+    {
+      "id": "ItemTree",
+      "label": "ItemTree",
+      "targets": [
+        "ItemTree"
+      ],
+      "registration": "EUI AddonSkins - ItemTree"
+    },
+    {
+      "id": "KiwiFarm",
+      "label": "KiwiFarm",
+      "targets": [
+        "KiwiFarm"
+      ],
+      "registration": "EUI AddonSkins - KiwiFarm"
+    },
+    {
+      "id": "LFGForever",
+      "label": "LFG Forever",
+      "targets": [
+        "LFGForever"
+      ],
+      "registration": "EUI AddonSkins - LFG Forever"
+    },
+    {
+      "id": "LiteMount",
+      "label": "LiteMount",
+      "targets": [
+        "LiteMount"
+      ],
+      "registration": "EUI AddonSkins - LiteMount"
+    },
+    {
+      "id": "Myslot",
+      "label": "Myslot",
+      "targets": [
+        "Myslot"
+      ],
+      "registration": "EUI AddonSkins - Myslot"
+    },
+    {
+      "id": "NovaInstanceTracker",
+      "label": "Nova Instance Tracker",
+      "targets": [
+        "NovaInstanceTracker"
+      ],
+      "registration": "EUI AddonSkins - Nova Instance Tracker"
+    },
+    {
+      "id": "OneForAll",
+      "label": "OneForAll",
+      "targets": [
+        "OneForAll"
+      ],
+      "registration": "EUI AddonSkins - OneForAll"
+    },
+    {
+      "id": "PallyPower",
+      "label": "PallyPower",
+      "targets": [
+        "PallyPower"
+      ],
+      "registration": "EUI AddonSkins - PallyPower"
+    },
+    {
+      "id": "Pawn",
+      "label": "Pawn",
+      "targets": [
+        "Pawn"
+      ],
+      "registration": "EUI AddonSkins - Pawn"
+    },
+    {
+      "id": "PostyForever",
+      "label": "Posty Forever",
+      "targets": [
+        "Posty_Forever"
+      ],
+      "registration": "EUI AddonSkins - Posty Forever"
+    },
+    {
+      "id": "PremadeGroupsFilter",
+      "label": "Premade Groups Filter",
+      "targets": [
+        "PremadeGroupsFilter"
+      ],
+      "registration": "EUI AddonSkins - Premade Groups Filter"
+    },
+    {
+      "id": "QuestCompletist",
+      "label": "Quest Completist",
+      "targets": [
+        "QuestCompletist"
+      ],
+      "registration": "EUI AddonSkins - Quest Completist"
+    },
+    {
+      "id": "Questie",
+      "label": "Questie",
+      "targets": [
+        "Questie"
+      ],
+      "registration": "EUI AddonSkins - Questie"
+    },
+    {
+      "id": "RareScanner",
+      "label": "RareScanner",
+      "targets": [
+        "RareScanner"
+      ],
+      "registration": "EUI AddonSkins - RareScanner"
+    },
+    {
+      "id": "RCLootCouncil",
+      "label": "RCLootCouncil",
+      "targets": [
+        "RCLootCouncil"
+      ],
+      "registration": "EUI AddonSkins - RCLootCouncil"
+    },
+    {
+      "id": "RXPGuides",
+      "label": "RestedXP Guides",
+      "targets": [
+        "RXPGuides"
+      ],
+      "registration": "EUI AddonSkins - RestedXP Guides"
+    },
+    {
+      "id": "Scrap",
+      "label": "Scrap",
+      "targets": [
+        "Scrap",
+        "Scrap_Merchant",
+        "Scrap_Config"
+      ],
+      "registration": "EUI AddonSkins - Scrap"
+    },
+    {
+      "id": "Simulationcraft",
+      "label": "SimulationCraft",
+      "targets": [
+        "Simulationcraft"
+      ],
+      "registration": "EUI AddonSkins - SimulationCraft"
+    },
+    {
+      "id": "Spy",
+      "label": "Spy",
+      "targets": [
+        "Spy"
+      ],
+      "registration": "EUI AddonSkins - Spy"
+    },
+    {
+      "id": "TalentLoadoutManager",
+      "label": "Talent Loadout Manager",
+      "targets": [
+        "TalentLoadoutManager"
+      ],
+      "registration": "EUI AddonSkins - Talent Loadout Manager"
+    },
+    {
+      "id": "ThreatClassic2",
+      "label": "ThreatClassic2",
+      "targets": [
+        "ThreatClassic2"
+      ],
+      "registration": "EUI AddonSkins - ThreatClassic2"
+    },
+    {
+      "id": "TwitchEmotes",
+      "label": "TwitchEmotes",
+      "targets": [
+        "TwitchEmotes"
+      ],
+      "registration": "EUI AddonSkins - TwitchEmotes"
+    },
+    {
+      "id": "WhatsTraining",
+      "label": "What's Training?",
+      "targets": [
+        "WhatsTraining"
+      ],
+      "registration": "EUI AddonSkins - What's Training?"
+    },
+    {
+      "id": "WorldQuestsList",
+      "label": "World Quests List",
+      "targets": [
+        "WorldQuestsList"
+      ],
+      "registration": "EUI AddonSkins - World Quests List"
+    }
   ]
 }

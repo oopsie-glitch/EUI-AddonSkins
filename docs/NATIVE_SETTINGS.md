@@ -127,6 +127,66 @@ historical compatibility remain in the original setters/readers.
 | Collection / Setup | `diagnostics` | Existing on-demand LoaderDiagnostics, no settings |
 | Collection / Setup | `fallback` | Existing Blizzard settings canvas, no preference migration |
 
+### All individual skin toggles (intentionally retained in Blizzard Skins+)
+
+Each entry below is one original toggle, with its existing EUI Skin API name.
+The path for every row is **Blizzard Skins+ > Window Skins > Third-Party Addons**.
+Installed/enabled target gating and current-character overrides remain unchanged.
+The plugin does not create another switch or storage key for these entries.
+
+| Skin ID | Existing EUI registration | Target addon folders |
+| --- | --- | --- |
+| `AddonMrgl` | EUI AddonSkins - Addon Manargl | `AddonMrgl` |
+| `AllTheThings` | EUI AddonSkins - AllTheThings | `AllTheThings` |
+| `Altoholic` | EUI AddonSkins - Altoholic | `Altoholic` |
+| `AngrierWorldQuests` | EUI AddonSkins - Angrier World Quests | `AngrierWorldQuests` |
+| `Atlas` | EUI AddonSkins - Atlas | `Atlas` |
+| `AtlasLootContinued` | EUI AddonSkins - AtlasLootClassic Continued | `AtlasLootContinued` |
+| `Attune` | EUI AddonSkins - Attune | `Attune` |
+| `Auctionator` | EUI AddonSkins - Auctionator | `Auctionator` |
+| `BtWQuests` | EUI AddonSkins - BtWQuests | `BtWQuests` |
+| `BugSack` | EUI AddonSkins - BugSack | `BugSack` |
+| `CheapUpgrades` | EUI AddonSkins - Cheap Upgrades | `CheapUpgrades` |
+| `CraftSim` | EUI AddonSkins - CraftSim | `CraftSim` |
+| `DBM` | EUI AddonSkins - Deadly Boss Mods | `DBM-Core`, `DBM-GUI` |
+| `DecorVendor` | EUI AddonSkins - Decor Vendor | `DecorVendor` |
+| `Details` | EUI AddonSkins - Details! | `Details` |
+| `ForeverCompanion` | EUI AddonSkins - Forever Companion | `ForeverCompanion` |
+| `ForeverDungeonJournal` | EUI AddonSkins - Forever Dungeon Journal | `ForeverDungeonJournal` |
+| `Gargul` | EUI AddonSkins - Gargul | `Gargul` |
+| `GTFO` | EUI AddonSkins - GTFO | `GTFO` |
+| `GuildRosterManager` | EUI AddonSkins - Guild Roster Manager | `Guild_Roster_Manager` |
+| `Guildy` | EUI AddonSkins - Guildy | `Guildy` |
+| `HandyNotes` | EUI AddonSkins - HandyNotes | `HandyNotes` |
+| `HekiLight` | EUI AddonSkins - HekiLight | `HekiLight` |
+| `HomeBound` | EUI AddonSkins - Home Bound | `HomeBound` |
+| `HuntersFieldGuide` | EUI AddonSkins - Hunter's Field Guide | `HuntersFieldGuide` |
+| `ItemRack` | EUI AddonSkins - ItemRack | `ItemRack`, `ItemRackOptions` |
+| `ItemTree` | EUI AddonSkins - ItemTree | `ItemTree` |
+| `KiwiFarm` | EUI AddonSkins - KiwiFarm | `KiwiFarm` |
+| `LFGForever` | EUI AddonSkins - LFG Forever | `LFGForever` |
+| `LiteMount` | EUI AddonSkins - LiteMount | `LiteMount` |
+| `Myslot` | EUI AddonSkins - Myslot | `Myslot` |
+| `NovaInstanceTracker` | EUI AddonSkins - Nova Instance Tracker | `NovaInstanceTracker` |
+| `OneForAll` | EUI AddonSkins - OneForAll | `OneForAll` |
+| `PallyPower` | EUI AddonSkins - PallyPower | `PallyPower` |
+| `Pawn` | EUI AddonSkins - Pawn | `Pawn` |
+| `PostyForever` | EUI AddonSkins - Posty Forever | `Posty_Forever` |
+| `PremadeGroupsFilter` | EUI AddonSkins - Premade Groups Filter | `PremadeGroupsFilter` |
+| `QuestCompletist` | EUI AddonSkins - Quest Completist | `QuestCompletist` |
+| `Questie` | EUI AddonSkins - Questie | `Questie` |
+| `RareScanner` | EUI AddonSkins - RareScanner | `RareScanner` |
+| `RCLootCouncil` | EUI AddonSkins - RCLootCouncil | `RCLootCouncil` |
+| `RXPGuides` | EUI AddonSkins - RestedXP Guides | `RXPGuides` |
+| `Scrap` | EUI AddonSkins - Scrap | `Scrap`, `Scrap_Merchant`, `Scrap_Config` |
+| `Simulationcraft` | EUI AddonSkins - SimulationCraft | `Simulationcraft` |
+| `Spy` | EUI AddonSkins - Spy | `Spy` |
+| `TalentLoadoutManager` | EUI AddonSkins - Talent Loadout Manager | `TalentLoadoutManager` |
+| `ThreatClassic2` | EUI AddonSkins - ThreatClassic2 | `ThreatClassic2` |
+| `TwitchEmotes` | EUI AddonSkins - TwitchEmotes | `TwitchEmotes` |
+| `WhatsTraining` | EUI AddonSkins - What's Training? | `WhatsTraining` |
+| `WorldQuestsList` | EUI AddonSkins - World Quests List | `WorldQuestsList` |
+
 ### Existing access, intentional exclusions and differences
 
 - **All 50 skin toggles:** unchanged Core.Register -> EUI.RegisterSkin ->

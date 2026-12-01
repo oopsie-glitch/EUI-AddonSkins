@@ -18,7 +18,11 @@ fields={key for control in manifest["controls"] for key in control["storage"]}
 assert len(fields)==manifest["persistentFields"]==35
 assert len(manifest["controls"])==34 and len(manifest["actions"])==7
 catalog=(baseline/"Loader.lua").read_text()
-assert len(re.findall(r'\{id = "',catalog))==manifest["skinToggles"]==50
+actual_toggles=re.findall(r'\{id = "([^"]+)", label = "([^"]+)", targets = \{([^}]+)\}\}',catalog)
+assert len(actual_toggles)==manifest["skinToggles"]==50
+assert [(key,label,re.findall(r'"([^"]+)"',targets)) for key,label,targets in actual_toggles]==[
+    (row["id"],row["label"],row["targets"]) for row in manifest["toggles"]]
+
 dbm=(baseline/"Skins/DBM.lua").read_text()
 block=re.search(r"local defaults = \{(.*?)\}\s+local normalized",dbm,re.S)[1]
 dbm_defaults=dict(re.findall(r'(\w+)\s*=\s*([^,}]+)',block))

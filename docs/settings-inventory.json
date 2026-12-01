@@ -1,0 +1,427 @@
+{
+  "baseline": "5648e521a89d4715128aaf7fa3c7427790203b5e",
+  "tag": "v1.6.9",
+  "runtimeLuaFiles": 61,
+  "persistentFields": 35,
+  "skinToggles": 50,
+  "controls": [
+    {
+      "addon": "Collection",
+      "page": "Setup",
+      "key": "disabled",
+      "storage": [
+        "disabled"
+      ],
+      "default": "Enabled (disabled unset/false)",
+      "original": "/euiskins on/off; /fcskin alias",
+      "notes": "Reload required; does not change individual skin toggles"
+    },
+    {
+      "addon": "Details",
+      "page": "Meters and Alerts",
+      "key": "menus",
+      "storage": [
+        "details.menus"
+      ],
+      "default": "On for a fresh profile",
+      "original": "Shared settings; settings-icon quick menu",
+      "notes": "Reload notice retained"
+    },
+    {
+      "addon": "Details",
+      "page": "Meters and Alerts",
+      "key": "meter",
+      "storage": [
+        "details.meter"
+      ],
+      "default": "Off",
+      "original": "Shared settings; settings-icon quick menu",
+      "notes": "Legacy meter styling; native Details skin selection is separate"
+    },
+    {
+      "addon": "Details",
+      "page": "Meters and Alerts",
+      "key": "tiny",
+      "storage": [
+        "details.tiny"
+      ],
+      "default": "Off fresh; absent historical key follows meter",
+      "original": "Shared settings; settings-icon quick menu",
+      "notes": "Independent Tiny Threat control; preserve historical inheritance"
+    },
+    {
+      "addon": "AllTheThings",
+      "page": "Meters and Alerts",
+      "key": "opacity",
+      "storage": [
+        "allTheThings.opacity"
+      ],
+      "default": "65%",
+      "original": "ATT Settings > EUI AddonSkins",
+      "notes": "0–100%, step 1; background only"
+    },
+    {
+      "addon": "RareScanner",
+      "page": "Meters and Alerts",
+      "key": "opacity",
+      "storage": [
+        "rareScanner.backgroundOpacity"
+      ],
+      "default": "80%",
+      "original": "RareScanner Display injected Background opacity",
+      "notes": "0–100%, step 1; alert/navigation surfaces"
+    },
+    {
+      "addon": "RXPGuides",
+      "page": "Guides and Tools",
+      "key": "style",
+      "storage": [
+        "restedXP.style"
+      ],
+      "default": "Automatic",
+      "original": "Guide menu Style choices",
+      "notes": "Automatic/Standard/Forever; Forever only selectable on supported client"
+    },
+    {
+      "addon": "RXPGuides",
+      "page": "Guides and Tools",
+      "key": "opacity",
+      "storage": [
+        "restedXP.opacity"
+      ],
+      "default": "Unset: Forever 75%; Standard uses EUI panel alpha (92% fallback)",
+      "original": "Guide menu > opacity; AceConfig dialog",
+      "notes": "0–100%, step 1; selecting the current inherited value explicitly saves it"
+    },
+    {
+      "addon": "RXPGuides",
+      "page": "Guides and Tools",
+      "key": "arrow",
+      "storage": [
+        "rxp.arrow"
+      ],
+      "default": "On",
+      "original": "Original shared settings page",
+      "notes": "Independent of guide appearance/reset"
+    },
+    {
+      "addon": "KiwiFarm",
+      "page": "Guides and Tools",
+      "key": "backgroundStyle",
+      "storage": [
+        "kiwiFarm.backgroundStyle"
+      ],
+      "default": "Soft centre highlight",
+      "original": "Appearance > AddonSkins > Background style",
+      "notes": "Soft/flat; no native statistics layout changes"
+    },
+    {
+      "addon": "KiwiFarm",
+      "page": "Guides and Tools",
+      "key": "useEUIFont",
+      "storage": [
+        "kiwiFarm.useEUIFont"
+      ],
+      "default": "On",
+      "original": "Appearance > AddonSkins > Use EUI font for statistics",
+      "notes": "False restores native statistics font/outline"
+    },
+    {
+      "addon": "KiwiFarm",
+      "page": "Guides and Tools",
+      "key": "opacitySource",
+      "storage": [],
+      "default": "Custom (existing default is numeric 90%)",
+      "original": "Background opacity > Use KiwiFarm opacity",
+      "notes": "Derived view of backgroundOpacity: native string or numeric; switching to Custom uses existing 90% default; no separate key"
+    },
+    {
+      "addon": "KiwiFarm",
+      "page": "Guides and Tools",
+      "key": "backgroundOpacity",
+      "storage": [
+        "kiwiFarm.backgroundOpacity"
+      ],
+      "default": "90%",
+      "original": "Generated Background opacity menu: 0,10,…,100%",
+      "notes": "Native UI offers 0–100% step 1; disabled while source is Native; same key stores native sentinel"
+    },
+    {
+      "addon": "KiwiFarm",
+      "page": "Guides and Tools",
+      "key": "menuOpacity",
+      "storage": [
+        "kiwiFarm.menuOpacity"
+      ],
+      "default": "95%",
+      "original": "Generated Menu background opacity: 0,10,…,100%, plus 95%",
+      "notes": "Native slider covers all original choices and intermediate percentages"
+    },
+    {
+      "addon": "KiwiFarm",
+      "page": "Guides and Tools",
+      "key": "accent",
+      "storage": [
+        "kiwiFarm.accent"
+      ],
+      "default": "Off",
+      "original": "Appearance > AddonSkins > Show accent line",
+      "notes": "Still respects global EUI accent visibility"
+    },
+    {
+      "addon": "Spy",
+      "page": "Guides and Tools",
+      "key": "style",
+      "storage": [
+        "spy.style"
+      ],
+      "default": "Automatic",
+      "original": "Spy right-click menu /euispy AceConfig",
+      "notes": "Forever selection requires supported client and border APIs; saved unsupported value is retained"
+    },
+    {
+      "addon": "Spy",
+      "page": "Guides and Tools",
+      "key": "opacity",
+      "storage": [
+        "spy.opacity"
+      ],
+      "default": "75%",
+      "original": "Spy right-click menu /euispy AceConfig",
+      "notes": "0–100% step 1; affects Forever decoration, not native bar textures/fading"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "smallEnabled",
+      "storage": [
+        "dbm.smallEnabled"
+      ],
+      "default": "true",
+      "original": "DBM Skin Options > Small Bars: Style bars",
+      "notes": "Always editable when eligible"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "smallLayout",
+      "storage": [
+        "dbm.smallLayout"
+      ],
+      "default": "strip",
+      "original": "DBM Skin Options > Small Bars: Layout",
+      "notes": "Enabled while smallEnabled; strip/fill"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "smallColour",
+      "storage": [
+        "dbm.smallColour"
+      ],
+      "default": "category",
+      "original": "DBM Skin Options > Small Bars: Progress colour",
+      "notes": "Enabled while smallEnabled; category/accent"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "smallOpacity",
+      "storage": [
+        "dbm.smallOpacity"
+      ],
+      "default": "0.65",
+      "original": "DBM Skin Options > Small Bars: Background opacity",
+      "notes": "Enabled while smallEnabled; 0–1 step .01 (same as old 0–100%)"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "smallBorder",
+      "storage": [
+        "dbm.smallBorder"
+      ],
+      "default": "true",
+      "original": "DBM Skin Options > Small Bars: Accent border",
+      "notes": "Enabled while smallEnabled; global accent visibility retained"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "hugeEnabled",
+      "storage": [
+        "dbm.hugeEnabled"
+      ],
+      "default": "true",
+      "original": "DBM Skin Options > Big Bars: Style bars",
+      "notes": "Always editable when eligible"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "hugeLayout",
+      "storage": [
+        "dbm.hugeLayout"
+      ],
+      "default": "fill",
+      "original": "DBM Skin Options > Big Bars: Layout",
+      "notes": "Enabled while hugeEnabled; strip/fill"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "hugeColour",
+      "storage": [
+        "dbm.hugeColour"
+      ],
+      "default": "category",
+      "original": "DBM Skin Options > Big Bars: Progress colour",
+      "notes": "Enabled while hugeEnabled; category/accent"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "hugeOpacity",
+      "storage": [
+        "dbm.hugeOpacity"
+      ],
+      "default": "0.65",
+      "original": "DBM Skin Options > Big Bars: Background opacity",
+      "notes": "Enabled while hugeEnabled; 0–1 step .01"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "hugeBorder",
+      "storage": [
+        "dbm.hugeBorder"
+      ],
+      "default": "true",
+      "original": "DBM Skin Options > Big Bars: Accent border",
+      "notes": "Enabled while hugeEnabled; global accent visibility retained"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "hugeGlyphs",
+      "storage": [
+        "dbm.hugeGlyphs"
+      ],
+      "default": "true",
+      "original": "DBM Skin Options > Mechanic Icons: Use custom mechanic icons",
+      "notes": "Enabled while hugeEnabled"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "hugeIconScale",
+      "storage": [
+        "dbm.hugeIconScale"
+      ],
+      "default": "1.0",
+      "original": "DBM Skin Options > Mechanic Icons: Mechanic icon scale",
+      "notes": "Enabled while hugeEnabled; .5–2.5 step .05 (old 50–250% step 5)"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "hugeIconAccent",
+      "storage": [
+        "dbm.hugeIconAccent"
+      ],
+      "default": "true",
+      "original": "DBM Skin Options > Mechanic Icons: Use accent colour",
+      "notes": "Enabled while hugeEnabled and hugeGlyphs"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "hugeIconColour",
+      "storage": [
+        "dbm.hugeIconR",
+        "dbm.hugeIconG",
+        "dbm.hugeIconB"
+      ],
+      "default": "1,1,1",
+      "original": "DBM Skin Options > Mechanic Icons: Custom icon colour",
+      "notes": "Three existing RGB channels; enabled for hugeEnabled + hugeGlyphs + accent off"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "rangeOpacity",
+      "storage": [
+        "dbm.rangeOpacity"
+      ],
+      "default": "0.85",
+      "original": "DBM Skin Options > Frames: Text range background",
+      "notes": "0–1 step .01, equivalent to original percentage slider"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "radarOpacity",
+      "storage": [
+        "dbm.radarOpacity"
+      ],
+      "default": "0.85",
+      "original": "DBM Skin Options > Frames: Radar background",
+      "notes": "0–1 step .01"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "infoOpacity",
+      "storage": [
+        "dbm.infoOpacity"
+      ],
+      "default": "0.85",
+      "original": "DBM Skin Options > Frames: Info background",
+      "notes": "0–1 step .01"
+    }
+  ],
+  "actions": [
+    {
+      "addon": "RXPGuides",
+      "page": "Guides and Tools",
+      "key": "reset",
+      "effect": "Delete restedXP; preserve rxp.arrow and native RestedXP options"
+    },
+    {
+      "addon": "KiwiFarm",
+      "page": "Guides and Tools",
+      "key": "reset",
+      "effect": "Delete kiwiFarm; preserve native KiwiFarm preferences"
+    },
+    {
+      "addon": "Spy",
+      "page": "Guides and Tools",
+      "key": "reset",
+      "effect": "Delete spy; preserve native Spy preferences"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "reset",
+      "effect": "Restore all 19 DBM skin fields, not just selected section; preserve native DBM profile"
+    },
+    {
+      "addon": "DBM",
+      "page": "DBM",
+      "key": "preview",
+      "effect": "Native DemoMode/CollapseForPreview action; unavailable if DemoMode is absent or during combat"
+    },
+    {
+      "addon": "Collection",
+      "page": "Setup",
+      "key": "diagnostics",
+      "effect": "Existing on-demand LoaderDiagnostics, no settings"
+    },
+    {
+      "addon": "Collection",
+      "page": "Setup",
+      "key": "fallback",
+      "effect": "Existing Blizzard settings canvas, no preference migration"
+    }
+  ]
+}

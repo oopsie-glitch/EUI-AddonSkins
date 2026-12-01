@@ -1,0 +1,59 @@
+"""Independently check published settings scope and regression sensitivity in Actions."""
+from pathlib import Path
+import json
+import re
+import subprocess
+import sys
+root=Path(__file__).resolve().parents[1]
+baseline=root/".baseline"/"EUIAddonSkins"
+manifest=json.loads((root/"docs/settings-inventory.json").read_text())
+runtime=list(baseline.rglob("*.lua"))
+assert len(runtime)==manifest["runtimeLuaFiles"]==61
+owners={p.relative_to(baseline).as_posix() for p in runtime if "EUIAddonSkinsDB" in p.read_text()}
+expected={"Core.lua","DetailsSettings.lua","SettingsUI.lua","Skins/AllTheThings.lua","Skins/DBM.lua",
+          "Skins/Details.lua","Skins/ForeverCompanion.lua","Skins/KiwiFarm.lua","Skins/RXPGuides.lua",
+          "Skins/RareScanner.lua","Skins/Spy.lua"}
+assert owners==expected, ("Unaccounted published preferences", owners^expected)
+fields={key for control in manifest["controls"] for key in control["storage"]}
+assert len(fields)==manifest["persistentFields"]==35
+assert len(manifest["controls"])==34 and len(manifest["actions"])==7
+catalog=(baseline/"Loader.lua").read_text()
+assert len(re.findall(r'\{id = "',catalog))==manifest["skinToggles"]==50
+dbm=(baseline/"Skins/DBM.lua").read_text()
+block=re.search(r"local defaults = \{(.*?)\}\s+local normalized",dbm,re.S)[1]
+dbm_defaults=dict(re.findall(r'(\w+)\s*=\s*([^,}]+)',block))
+assert {"dbm."+key for key in dbm_defaults}=={key for key in fields if key.startswith("dbm.")}
+kiwi=(baseline/"Skins/KiwiFarm.lua").read_text()
+block=re.search(r"local defaults = \{(.*?)\}",kiwi,re.S)[1]
+assert {"kiwiFarm."+key for key in re.findall(r"(\w+)\s*=",block)}=={key for key in fields if key.startswith("kiwiFarm.")}
+for control in manifest["controls"]:
+    if control["addon"]!="DBM": continue
+    for key in control["storage"]:
+        actual=dbm_defaults[key.removeprefix("dbm.")].strip().strip('"')
+        expected=control["default"]
+        if control["key"]=="hugeIconColour": expected="1"
+        try: assert float(actual)==float(expected)
+        except ValueError: assert actual==expected
+print("PASS: all 61 published runtime files audited; 35 preference fields, 34 value controls, 7 actions, 50 unchanged native skin toggles")
+# Both original mistakes must fail the current tests. Restore exact bytes even
+# on failure. These changes exist only in the isolated Actions workspace.
+def negative(relative, old, new, marker):
+    path=root/relative
+    data=path.read_bytes()
+    text=data.decode()
+    assert text.count(old)==1, relative
+    try:
+        path.write_text(text.replace(old,new))
+        result=subprocess.run([sys.executable,"tests/run_lua.py"],cwd=root,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        assert result.returncode!=0 and marker in result.stdout, result.stdout[-5000:]
+        print("PASS regression sensitivity:",marker)
+    finally:
+        path.write_bytes(data)
+negative("EUIAddonSkins/PluginSettings.lua",
+         "if not Editable(id, option) then return end",
+         "if not Editable(id, option) or option.get() == value then return end",
+         "native write differs from original provider")
+negative("EUIAddonSkins/SettingsUI.lua",
+         "return h and h.canPreview and h.canPreview() or false",
+         "return h ~= nil",
+         "preview offered without DBM native DemoMode")

@@ -45,6 +45,148 @@ are active. Missing, disabled, failed and unloaded targets have no controls.
 An empty page explains eligibility. Unsupported Forever choices are not offered
 on Retail; an existing saved choice remains readable and is not rewritten.
 
+## Complete v1.6.9 coverage audit
+
+Audited release tag `v1.6.9`, annotated tag object
+`d2894c6c1c604f71c973273160b5004784045ec5`, resolves to
+`5648e521a89d4715128aaf7fa3c7427790203b5e`.
+All **61 runtime Lua files**, all TOCs, the loader catalog, generic menu helpers,
+the original six providers, all addon-specific settings/menus, DBM's two
+configuration interfaces and slash commands were reviewed.
+
+The independent inventory contains **35 persistent preference fields**, represented
+by **34 native value controls** (KiwiFarm's source is derived; DBM RGB is one
+picker), plus **7 action/access controls**. That is **41 plugin controls** in
+the existing categorized layout. The **50 per-skin toggles** remain under
+Blizzard Skins+, intentionally separate. No configurable addon family was missing
+from PR #112; this audit found two behavior/availability differences instead.
+
+### Corrections from the coverage audit
+
+- Removed the plugin's extra same-value rejection. Original setters can
+  intentionally materialize an inherited default as an explicit override
+  (for example RXP style/opacity or ATT/Spy opacity). Merely opening, searching
+  or refreshing still never invokes a setter. Existing setter-level no-op
+  guards and EUI's changed-snap drag behavior remain authoritative.
+- DBM preview now follows the actual native DemoMode capability, matching the
+  original panel's disabled state instead of exposing an enabled no-op button.
+
+### One-to-one value mapping
+
+All storage paths below are relative to `EUIAddonSkinsDB`. Defaults describe a
+fresh profile; saved valid values take precedence. Existing validation and
+historical compatibility remain in the original setters/readers.
+
+| Addon / page | Native control key | Original storage | Original default | Original access and preserved semantics |
+| --- | --- | --- | --- | --- |
+| Collection / Setup | `disabled` | `disabled` | Enabled (disabled unset/false) | /euiskins on/off; /fcskin alias. Reload required; does not change individual skin toggles |
+| Details / Meters and Alerts | `menus` | `details.menus` | On for a fresh profile | Shared settings; settings-icon quick menu. Reload notice retained |
+| Details / Meters and Alerts | `meter` | `details.meter` | Off | Shared settings; settings-icon quick menu. Legacy meter styling; native Details skin selection is separate |
+| Details / Meters and Alerts | `tiny` | `details.tiny` | Off fresh; absent historical key follows meter | Shared settings; settings-icon quick menu. Independent Tiny Threat control; preserve historical inheritance |
+| AllTheThings / Meters and Alerts | `opacity` | `allTheThings.opacity` | 65% | ATT Settings > EUI AddonSkins. 0–100%, step 1; background only |
+| RareScanner / Meters and Alerts | `opacity` | `rareScanner.backgroundOpacity` | 80% | RareScanner Display injected Background opacity. 0–100%, step 1; alert/navigation surfaces |
+| RXPGuides / Guides and Tools | `style` | `restedXP.style` | Automatic | Guide menu Style choices. Automatic/Standard/Forever; Forever only selectable on supported client |
+| RXPGuides / Guides and Tools | `opacity` | `restedXP.opacity` | Unset: Forever 75%; Standard uses EUI panel alpha (92% fallback) | Guide menu > opacity; AceConfig dialog. 0–100%, step 1; selecting the current inherited value explicitly saves it |
+| RXPGuides / Guides and Tools | `arrow` | `rxp.arrow` | On | Original shared settings page. Independent of guide appearance/reset |
+| KiwiFarm / Guides and Tools | `backgroundStyle` | `kiwiFarm.backgroundStyle` | Soft centre highlight | Appearance > AddonSkins > Background style. Soft/flat; no native statistics layout changes |
+| KiwiFarm / Guides and Tools | `useEUIFont` | `kiwiFarm.useEUIFont` | On | Appearance > AddonSkins > Use EUI font for statistics. False restores native statistics font/outline |
+| KiwiFarm / Guides and Tools | `opacitySource` | Derived; no additional storage | Custom (existing default is numeric 90%) | Background opacity > Use KiwiFarm opacity. Derived view of backgroundOpacity: native string or numeric; switching to Custom uses existing 90% default; no separate key |
+| KiwiFarm / Guides and Tools | `backgroundOpacity` | `kiwiFarm.backgroundOpacity` | 90% | Generated Background opacity menu: 0,10,…,100%. Native UI offers 0–100% step 1; disabled while source is Native; same key stores native sentinel |
+| KiwiFarm / Guides and Tools | `menuOpacity` | `kiwiFarm.menuOpacity` | 95% | Generated Menu background opacity: 0,10,…,100%, plus 95%. Native slider covers all original choices and intermediate percentages |
+| KiwiFarm / Guides and Tools | `accent` | `kiwiFarm.accent` | Off | Appearance > AddonSkins > Show accent line. Still respects global EUI accent visibility |
+| Spy / Guides and Tools | `style` | `spy.style` | Automatic | Spy right-click menu /euispy AceConfig. Forever selection requires supported client and border APIs; saved unsupported value is retained |
+| Spy / Guides and Tools | `opacity` | `spy.opacity` | 75% | Spy right-click menu /euispy AceConfig. 0–100% step 1; affects Forever decoration, not native bar textures/fading |
+| DBM / DBM | `smallEnabled` | `dbm.smallEnabled` | true | DBM Skin Options > Small Bars: Style bars. Always editable when eligible |
+| DBM / DBM | `smallLayout` | `dbm.smallLayout` | strip | DBM Skin Options > Small Bars: Layout. Enabled while smallEnabled; strip/fill |
+| DBM / DBM | `smallColour` | `dbm.smallColour` | category | DBM Skin Options > Small Bars: Progress colour. Enabled while smallEnabled; category/accent |
+| DBM / DBM | `smallOpacity` | `dbm.smallOpacity` | 0.65 | DBM Skin Options > Small Bars: Background opacity. Enabled while smallEnabled; 0–1 step .01 (same as old 0–100%) |
+| DBM / DBM | `smallBorder` | `dbm.smallBorder` | true | DBM Skin Options > Small Bars: Accent border. Enabled while smallEnabled; global accent visibility retained |
+| DBM / DBM | `hugeEnabled` | `dbm.hugeEnabled` | true | DBM Skin Options > Big Bars: Style bars. Always editable when eligible |
+| DBM / DBM | `hugeLayout` | `dbm.hugeLayout` | fill | DBM Skin Options > Big Bars: Layout. Enabled while hugeEnabled; strip/fill |
+| DBM / DBM | `hugeColour` | `dbm.hugeColour` | category | DBM Skin Options > Big Bars: Progress colour. Enabled while hugeEnabled; category/accent |
+| DBM / DBM | `hugeOpacity` | `dbm.hugeOpacity` | 0.65 | DBM Skin Options > Big Bars: Background opacity. Enabled while hugeEnabled; 0–1 step .01 |
+| DBM / DBM | `hugeBorder` | `dbm.hugeBorder` | true | DBM Skin Options > Big Bars: Accent border. Enabled while hugeEnabled; global accent visibility retained |
+| DBM / DBM | `hugeGlyphs` | `dbm.hugeGlyphs` | true | DBM Skin Options > Mechanic Icons: Use custom mechanic icons. Enabled while hugeEnabled |
+| DBM / DBM | `hugeIconScale` | `dbm.hugeIconScale` | 1.0 | DBM Skin Options > Mechanic Icons: Mechanic icon scale. Enabled while hugeEnabled; .5–2.5 step .05 (old 50–250% step 5) |
+| DBM / DBM | `hugeIconAccent` | `dbm.hugeIconAccent` | true | DBM Skin Options > Mechanic Icons: Use accent colour. Enabled while hugeEnabled and hugeGlyphs |
+| DBM / DBM | `hugeIconColour` | `dbm.hugeIconR`, `dbm.hugeIconG`, `dbm.hugeIconB` | 1,1,1 | DBM Skin Options > Mechanic Icons: Custom icon colour. Three existing RGB channels; enabled for hugeEnabled + hugeGlyphs + accent off |
+| DBM / DBM | `rangeOpacity` | `dbm.rangeOpacity` | 0.85 | DBM Skin Options > Frames: Text range background. 0–1 step .01, equivalent to original percentage slider |
+| DBM / DBM | `radarOpacity` | `dbm.radarOpacity` | 0.85 | DBM Skin Options > Frames: Radar background. 0–1 step .01 |
+| DBM / DBM | `infoOpacity` | `dbm.infoOpacity` | 0.85 | DBM Skin Options > Frames: Info background. 0–1 step .01 |
+
+### Actions and resets
+
+| Addon / page | Action | Exact scope |
+| --- | --- | --- |
+| RXPGuides / Guides and Tools | `reset` | Delete restedXP; preserve rxp.arrow and native RestedXP options |
+| KiwiFarm / Guides and Tools | `reset` | Delete kiwiFarm; preserve native KiwiFarm preferences |
+| Spy / Guides and Tools | `reset` | Delete spy; preserve native Spy preferences |
+| DBM / DBM | `reset` | Restore all 19 DBM skin fields, not just selected section; preserve native DBM profile |
+| DBM / DBM | `preview` | Native DemoMode/CollapseForPreview action; unavailable if DemoMode is absent or during combat |
+| Collection / Setup | `diagnostics` | Existing on-demand LoaderDiagnostics, no settings |
+| Collection / Setup | `fallback` | Existing Blizzard settings canvas, no preference migration |
+
+### Existing access, intentional exclusions and differences
+
+- **All 50 skin toggles:** unchanged Core.Register -> EUI.RegisterSkin ->
+  Blizzard Skins+ > Window Skins > Third-Party Addons. The existing catalog
+  controls supported targets and enable state. Not copied into plugin storage.
+- **Commands:** `/euiskins` and `/fcskin` aliases retain status/list, on/off,
+  refresh and diagnostics. `/euiskins settings` is the new native entry.
+  `/euidetails`, `/euispy`, Details' quick-menu settings link and RXP/Spy
+  opacity links open the corresponding native category when supported.
+  `/euidetailsnative` remains a read-only registration diagnostic, intentionally
+  not a second Details skin selector. Diagnostics/refresh/status are actions,
+  not persistent settings; refresh/list remain commands.
+- **Fallbacks:** the old searchable canvas and its original shared legacy page
+  remain. ATT's injected slider, RareScanner's AceConfig opacity row, KiwiFarm's
+  generated menu, RXP/Spy direct menu setters and DBM's original timer-layout
+  selectors remain. The RXP/Spy dialogs and DBM side panel remain compatibility
+  fallbacks when native plugin access is unavailable.
+- **Dynamic controls:** KiwiFarm's generated percentages (including 95% menu
+  opacity) are covered by the same native sliders, not extra settings.
+  No original choice is lost. KiwiFarm opacity source is an existing virtual
+  provider control; it does not create an opacitySource SavedVariables key.
+- **Eligibility:** only active skin adapters for enabled, loaded targets expose
+  settings. A load-on-demand target must load normally first; nothing is
+  force-loaded to show its settings. Empty category tabs retain an explanatory
+  notice because EUI registration is a snapshot. This is intentional.
+- **Client/API conditions:** unsupported Forever style choices remain saved and
+  readable, but cannot be newly chosen in the native UI on Retail/unsupported
+  EUI. Spy's older menu can still save that ineffective choice; the runtime
+  falls back to Standard exactly as before. DBM custom colour uses the native
+  EUI picker; the old side-panel picker retains its native API availability
+  checks. Combat blocks plugin writes and actions.
+- **Native addon preferences are excluded:** Details title/timer/bar/button/profile
+  options and native Addonskins EUI selection; DBM positions/sizes, encounter
+  warnings and DBM profiles; KiwiFarm statistics layout/native opacity; Spy
+  class/KOS/status settings; RXP guide behavior; ATT completion/data filters;
+  RareScanner detection/sorting/filtering/alerts/maps/loot options. They belong
+  to their addons even when AddonSkins styles their controls.
+- **EUI's own theme/accent/font/skin-opacity preferences** remain EUI settings.
+  AddonSkins-specific overrides listed above are the only ones duplicated as
+  controls, sharing the same underlying keys.
+- **Internal state is not a user setting:** Details restoration backups,
+  DBM iconScaleVersion normalization/session panel drag state, fallback
+  settingsUI.lastAddonID, menu pools, frame positions managed by native addons
+  and caches. No new controls or migrations are created for these.
+
+### Exhaustive verification
+
+`tests/settings_coverage.lua` is invoked from all seven actual skin fixtures.
+It compares each native control with its original provider operation, including
+explicit same-value selections, min/max/toggle/enum values, RGB, dependencies,
+resets, saved-profile reuse and settings-module reinitialization. Live
+restoration state is reset between paired paths; native addon fixtures retain
+their existing functionality assertions. Every metadata key is checked against
+an independently enumerated expected list, so an absent control fails.
+
+`scripts/check_settings_coverage.py` checks the inventory against the published
+runtime tree and performs negative tests for both confirmed defects. Existing
+search, Retail/Forever API shapes, combat, disabled/late targets, fallback,
+performance and packaging suites remain in place. These are hosted/source-shaped
+checks, not actual WoW logout/login, pixel rendering or taint validation.
+
 ## Lifecycle and ownership
 
 SettingsUI's appearance callbacks now resolve their own adapter ID rather than

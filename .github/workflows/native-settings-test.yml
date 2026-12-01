@@ -34,6 +34,8 @@ jobs:
           ref: 5648e521a89d4715128aaf7fa3c7427790203b5e
           path: .baseline
           persist-credentials: false
+      - name: Published settings inventory and negative regressions
+        run: python3 scripts/check_settings_coverage.py
       - name: Five paired fallback navigation benchmark trials
         run: python3 scripts/benchmark_settings.py
       - name: Stage verified installation tree

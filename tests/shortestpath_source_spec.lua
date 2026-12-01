@@ -9,6 +9,14 @@ source=source:gsub('local frame, region, created, fontStrings = assert%(loadfile
     ..'context.baseline=os.getenv("SPF_BASELINE")=="1"; context.late=os.getenv("SPF_ORDER")=="late"; context.explicit=os.getenv("SPF_ORDER")=="explicit"\n'
     ..'context.case=os.getenv("SPF_CASE"); context.delay=os.getenv("SPF_ORDER")=="delayed"; frame, region = context.Decorate(frame, region)',1)
 source=source:gsub("env.ForeverCore = { QuestLogTabs = QuestLogTabs }","env.ForeverCore = { QuestLogTabs = QuestLogTabs }\ncontext.Install(env, ns)",1)
+if os.getenv("SPF_ORDER")=="embedded" then
+    local needle='setfenv(assert(loadfile("UI/ServicesPanel.lua")), env)("ShortestPathForever", ns)'
+    local at=assert(source:find(needle,1,true),"native load boundary")
+    local wrapped='ns.ForeverCoreHostChunks={}\\n'..needle
+        ..'\\nassert(ns.registered==nil and #ns.ForeverCoreHostChunks==1,"published chunk waits for native host readiness")'
+        ..'\\nlocal chunks=ns.ForeverCoreHostChunks; ns.ForeverCoreHostChunks=nil; chunks[1]("ShortestPathForever",ns)\\n'
+    source=source:sub(1,at-1)..wrapped..source:sub(at+#needle)
+end
 local extra=[==[
 local C=context
 ns.NearbyServices.State=function() return "ready" end

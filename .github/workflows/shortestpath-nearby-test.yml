@@ -28,7 +28,7 @@ jobs:
           export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
           export SPF_SOURCE=/tmp/spf-nearby-source
           cd "$SPF_SOURCE"
-          for order in early late delayed explicit; do
+          for order in early late delayed explicit embedded; do
             SPF_ORDER="$order" luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
           done
           for scenario in combat disabled missing retail protected secret version; do

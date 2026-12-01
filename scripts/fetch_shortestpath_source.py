@@ -67,16 +67,20 @@ with ZipFile(BytesIO(archive)) as z:
     packed=z.read("ShortestPathForever/UI/ServicesPanel.lua")
     reviewed=(DEST/"UI/ServicesPanel.lua").read_bytes()
     print("Panel packaging comparison:",len(packed),len(reviewed),"CRLF counts",packed.count(bytes((13,10))),reviewed.count(bytes((13,10))),"packaged SHA",hashlib.sha256(packed).hexdigest())
-    import difflib, re
-    before=reviewed.decode().splitlines()
-    after=packed.decode().splitlines()
-    for tag,a,b,c,d in difflib.SequenceMatcher(None,before,after,autojunk=False).get_opcodes():
-        if tag!="equal":
-            left=before[a:b];right=after[c:d]
-            print("Panel difference metadata:",tag,"repository lines",a+1,b,"archive lines",c+1,d,
-                  "comment-only",all(not x.strip() or x.lstrip().startswith("--") for x in left+right),
-                  "identifier sets",sorted(set(re.findall(r"[A-Za-z_][A-Za-z_0-9]*"," ".join(left))) ^ set(re.findall(r"[A-Za-z_][A-Za-z_0-9]*"," ".join(right)))))
-    assert packed.replace(bytes((13,10)),bytes((10,)))==reviewed.replace(bytes((13,10)),bytes((10,))),"Published panel differs beyond CRLF packaging"
+    # The official embed step wraps host files; verify that exact transformation, never
+    # broadly ignore executable differences. Parse only literal packaging constants.
+    import ast
+    with urlopen(f"https://raw.githubusercontent.com/cjber/shortest-path-forever/{PIN}/tools/forever_tools/embed.py",timeout=40) as response:
+        embed=response.read()
+    constants={}
+    for node in ast.parse(embed).body:
+        if isinstance(node,ast.Assign) and len(node.targets)==1 and isinstance(node.targets[0],ast.Name):
+            key=node.targets[0].id
+            if key in ("HEADER","FOOTER"): constants[key]=ast.literal_eval(node.value)
+    assert set(constants)=={"HEADER","FOOTER"}
+    normalize=lambda data: data.replace(bytes((13,10)),bytes((10,)))
+    assert normalize(packed)==constants["HEADER"]+normalize(reviewed)+constants["FOOTER"],"Published panel differs from exact verified embed transformation"
+    print("Verified exact native deferred-chunk packaging:",hashlib.sha256(embed).hexdigest())
     # Exercise the actual published bytes, not a silently substituted source version.
     (DEST/"UI/ServicesPanel.lua").write_bytes(packed)
-print("Published archive verified:",digest,"TOC version",version,"panel code matches after CRLF-only normalization; tests use published bytes")
+print("Published archive verified:",digest,"TOC version",version,"panel body matches exact deferred wrapper plus line endings; tests use published bytes")

@@ -501,6 +501,16 @@ end
 local combinedElapsed = (os.clock()-combinedStart)*1000
 assert(app.counts.frames==combinedFrames and app.counts.art==combinedArt and writes==combinedWrites,
     "Spy/RestedXP navigation allocated or saved preferences")
+-- Native/cached provider callbacks must ignore a different open canvas selection.
+local nativeProviders = ns.GetAddonSettingsProviders()
+local oldSpyOpacity = spyValues.opacity
+nativeProviders.RXPGuides.options[2].set(47)
+assert(rxp.settingsAppearance.get("opacity") == 47 and spyValues.opacity == oldSpyOpacity)
+assert(nativeProviders.RXPGuides.options[2].get() == 47 and Controls("Slider")[1]:GetValue() == oldSpyOpacity,
+    "provider inherited another addon's selected fallback adapter")
+nativeProviders.Spy.options[2].set(29)
+assert(spyValues.opacity == 29 and rxp.settingsAppearance.get("opacity") == 47)
+assert(Controls("Slider")[1]:GetValue() == 29)
 app.opened:Hide()
 local closedReads, closedWrites = app.counts.info, app.counts.writes
 for _=1,1000 do

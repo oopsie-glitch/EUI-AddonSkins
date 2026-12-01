@@ -25,6 +25,7 @@ jobs:
         env:
           EUI_PLUGIN_SOURCE: /tmp/eui-plugin-api.lua
           EUI_SEARCH_SOURCE: /tmp/eui-plugin-search.lua
+          EUI_CLIENT_SOURCE: /tmp/eui-plugin-client.lua
           PLUGIN_BENCH: '1'
         run: python3 scripts/package.py
       - name: Checkout released baseline for paired UI benchmarks

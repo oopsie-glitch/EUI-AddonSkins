@@ -6,6 +6,17 @@ local keys = {"EllesmereUI", "EUIAddonSkinsDB", "CreateFrame", "InCombatLockdown
     "SlashCmdList", "InterfaceOptionsFrame_OpenToCategory"}
 local saved = {}
 for _, key in ipairs(keys) do saved[key] = {rawget(_G, key)} end
+if os.getenv("EUI_CLIENT_SOURCE") then
+    for _, iface in ipairs({16001, 120100, 120105}) do
+        local env = setmetatable({
+            GetBuildInfo=function() return "fixture", "fixture", "fixture", iface end,
+            CreateFrame=function() error("supported client unexpectedly entered the EUI blocker") end,
+        }, {__index=_G})
+        assert(loadfile(os.getenv("EUI_CLIENT_SOURCE"), "t", env))()
+        assert(not rawget(env, "EUI_CLIENT_BLOCKED"))
+        assert((rawget(env, "EUI_CLIENT_FOREVER") == true) == (iface == 16001))
+    end
+end
 local function Setup(forever, old, db, late)
     local h = {frames={}, rows={}, sections={}, counts={writes=0, builds=0, refreshes=0, invalidations=0, registrations=0},
         loaded={}, modules={}, errors={}, prebuild=false, combat=false, opened=false}

@@ -168,6 +168,20 @@ for _, forever in ipairs({false,true}) do
         assert(#h.rows==0 and #h.sections==1 or h.searchFactory, "inactive addon controls became searchable")
 
         for _,id in ipairs({"Details","RXPGuides","AllTheThings","RareScanner","KiwiFarm","Spy","DBM"}) do h:Add(id) end
+        for _,page in ipairs({"Meters and Alerts","Guides and Tools","DBM"}) do
+            h:Build("Options",page)
+            local labels={}
+            for _,row in ipairs(h.rows) do labels[row.text]=(labels[row.text] or 0)+1 end
+            local frames=#h.frames
+            h:Build("Options",page,true)
+            local indexed={}
+            for _,row in ipairs(h.rows) do indexed[row.text]=(indexed[row.text] or 0)+1 end
+            for label,count in pairs(labels) do
+                assert((indexed[label] or 0)>=count,"search omitted a setting: "..label)
+            end
+            assert(#h.frames==frames and h.counts.writes==0 and EUIAddonSkinsDB==nil,
+                "full settings search built UI or wrote preferences")
+        end
         h:Build("Options","Meters and Alerts")
         assert(h:Row("Legacy Details! Styling").getValue()==false)
         assert(h:Row("Skin menus and options").getValue()==true and h:Row("Style Tiny Threat").getValue()==false)

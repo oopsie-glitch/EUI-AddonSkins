@@ -569,7 +569,10 @@ ns.RegisterSettingsProvider("RXPGuides", {label="RestedXP", options={
 
 -- Appearance providers delegate to the active adapter.
 local function Handler(id)
-    local module = ActiveModule(id)
+    -- The open fallback canvas already resolved eligibility. Reuse that adapter
+    -- only for the same ID; native pages must never inherit another selection.
+    local module = ui and ui.open and ui.module
+    if not module or module.id ~= id then module = ActiveModule(id) end
     return module and module.settingsAppearance
 end
 

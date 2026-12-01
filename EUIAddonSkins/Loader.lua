@@ -45,6 +45,7 @@ ns.skinCatalog = {
     {id = "RCLootCouncil", label = "RCLootCouncil", targets = {"RCLootCouncil"}},
     {id = "RXPGuides", label = "RestedXP Guides", targets = {"RXPGuides"}},
     {id = "Scrap", label = "Scrap", targets = {"Scrap", "Scrap_Merchant", "Scrap_Config"}},
+    {id = "ShortestPathForever", label = "Shortest Path Forever - Nearby Services", targets = {"ShortestPathForever"}},
     {id = "Simulationcraft", label = "SimulationCraft", targets = {"Simulationcraft"}},
     {id = "Spy", label = "Spy", targets = {"Spy"}},
     {id = "TalentLoadoutManager", label = "Talent Loadout Manager", targets = {"TalentLoadoutManager"}},

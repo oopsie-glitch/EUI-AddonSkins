@@ -1,0 +1,47 @@
+# Shortest Path Forever Nearby Services experiment
+
+Development-only prototype based on EUI AddonSkins v1.6.9. Not a release or approved visual design. Original investigation: [PR #113](https://github.com/oopsie-glitch/EUI-AddonSkins/pull/113), which remains unchanged.
+
+## Source and compatibility
+
+Reviewed SPF v1.51.4, commit a2300c706c89fae738bc8df55d082d620bead465; matching ForeverCore v1.17.8, commit 9b00dd312003bd2cef967599e9f04bb7651a26af. This prototype fails closed on other SPF versions, Retail, missing targets, forbidden/protected objects or unsupported panel structure. No upstream code/media is packaged. Source fixtures download to the secret-free hosted runner only; logs contain hashes/results, not source dumps.
+
+## Ownership and discovery
+
+The named ShortestPathForeverServicesPanel is SPF-owned but parented to shared QuestMapFrame. The adapter inspects only its static subtree (depth at most 3, at most 48 nodes); it never walks a map host or UIParent. It validates one search edit box, one owned scroll frame and the native content/header/list structure.
+
+Initial discovery is coalesced once per relevant addon-load event and login, plus the initial activation. Events are consumed, unrelated addons are ignored, and bootstrap listeners are removed after success. No recurring timer, OnUpdate or map-child script is added. A rare later callback/unsupported load order may require an explicit /euiskins refresh after opening Nearby Services. That is a documented limitation, not full first-frame certification.
+
+A source-verified object-specific post-hook on the owned content's SetHeight observes the tail of UI/ServicesPanel.lua Refresh (:774). Native rows, states, tooltips and click bindings have already been assigned. Ranking/UpdateRow never calls this setter. An unchanged child count plus unchanged theme returns without hierarchy traversal or cosmetic writes. The pinned pool only appends children; growth triggers discovery of that owned list, not the panel tree. Same-count replacement is outside the pinned implementation and requires a new source review.
+
+One additional post-hook repairs only the owned background texture when Art.CoverFrame resets its atlas on resize. No native function or script is replaced. Hooks on pre-existing objects cannot be uninstalled; disabled callbacks are guarded and do not style. The native source's no-OnShow/OnHide map policy is retained.
+
+## Visual scope
+
+- Existing quest-log panel background becomes the current EUI matte panel color/opacity; no duplicated fill or new regions.
+- Existing search background/border textures and placeholder typography use EUI theme sources; input, clear icon, focus, Enter/Escape scripts and geometry remain native.
+- Header/row/devider atlases are replaced only on verified owned structures. Header names receive EUI accent; native item/service icons, upgrades, text contents, rarity markup and data colors remain native.
+- Existing checkbox state textures and scrollbar thumb receive restrained theme styling. Button objects, script bindings, anchors, hit regions and all navigation/filter state remain native.
+- No new UI textures, FontStrings or decoration frames. One non-map event frame manages bounded bootstrap/combat work.
+- Shared tab chrome, map buttons/pins/lines, menus, tooltips, navigation arrow, Compass, Journey Stops, Farming, tracker and other addons are excluded. Native collapse glyphs and unverified border/scrollbar-arrow artwork remain native for this first prototype.
+
+## Theme, combat and disable
+
+Only changed theme values invalidate cosmetics. Hidden panels defer theme work until the next native completed refresh. Ranking and travel-time paints do not call the adapter. Combat defers eligible mutations; protected/forbidden objects are skipped. Explicit toggle/look refresh restores saved cosmetic properties only, not profiles or SavedVariables; collection-wide enable/disable follows the existing reload convention. Native row pools are not duplicated; cosmetic records use weak keys and store no routing/row identity data.
+
+## Validation and acceptance
+
+Dedicated read-only GitHub Actions fetches the exact upstream panel and executes its complete native services-panel spec with the adapter installed before/after construction and after a missed bootstrap. Its original assertions remain intact. Test-only client/art fixtures represent native templates; this is not execution in WoW. Additional cases cover row growth/reuse, a 250-section stress pool, 2,000 theme changes, warm traversal/write counters, disabled/missing/Retail/version/protected/secret guards and combat recovery. Full EUI regression/package validation runs separately. Benchmark native and skin configurations use identical fixtures and native pool workloads in five fresh LuaJIT states.
+
+Pending hosted results and exact package verification are recorded in the draft PR after CI. Mocks cannot prove live rendering, gamepad taint safety, secret-value engine behavior or FPS.
+
+## In-game checklist
+
+1. Install the one-folder test ZIP with SPF 1.51.4, matching ForeverCore and EUI; leave all navigation settings unchanged.
+2. Open Nearby Services through its side tab, map button and /spfnear; test fresh login, /reload and warm map reopen. If initially native, try /euiskins refresh and report the entry path.
+3. Search/clear/Enter/Escape, expand/collapse categories, toggle map filters, click service/item rows and check tooltips/item links. Confirm destinations and prices/times/data are unchanged.
+4. Test QuestieDB available/loading/missing; change zones/maps; test large results and repeated scrolling/reuse.
+5. Check native shared tabs, map pins, panning/zooming, OpenMap and other map addons remain unchanged.
+6. Change theme/accent/opacity and UI scale, including while hidden; test combat entry/recovery, disabled skin and repeated alert/UI lifecycles.
+7. Test both mouse and gamepad map close/reopen and menu navigation with Lua/taint logging. Stop using the prototype and report any protected-action error.
+8. Review visuals in-game before approval. Do not merge or publish this experiment.

@@ -1,0 +1,84 @@
+name: Shortest Path Nearby experimental source and package
+on:
+  push:
+    branches: [skin/shortest-path-nearby-experiment]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install isolated Lua runtimes
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0 luajit
+      - name: Full regression and package validation
+        run: python3 scripts/package.py
+      - name: Fetch and verify pinned public source (no source logging)
+        run: python3 scripts/fetch_shortestpath_source.py
+      - name: Actual upstream panel spec with experimental skin
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_SOURCE=/tmp/spf-nearby-source
+          cd "$SPF_SOURCE"
+          for order in early late explicit; do
+            SPF_ORDER="$order" luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
+          done
+          for scenario in combat disabled missing retail protected secret version; do
+            SPF_CASE="$scenario" luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
+          done
+      - name: Five-trial native and skinned workloads
+        run: python3 scripts/benchmark_shortestpath.py
+      - name: Stage verified runtime only
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile('EUIAddonSkins.zip') as archive:
+              archive.extractall('/tmp/spf-nearby-install')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: package
+        with:
+          name: ShortestPathNearby-test-${{ github.sha }}
+          path: /tmp/spf-nearby-install
+          if-no-files-found: error
+          retention-days: 14
+  verify_uploaded:
+    needs: verify
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+          python3 scripts/package.py
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.verify.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/spf-nearby-downloaded
+          merge-multiple: true
+      - name: Compare exact uploaded installation against commit
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import hashlib
+          root=Path('/tmp/spf-nearby-downloaded')
+          with ZipFile('EUIAddonSkins.zip') as archive:
+              expected=set(archive.namelist())
+              actual={p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}
+              assert actual==expected, (actual-expected,expected-actual)
+              for name in sorted(expected):
+                  assert archive.read(name)==(root/name).read_bytes(), name
+              print('Verified exact uploaded installation:',len(expected),'files; runtime SHA', '${{ github.sha }}')
+          PY

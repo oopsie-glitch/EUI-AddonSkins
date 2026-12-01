@@ -1,0 +1,116 @@
+-- Runs the pinned upstream's complete Nearby panel spec, preserving its assertions.
+local sourceRoot=os.getenv("SPF_SOURCE")
+if not sourceRoot then print("SKIP: Shortest Path pinned source test (dedicated CI)"); return end
+local ours=assert(os.getenv("EUI_TEST_ROOT"))
+local file=assert(io.open(sourceRoot.."/tests/services_panel_spec.lua")); local source=file:read("*a"); file:close()
+source=source:gsub('local frame, region, created, fontStrings = assert%(loadfile%("tests/services_panel_frames.lua"%)%)%(%)',
+    'local frame, region, created, fontStrings = assert(loadfile("tests/services_panel_frames.lua"))()\n'
+    ..'local context = dofile(os.getenv("EUI_TEST_ROOT").."/tests/shortestpath_harness.lua")\n'
+    ..'context.baseline=os.getenv("SPF_BASELINE")=="1"; context.late=os.getenv("SPF_ORDER")=="late"; context.explicit=os.getenv("SPF_ORDER")=="explicit"\n'
+    ..'context.case=os.getenv("SPF_CASE"); frame, region = context.Decorate(frame, region)',1)
+source=source:gsub("env%._G = env","env._G = env\ncontext.Install(env, ns)",1)
+local extra=[==[
+local C=context
+ns.NearbyServices.State=function() return "ready" end
+env.ForeverCore.QuestLogTabs.Select("services")
+search:SetText(""); ns.RefreshServiceFilters(); pump()
+if C.combat then C.combat=false; C.Fire("PLAYER_REGEN_ENABLED"); C.Flush() end
+if C.inactive then assert(C.hooks==0,"unsupported/disabled/secret/protected cases remain native"); C.baseline=true end
+if C.explicit and not C.baseline then
+    assert(C.hooks==0,"no recurring retry after missed bootstrap")
+    C.module.refresh(); C.Flush()
+end
+if not C.baseline then
+    assert(C.hooks==2,"only owned content height and background atlas hooks")
+    assert(search.Instructions.face=="eui-font","owned placeholder font")
+    panel.regions[1]:SetAtlas("QuestLog-main-background")
+    assert(panel.regions[1].file=="solid","native resize atlas reset is repaired without map scripts")
+    assert(panel.scripts.OnShow==nil and panel.scripts.OnHide==nil)
+    local sourceHooks=C.hooks
+    local beforeFrames,reads,writes=#created,C.childReads,C.colorWrites
+    for _=1,1000 do ns.RefreshServiceFilters() end
+    assert(#created==beforeFrames and C.hooks==sourceHooks,"no pool or hook growth")
+    assert(C.childReads==reads and C.colorWrites==writes,"warm native refresh: no skin traversal/writes")
+    local nativeRow
+    for _,f in ipairs(created) do if f.Label and f.Filter then nativeRow=f; break end end
+    assert(nativeRow and nativeRow.Label.face=="eui-font")
+    assert(nativeRow.Icon.icon and nativeRow.Icon.file~="solid","native item/service art preserved")
+    local existing=ns.NearbyServices.Sections
+    ns.NearbyServices.Sections=function(...)
+        local sections=existing(...)
+        for i=1,250 do
+            sections[#sections+1]={section="extra"..i,label="Extra",count=1,rows={
+                {id="extra"..i,group=groups[2],npc=places.bank[1]}}}
+        end
+        return sections
+    end
+    ns.RefreshServiceFilters()
+    local expanded=#created
+    ns.RefreshServiceFilters()
+    assert(#created==expanded and C.hooks==sourceHooks,"expanded pool is reused")
+    local active=0
+    for _,f in ipairs(created) do
+        if f.Label and f.Item and f:IsShown() then
+            assert(f.Label.face=="eui-font","late rows styled"); active=active+1
+        end
+    end
+    assert(active>250,"large current result set")
+    ns.NearbyServices.Sections=existing
+    ns.RefreshServiceFilters()
+    local cacheWrites=C.colorWrites
+    C.looks(); C.Flush()
+    assert(C.colorWrites==cacheWrites,"unchanged theme is a no-op")
+    for i=1,2000 do
+        C.accent={0.1,i%2==0 and 0.6 or 0.7,0.8}; C.looks(); C.Flush()
+    end
+    assert(C.hooks==sourceHooks and #created==expanded,"theme cycles add no native UI objects/hooks")
+    -- Simulate native shared tab host hiding its panel, not just its callback.
+    ns.registered.spec.shown(false); panel:Hide()
+    local closedReads,closedWrites=C.childReads,C.colorWrites
+    C.accent={0.2,0.5,0.7}; C.looks(); C.Flush()
+    panel.scripts.OnEvent(panel,"ZONE_CHANGED")
+    assert(C.childReads==closedReads and C.colorWrites==closedWrites,"closed theme/data do no traversal or cosmetic writes")
+    env.ForeverCore.QuestLogTabs.Select("services")
+    C.combat=true
+    C.accent={0.3,0.5,0.7}; C.looks(); C.Flush()
+    C.combat=false; C.Fire("PLAYER_REGEN_ENABLED"); C.Flush()
+    assert(C.hooks==sourceHooks,"recovery reuses hooks")
+    C.enabled=false; C.looks(); C.Flush()
+    assert(search.Instructions.face=="native-font","disabled restores owned native font")
+    C.enabled=true; C.module.refresh(); C.Flush()
+    assert(search.Instructions.face=="eui-font","reenable reuses owned art")
+end
+if C.baseline then
+    local existing=ns.NearbyServices.Sections
+    ns.NearbyServices.Sections=function(...)
+        local sections=existing(...)
+        for i=1,250 do sections[#sections+1]={section="extra"..i,label="Extra",count=1,rows={{id="extra"..i,group=groups[2],npc=places.bank[1]}}} end
+        return sections
+    end
+    ns.RefreshServiceFilters(); ns.NearbyServices.Sections=existing; ns.RefreshServiceFilters()
+end
+local function measure(fn)
+    collectgarbage("collect"); local start=os.clock()
+    for _=1,1000 do fn(); pump() end
+    return (os.clock()-start)*1000
+end
+local warm=measure(function() ns.RefreshServiceFilters() end)
+local open=measure(function()
+    ns.registered.spec.shown(false); panel:Hide()
+    env.ForeverCore.QuestLogTabs.Select("services")
+end)
+local queryTime=measure(function()
+    search:SetText(search:GetText()=="" and "bank" or "")
+end)
+local themeTime=measure(function()
+    if C.looks then C.accent={0.1,C.accent[2]==0.6 and 0.7 or 0.6,0.8}; C.looks(); C.Flush() end
+end)
+local framesBefore,hooksBefore=#created,C.hooks
+collectgarbage("collect"); local mem=collectgarbage("count")
+for _=1,1000 do ns.RefreshServiceFilters() end
+collectgarbage("collect"); local retained=collectgarbage("count")-mem
+assert(#created==framesBefore and C.hooks==hooksBefore,"stable warmed resource counts")
+print(string.format("SPF_BENCH baseline=%s order=%s activation_ms=%.4f first_open_ms=%.4f refresh_1000_ms=%.4f reopen_1000_ms=%.4f query_1000_ms=%.4f theme_1000_ms=%.4f retained_KiB=%.4f frames=%d hooks=%d",
+    tostring(C.baseline),os.getenv("SPF_ORDER") or "early",C.activation or 0,C.firstOpen or 0,warm,open,queryTime,themeTime,retained,#created,C.hooks))
+]==]
+assert(loadstring(source.."\n"..extra,"@source-backed-nearby-panel"))()

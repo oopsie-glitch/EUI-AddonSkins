@@ -1,0 +1,305 @@
+local _, ns = ...
+
+local function DefineSkin()
+    ns.RegisterModule("ShortestPathForever", "Shortest Path Forever - Nearby Services", function()
+        local build = GetBuildInfo and select(4, GetBuildInfo())
+        return not (issecretvalue and issecretvalue(build)) and type(build) == "number"
+            and build >= 16000 and build < 20000 and type(_G.ShortestPathForever) == "table"
+            and type(_G.ShortestPathForever.API) == "table"
+    end, function(S, module)
+        -- Source-pinned prototype. No map-child scripts, new artwork or shared-host hooks.
+        local version = C_AddOns and C_AddOns.GetAddOnMetadata
+            and C_AddOns.GetAddOnMetadata("ShortestPathForever", "Version")
+        if version ~= "v1.51.4" and version ~= "1.51.4" then
+            if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(
+                "EUI AddonSkins: Nearby Services prototype requires reviewed Shortest Path Forever 1.51.4.") end
+            return
+        end
+        local textures, fonts = setmetatable({}, {__mode = "k"}), setmetatable({}, {__mode = "k"})
+        local root, content, list, background
+        local generation, dirty, lastCount, applying, restored = 1, true, -1, false, false
+        local pending, queued, exhausted = false, false, {}
+        local events = CreateFrame("Frame")
+        local Discover, Apply, Restore
+        local function Secret(value) return issecretvalue and issecretvalue(value) end
+        local function Allowed(f)
+            if Secret(f) or (type(f) ~= "table" and type(f) ~= "userdata")
+                or type(f.GetObjectType) ~= "function" then return false end
+            local forbidden = f.IsForbidden and f:IsForbidden()
+            if Secret(forbidden) or forbidden then return false end
+            local protected = f.IsProtected and f:IsProtected()
+            if Secret(protected) or protected then return false end
+            return true
+        end
+        local function Owned(f)
+            for _ = 1, 10 do
+                if f == root then return true end
+                if not Allowed(f) or not f.GetParent then return false end
+                f = f:GetParent()
+            end
+            return false
+        end
+        local function Visible()
+            if not root then return false end
+            local shown = root.IsVisible and root:IsVisible()
+            return not Secret(shown) and shown == true
+        end
+        local function Defer()
+            pending = true
+            events:RegisterEvent("PLAYER_REGEN_ENABLED")
+        end
+        local function Combat()
+            if InCombatLockdown and InCombatLockdown() then Defer(); return true end
+        end
+        local function Kind(f, name)
+            return Allowed(f) and f:GetObjectType() == name
+        end
+        local function Coords(t)
+            if not t.GetTexCoord then return end
+            local values = {t:GetTexCoord()}
+            for _, value in ipairs(values) do if Secret(value) then return end end
+            return values
+        end
+        local function PaintTexture(t, role, reset)
+            if not Kind(t, "Texture") or not Owned(t) then return end
+            local state = textures[t]
+            if not state then
+                local atlas = t.GetAtlas and t:GetAtlas()
+                local path = t.GetTexture and t:GetTexture()
+                if Secret(atlas) or Secret(path) then return end
+                local r,g,b,a = t:GetVertexColor()
+                if Secret(r) or Secret(g) or Secret(b) or Secret(a) then return end
+                state = {atlas = atlas, path = path, vertex = {r,g,b,a}, role = role}
+                textures[t] = state
+            end
+            if state.generation == generation and not reset then return end
+            local coords = Coords(t)
+            if not coords then return end
+            local r,g,b,a = S.GetPanelColor()
+            local ar,ag,ab = S.GetAccentColor()
+            if role == "hover" then r,g,b,a = ar,ag,ab,0.12
+            elseif role == "check" then r,g,b,a = ar,ag,ab,0.85
+            elseif role == "disabledCheck" then r,g,b,a = ar,ag,ab,0.25
+            elseif role == "pressed" then r,g,b,a = ar,ag,ab,0.2
+            elseif role == "thumb" then r,g,b,a = ar,ag,ab,0.65
+            elseif role == "divider" then a = a * 0.35
+            elseif role == "row" then a = a * 0.4 end
+            if reset or state.r ~= r or state.g ~= g or state.b ~= b or state.a ~= a then
+                t:SetColorTexture(r,g,b,a)
+                t:SetTexCoord(unpack(coords))
+                t:SetVertexColor(1,1,1,1)
+                state.r,state.g,state.b,state.a = r,g,b,a
+            end
+            state.generation = generation
+        end
+        local function Font(f, accent)
+            if not Kind(f, "FontString") or not Owned(f) or not f.GetFont then return end
+            local face,size,flags = f:GetFont()
+            if Secret(face) or Secret(flags) or not ns.IsValidFontHeight(size) then return end
+            local state = fonts[f]
+            if not state then
+                local r,g,b,a = f:GetTextColor()
+                if Secret(r) or Secret(g) or Secret(b) or Secret(a) then return end
+                state = {face = face, size = size, flags = flags or "", color = {r,g,b,a}, accent = accent}
+                fonts[f] = state
+            end
+            if state.generation == generation then return end
+            local target, targetFlags = S.GetFont()
+            if target and (face ~= target or (flags or "") ~= (targetFlags or "")) then
+                f:SetFont(target, size, targetFlags or "")
+            end
+            if state.accent then
+                local r,g,b = S.GetAccentColor()
+                if state.r ~= r or state.g ~= g or state.b ~= b then
+                    f:SetTextColor(r,g,b); state.r,state.g,state.b = r,g,b
+                end
+            end
+            state.generation = generation
+        end
+        local function Regions(f, callback)
+            for _, r in ipairs({f:GetRegions()}) do callback(r) end
+        end
+        local function Row(f)
+            if not Allowed(f) or not Owned(f) then return end
+            if f.Label and f.Time and f.Icon and f.Item then
+                -- Only this constructor's cosmetic row atlases; keep item/service art and text colours.
+                Regions(f, function(t)
+                    local state = textures[t]
+                    local atlas = state and state.atlas or t.GetAtlas and t:GetAtlas()
+                    if not Secret(atlas) and atlas == "common-button-list-large" then PaintTexture(t, "row")
+                    elseif not Secret(atlas) and atlas == "common-button-list-large-hover" then PaintTexture(t, "hover") end
+                end)
+                Font(f.Label); Font(f.Time); if f.Detail then Font(f.Detail) end
+                if Allowed(f.Filter) then
+                    for _, getter in ipairs({"GetNormalTexture","GetPushedTexture","GetHighlightTexture",
+                        "GetCheckedTexture","GetDisabledCheckedTexture"}) do
+                        local t = f.Filter[getter] and f.Filter[getter](f.Filter)
+                        PaintTexture(t, getter == "GetHighlightTexture" and "hover"
+                            or getter == "GetCheckedTexture" and "check"
+                            or getter == "GetDisabledCheckedTexture" and "disabledCheck"
+                            or getter == "GetPushedTexture" and "pressed" or "row")
+                    end
+                end
+            elseif f.Name and f.Count and f.CollapseButton then
+                Regions(f, function(t)
+                    local state = textures[t]
+                    local atlas = state and state.atlas or t.GetAtlas and t:GetAtlas()
+                    if not Secret(atlas) and atlas == "common-button-list-collapseExpand" then
+                        PaintTexture(t, t:GetDrawLayer() == "HIGHLIGHT" and "hover" or "row")
+                    end
+                end)
+                Font(f.Name, true); Font(f.Count)
+            elseif Kind(f, "Frame") then
+                Regions(f, function(t)
+                    local state = textures[t]
+                    local atlas = state and state.atlas or t.GetAtlas and t:GetAtlas()
+                    if not Secret(atlas) and atlas == "QuestLog-frame-devider" then PaintTexture(t, "divider") end
+                end)
+            end
+        end
+        Restore = function()
+            if restored or not root then return end
+            if Combat() then return end
+            applying = true
+            for t, state in pairs(textures) do
+                if Allowed(t) and Owned(t) then
+                    local coords = Coords(t)
+                    if state.atlas then t:SetAtlas(state.atlas) else t:SetTexture(state.path) end
+                    if coords then t:SetTexCoord(unpack(coords)) end
+                    t:SetVertexColor(unpack(state.vertex))
+                    state.generation, state.r,state.g,state.b,state.a = nil,nil,nil,nil,nil
+                end
+            end
+            for f, state in pairs(fonts) do
+                if Allowed(f) and Owned(f) then
+                    f:SetFont(state.face, state.size, state.flags)
+                    if state.accent then f:SetTextColor(unpack(state.color)) end
+                    state.generation = nil
+                end
+            end
+            applying, restored, dirty = false, true, true
+        end
+        Apply = function(force)
+            if applying then return end
+            if not ns.IsEnabled(module) then Restore(); return end
+            if Combat() or not Allowed(root) or not Visible() then return end
+            local count = list:GetNumChildren()
+            if Secret(count) or type(count) ~= "number" then return end
+            if not dirty and not force and count == lastCount then return end
+            applying, restored = true, false
+            if dirty then
+                for t,state in pairs(textures) do if Owned(t) then PaintTexture(t, state.role) end end
+                for f,state in pairs(fonts) do if Owned(f) then Font(f, state.accent) end end
+            end
+            if count ~= lastCount then
+                -- The pinned native pool is append-only. Walk this owned list only when it grows.
+                for _, child in ipairs({list:GetChildren()}) do Row(child) end
+                lastCount = count
+            end
+            dirty, applying = false, false
+        end
+        Discover = function()
+            if not ns.IsEnabled(module) then Restore(); return end
+            if Combat() then return end
+            if root then Apply(); return end
+            local candidate = _G.ShortestPathForeverServicesPanel
+            if not Allowed(candidate) or candidate:GetParent() ~= _G.QuestMapFrame then return end
+            local foundScroll, search, scrolls, searches, visited = nil,nil,0,0,0
+            local function Visit(f, depth)
+                visited = visited + 1
+                if visited > 48 or depth > 3 or not Allowed(f) then return end
+                if Kind(f, "ScrollFrame") and f.GetScrollChild then
+                    scrolls = scrolls + 1; foundScroll = f
+                elseif Kind(f, "EditBox") and f.Instructions then searches = searches + 1; search = f
+                else
+                    for _, child in ipairs({f:GetChildren()}) do Visit(child, depth + 1) end
+                end
+            end
+            Visit(candidate, 0)
+            if scrolls ~= 1 or searches ~= 1 or visited > 48 then return end
+            local sc = foundScroll:GetScrollChild()
+            if not Allowed(sc) then return end
+            local children = {sc:GetChildren()}
+            if #children ~= 1 then return end
+            local nextContent, nextList = children[1]
+            if not Allowed(nextContent) then return end
+            local header
+            for _, child in ipairs({nextContent:GetChildren()}) do
+                local fontCount, textureCount = 0, 0
+                Regions(child, function(r)
+                    if Kind(r, "FontString") then fontCount = fontCount + 1
+                    elseif Kind(r, "Texture") then textureCount = textureCount + 1 end
+                end)
+                if fontCount == 1 and textureCount == 0 then nextList = child
+                elseif fontCount == 2 and textureCount == 1 then header = child end
+            end
+            if not Allowed(nextList) or not Allowed(header) then return end
+            root, content, list = candidate, nextContent, nextList
+            events:UnregisterEvent("ADDON_LOADED"); events:UnregisterEvent("PLAYER_LOGIN")
+            Regions(root, function(t)
+                local atlas = t.GetAtlas and t:GetAtlas()
+                if not Secret(atlas) and atlas == "QuestLog-main-background" then
+                    background = t; PaintTexture(t, "surface")
+                    -- Art.CoverFrame resets this owned atlas on native resize, not on ranking updates.
+                    hooksecurefunc(t, "SetAtlas", function()
+                        if applying then return end
+                        if not ns.IsEnabled(module) then Restore(); return end
+                        if Combat() or not Visible() then dirty = true; return end
+                        PaintTexture(t, "surface", true)
+                    end)
+                end
+            end)
+            Regions(search, function(t)
+                if Kind(t, "Texture") then
+                    local layer = t:GetDrawLayer()
+                    if layer == "BACKGROUND" or layer == "BORDER" then PaintTexture(t, "surface") end
+                elseif Kind(t, "FontString") then Font(t) end
+            end)
+            Font(search.Instructions)
+            Regions(header, function(t) if Kind(t, "FontString") then Font(t, true) end end)
+            Regions(list, function(t) if Kind(t, "FontString") then Font(t) end end)
+            local bar = foundScroll.ScrollBar
+            if Allowed(bar) and bar.GetThumbTexture then PaintTexture(bar:GetThumbTexture(), "thumb") end
+            -- Refresh's rows/state are complete here; UpdateRow/ranking never uses this setter.
+            hooksecurefunc(content, "SetHeight", function() Apply() end)
+            Apply(true)
+        end
+        local function QueueDiscovery()
+            if queued then return end
+            queued = true
+            C_Timer.After(0, function() queued = false; Discover() end)
+        end
+        events:RegisterEvent("ADDON_LOADED")
+        events:RegisterEvent("PLAYER_LOGIN")
+        events:SetScript("OnEvent", function(_, event, name)
+            if event == "PLAYER_REGEN_ENABLED" then
+                events:UnregisterEvent(event)
+                if pending then pending = false; Discover() end
+            elseif event == "PLAYER_LOGIN" then
+                events:UnregisterEvent(event); QueueDiscovery()
+            elseif (name == "ShortestPathForever" or name == "Blizzard_WorldMap") and not exhausted[name] then
+                exhausted[name] = true; QueueDiscovery()
+            end
+        end)
+        module.refresh = function() dirty = true; QueueDiscovery() end
+        local function Look()
+            local r,g,b,a = S.GetPanelColor()
+            local ar,ag,ab = S.GetAccentColor()
+            local path,flags = S.GetFont()
+            return {r,g,b,a,ar,ag,ab,path,flags or ""}
+        end
+        local look = Look()
+        if S.OnLooksChanged then S.OnLooksChanged(function()
+            local nextLook, changed = Look(), false
+            for i = 1,9 do if nextLook[i] ~= look[i] then changed = true; break end end
+            if not changed and ns.IsEnabled(module) then return end
+            look = nextLook
+            generation, dirty = generation + 1, true
+            if not ns.IsEnabled(module) then Restore()
+            elseif Visible() then QueueDiscovery() end
+        end) end
+        QueueDiscovery()
+    end)
+end
+if ns.RegisterSkinDefinition then ns.RegisterSkinDefinition("ShortestPathForever", DefineSkin)
+else DefineSkin() end

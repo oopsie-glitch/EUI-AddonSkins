@@ -52,4 +52,4 @@ The upstream simulator pins Gethe/wow-ui-source b401e0332adfbf0460d319b06d8ea292
 
 ## Published archive gate
 
-The source workflow also downloads the official v1.51.4 Forever release ZIP, verifies its published SHA-256 dd6792a7c55b9cf53cb58107bca68fc93d482897cac921a8a6188263e9511efc, checks the packaged TOC version against the runtime gate, and compares packaged UI/ServicesPanel.lua byte-for-byte with the reviewed source. The upstream archive remains test input only and is never redistributed in the installable EUI package.
+The source workflow also downloads the official v1.51.4 Forever release ZIP, verifies its published SHA-256 dd6792a7c55b9cf53cb58107bca68fc93d482897cac921a8a6188263e9511efc, checks the packaged TOC version against the runtime gate, and compares packaged UI/ServicesPanel.lua with the reviewed source allowing only CRLF/LF packaging differences. It records both lengths/line-ending counts and the packaged file hash, rejects other differences, and runs the fixture against the actual published panel bytes. The upstream archive remains test input only and is never redistributed in the installable EUI package.

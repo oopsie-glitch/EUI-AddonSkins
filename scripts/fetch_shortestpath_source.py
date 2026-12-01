@@ -64,5 +64,10 @@ with ZipFile(BytesIO(archive)) as z:
     toc=z.read("ShortestPathForever/ShortestPathForever.toc").decode()
     version=next(line.split(":",1)[1].strip() for line in toc.splitlines() if line.startswith("## Version:"))
     assert version in ("v1.51.4","1.51.4"),version
-    assert z.read("ShortestPathForever/UI/ServicesPanel.lua")== (DEST/"UI/ServicesPanel.lua").read_bytes()
-print("Published archive verified:",digest,"TOC version",version,"reviewed panel bytes match")
+    packed=z.read("ShortestPathForever/UI/ServicesPanel.lua")
+    reviewed=(DEST/"UI/ServicesPanel.lua").read_bytes()
+    print("Panel packaging comparison:",len(packed),len(reviewed),"CRLF counts",packed.count(bytes((13,10))),reviewed.count(bytes((13,10))),"packaged SHA",hashlib.sha256(packed).hexdigest())
+    assert packed.replace(bytes((13,10)),bytes((10,)))==reviewed.replace(bytes((13,10)),bytes((10,))),"Published panel differs beyond CRLF packaging"
+    # Exercise the actual published bytes, not a silently substituted source version.
+    (DEST/"UI/ServicesPanel.lua").write_bytes(packed)
+print("Published archive verified:",digest,"TOC version",version,"panel code matches after CRLF-only normalization; tests use published bytes")

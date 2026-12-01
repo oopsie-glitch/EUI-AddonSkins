@@ -49,3 +49,7 @@ Pending hosted results and exact package verification are recorded in the draft 
 ## Native template reference
 
 The upstream simulator pins Gethe/wow-ui-source b401e0332adfbf0460d319b06d8ea29279a941f1 (Forever build 1.60.1.70425). InputBoxTemplates.xml explicitly puts Left/Middle/Right background art in InputBoxVisualTemplate, searchIcon in OVERLAY and clearButton.Icon on its own child. Only the three backgrounds and owned Instructions font are styled. Typed text and focus/clear scripts remain native. CI verifies these XML ownership facts; it does not execute the full Blizzard client or certify the user's installed build.
+
+## Published archive gate
+
+The source workflow also downloads the official v1.51.4 Forever release ZIP, verifies its published SHA-256 dd6792a7c55b9cf53cb58107bca68fc93d482897cac921a8a6188263e9511efc, checks the packaged TOC version against the runtime gate, and compares packaged UI/ServicesPanel.lua byte-for-byte with the reviewed source. The upstream archive remains test input only and is never redistributed in the installable EUI package.

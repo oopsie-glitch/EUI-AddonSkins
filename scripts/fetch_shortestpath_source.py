@@ -51,3 +51,18 @@ assert search.find(".//ui:Button[@parentKey='clearButton']/ui:Layers/ui:Layer/ui
 for field in ("Left","Middle","Right"):
     assert visual.find(f".//ui:Layer[@level='BACKGROUND']/ui:Texture[@parentKey='{field}']",namespace) is not None
 print("Pinned native search art ownership verified:",client,hashlib.sha256(data).hexdigest())
+
+# Confirm the exact published archive matches the reviewed UI and runtime version gate.
+from io import BytesIO
+from zipfile import ZipFile
+url="https://github.com/cjber/shortest-path-forever/releases/download/v1.51.4/ShortestPathForever-v1.51.4-forever.zip"
+with urlopen(url,timeout=90) as response:
+    archive=response.read()
+digest=hashlib.sha256(archive).hexdigest()
+assert digest=="dd6792a7c55b9cf53cb58107bca68fc93d482897cac921a8a6188263e9511efc",digest
+with ZipFile(BytesIO(archive)) as z:
+    toc=z.read("ShortestPathForever/ShortestPathForever.toc").decode()
+    version=next(line.split(":",1)[1].strip() for line in toc.splitlines() if line.startswith("## Version:"))
+    assert version in ("v1.51.4","1.51.4"),version
+    assert z.read("ShortestPathForever/UI/ServicesPanel.lua")== (DEST/"UI/ServicesPanel.lua").read_bytes()
+print("Published archive verified:",digest,"TOC version",version,"reviewed panel bytes match")

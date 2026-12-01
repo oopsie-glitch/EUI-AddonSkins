@@ -94,9 +94,9 @@ local function Setup(forever, old, db, late)
     if not late then EllesmereUI=E else EllesmereUI=nil end
     assert(loadfile("EUIAddonSkins/PluginSettings.lua"))("EUIAddonSkins", ns)
     function h:Event(event, ...)
-        for _, f in ipairs(self.frames) do
-            if f.events[event] then f.callback(f, event, ...) end
-        end
+        -- The legacy-canvas lifecycle has its own full-frame fixture.
+        local f = self.frames[3]
+        if f.events[event] then f.callback(f, event, ...) end
     end
     function h:Add(id)
         self.loaded[id]=true

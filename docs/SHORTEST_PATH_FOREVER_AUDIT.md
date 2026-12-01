@@ -4,7 +4,7 @@ Investigation date: 2026-12-01. Target client: **WoW Forever only**. This docume
 
 ## Decision
 
-**Proceed only with a small, separately approved cosmetic phase, after resolving reliable owned-frame discovery.** Journey Stops and Farming are the strongest first targets. Nearby Services is a useful second phase, but it lives under the world map and depends on a shared ForeverCore tab host. Preserve navigation artwork, route/compass semantics and third-party UI.
+**Phase 1: BLOCKED on the current upstream lifecycle.** A follow-up discovery investigation (section H) confirms that no supported current mechanism provides complete first-open and late-row coverage under the stated constraints. A small, separately approved cosmetic phase remains feasible in principle after reliable owned-frame discovery is exposed. Journey Stops and Farming are the strongest first targets. Nearby Services is a useful second phase, but it lives under the world map and depends on a shared ForeverCore tab host. Preserve navigation artwork, route/compass semantics and third-party UI.
 
 Ownership is not a sufficient safety test: an addon-owned secure action or map descendant can still be taint-sensitive. There is no verified public Shortest Path skin API, UI getter or completed-construction callback. The private addon namespace and ForeverCore's internal tracker/settings modules are not integration contracts for an external skin. A broad scanner, global frame hook or recurring discovery timer would be the wrong solution.
 
@@ -269,3 +269,187 @@ No implementation begins until the owner approves the proposed scope and ownersh
 The documentation branch's existing GitHub validation passed on initial audit commit `1fb7a65ff8f4b5f18d28f8db0f161e8eb340f43c`: [push run](https://github.com/oopsie-glitch/EUI-AddonSkins/actions/runs/46657442597), [PR run](https://github.com/oopsie-glitch/EUI-AddonSkins/actions/runs/46657459524). The package runner compiled/validated Lua, ran the registered regression suite and verified the unchanged v1.6.9 installation ZIP: **83 files, one addon folder, 50 deferred skin factories**. Optional Details native geometry/persistence source fixtures explicitly reported SKIP in this general workflow; they were not counted as passes or rerun as unrelated source jobs.
 
 A Git tree comparison confirmed that only this audit document differs from main. Runtime files and their blob identities are unchanged. The CI package is validation of existing runtime, not a new Shortest Path skin/test build. This adds no Shortest Path tests or implementation; upstream test results and measured baselines above remain separately attributed.
+
+
+## H. Follow-up: safe discovery investigation
+
+### H1. Decision and reverified revision
+
+**BLOCKED — do not implement Phase 1 against the current lifecycle.** This is a discovery/API blocker, not evidence that these ordinary utility windows cannot ever be styled.
+
+Reverified for this follow-up:
+- Upstream main remains `a2300c706c89fae738bc8df55d082d620bead465`; latest release remains v1.51.4. JourneyStops.lua, Farming.lua, Map.lua, Settings.lua, Core/API.lua, Core/Core.lua and docs/api.md were fetched again at that exact revision and match the original audit.
+- ForeverCore v1.17.8 remains pinned to `9b00dd312003bd2cef967599e9f04bb7651a26af`; its public API documentation, TrackerSection and SettingsPage were checked again.
+- PR #113 was open/draft at `0d5a2e70b3bfee34031a4ea17c406d658377efd2`; repository main remains `5648e521a89d4715128aaf7fa3c7427790203b5e`. This follow-up changes this document only.
+- Upstream native UI specs were inspected directly at the pin: [tests/journey_stops_ui_spec.lua:1](https://github.com/cjber/shortest-path-forever/blob/a2300c706c89fae738bc8df55d082d620bead465/tests/journey_stops_ui_spec.lua#L1) and [tests/farming_ui_spec.lua:1](https://github.com/cjber/shortest-path-forever/blob/a2300c706c89fae738bc8df55d082d620bead465/tests/farming_ui_spec.lua#L1). They execute the actual UI modules with stateful native-template stubs; they are not client captures.
+
+No actual UI-ready signal, external completed-window opener, row notification or read-only utility-window accessor was found. The two exact named globals identify owners after creation; they do not carry a ready flag or expose a completed-build contract.
+
+### H2. Exact lifecycle and opening-path coverage
+
+#### Journey Stops
+
+`local function Build` and `ns.ShowJourneyStops` are in the private addon namespace, not `ShortestPathForever.API`. See [UI/JourneyStops.lua:501–687](https://github.com/cjber/shortest-path-forever/blob/a2300c706c89fae738bc8df55d082d620bead465/UI/JourneyStops.lua#L501-L687).
+
+```mermaid
+flowchart TD
+    S["/path stops or /shortestpath stops"] --> O["private ns.ShowJourneyStops()"]
+    M["World-map Map Filter: Journey stops"] --> O
+    O --> E{"window already exists?"}
+    E -- No --> B["Build(): acquire editor; create named root"]
+    B --> G["Global root now exists; children are incomplete"]
+    G --> C["Build labels, 10 action buttons, inset, scroll and content"]
+    C --> R["Define private refresh and native event/show/hide scripts"]
+    R --> H["Hide root; Build returns — static construction complete"]
+    H --> V["window:Show()"]
+    E -- Yes --> V
+    V --> N["Native OnShow: register events, capture waypoint, Attach(refresh)"]
+    N --> F["Private refresh: create/reuse and configure rows, then Show each"]
+    F --> D["Opener returns; rows have completed this synchronous refresh"]
+    A["API subscription / UI event / waypoint capture / explicit action / ordering completion"] --> F
+    X["Native OnHide"] --> Y["Clear capture, unregister events, Detach and cancel ordering"]
+```
+
+Source ordering:
+1. Root creation/global assignment occurs at :503–504, before help, controls and scrolling content (:524–554). A global-name lookup inside a reentrant creation callback cannot establish readiness.
+2. Build installs `refresh` at :591, scripts at :651–679 and calls Hide at :680. It returns before the opener's explicit Show (:686).
+3. Native OnShow attaches the editor callback and calls refresh (:677–678). **The static window is complete before this explicit Show, but row population is a separate later stage.**
+4. Refresh chooses active/draft stops, grows `rows[i]` only when missing (:614–620), assigns text/highlight/enabled/click/tooltip state (:622–643), then calls row:Show (:644). Surplus rows are hidden; the content height changes afterward (:646–649).
+5. Editor:Attach subscribes privately to the public navigation API and calls the same callback on later changes ([UI/JourneyStops.lua:378–395](https://github.com/cjber/shortest-path-forever/blob/a2300c706c89fae738bc8df55d082d620bead465/UI/JourneyStops.lua#L378-L395)). Existing button actions, event handling, waypoint capture and asynchronous ordering completion also call private refresh. Not every later row is created during a window OnShow.
+6. Hide detaches the native subscription/events/capture. The root and row pool remain available for reuse. Cosmetic teardown must not call Detach or interfere with editor state.
+
+Both production entry paths are verified: [UI/Settings.lua:917–931](https://github.com/cjber/shortest-path-forever/blob/a2300c706c89fae738bc8df55d082d620bead465/UI/Settings.lua#L917-L931) invokes the private opener for the slash command; [UI/Map.lua:723–747](https://github.com/cjber/shortest-path-forever/blob/a2300c706c89fae738bc8df55d082d620bead465/UI/Map.lua#L723-L747) builds the menu entry with a closure invoking the same private opener. No public opener wraps both.
+
+#### Farming
+
+`Build`, `Refresh` and `Paint` are local; `ns.OpenFarming` is private. See [UI/Farming.lua:176–324](https://github.com/cjber/shortest-path-forever/blob/a2300c706c89fae738bc8df55d082d620bead465/UI/Farming.lua#L176-L324).
+
+```mermaid
+flowchart TD
+    S["/path farm or /shortestpath farm"] --> O["private ns.OpenFarming()"]
+    M["World-map Map Filter: Farming tour"] --> O
+    O --> E{"window already exists?"}
+    E -- No --> B["Build(): controller; named root"]
+    B --> G["Global root now exists; children are incomplete"]
+    G --> C["Build labels, 8 action buttons, inset, scroll and list"]
+    C --> H["Install native scripts; Hide root; return"]
+    H --> V["window:Show()"]
+    E -- Yes --> V
+    V --> N["Native OnShow calls Refresh()"]
+    N --> R["Read current-zone nodes; deduplicate/sort choices"]
+    R --> F["Create/reuse rows; configure label, checks and clicks; row:Show()"]
+    F --> P["Hide surplus; set list height; Paint status/action states"]
+    P --> T["Start existing 0.5-second Paint ticker"]
+    A["Herbs / Mining / All / None click"] --> N
+    X["OnHide"] --> Y["Cancel native ordering and Paint ticker"]
+```
+
+Source ordering:
+1. Root global `ShortestPathForeverFarming` is created at :243, before most children and scripts. Build finishes with Hide (:316); explicit Show is in the private opener (:323).
+2. OnShow runs Refresh synchronously and then starts the native Paint ticker (:312–315). **Paint is not a construction/completion notification.**
+3. Refresh reads GatherMate.CurrentZone and produces choices (:176–189). It creates indexed CheckButton rows only when absent (:191–198), then assigns anchors, label, checked state and click script before Show (:200–214).
+4. **Paint follows row Show**, at :224. Paint updates status and action/row enabled states; a proposed new-row notification must therefore distinguish fully initialized row identity from later native enabled-state presentation. An end-of-refresh publication of only newly completed rows would avoid promising that row:Show is the last native state write.
+5. Herbs/Mining/All/None independently call Refresh (:259–274), potentially growing or reusing the pool without a new window Show. Reused slots change node identity/label/checked/script. The source does not recreate a row just because its node changes.
+6. OnHide cancels the existing ordering/ticker, not the skin. Reopen reuses controller/root/row objects. Do not attach discovery to the native 0.5-second Paint loop or to route-ordering jobs.
+
+**Rendering limit:** these diagrams describe Lua call order and explicitly bound scripts. They do not prove which pixels WoW displays on its first rendered frame or what inherited template internals do. No timers, extra Hide/Show calls or client-rendering claims are needed for the blocked conclusion.
+
+### H3. Evaluation of current discovery strategies
+
+| Strategy | First open / late rows / load order | Safety, overhead and maintenance | Verdict |
+| --- | --- | --- | --- |
+| Public SPF API callbacks (Subscribe/ObserveStops) | Navigation changes are not UI construction events; an empty utility window can open without a corresponding journey change. Farming filter refresh is not a route-change contract | Would add irrelevant discovery to route updates and still miss UI changes; no frame handles supplied | Reject as a discovery mechanism |
+| Posthook a completed public utility-window opener | Would be excellent if one existed and every path used it. Current openers are private `ns` members and absent from exported API | Cannot obtain them without forbidden private access. Hooking public ForeverCore.Open observes map opening, not these utilities | Not currently available |
+| Narrow SlashCmdList hook | A posthook after its native return can see completed window and initial rows for that slash invocation | Misses both map-menu entries; does not cover row growth while already open. Replacing/duplicating menu closures to fill gaps is not a supported observer | Insufficient; do not claim first-open coverage |
+| ADDON_LOADED / PLAYER_LOGIN one-time root lookup | Can find an already-created root, but normal lazy windows are absent at both events. No addon lifecycle event occurs on each later window construction | Bounded lookup is cheap but not a construction signal. Repeated lifecycle guesses still miss the first late open and new rows | Safe best-effort lookup, insufficient for complete integration |
+| Hook OnShow on exact named root once found | Native post-OnShow work can observe synchronous initial refresh for subsequent shows | Requires discovering the root first; cannot retroactively style first display. Later native refresh can grow rows without Show. No justification to add global creation interception | Partial fallback only, not a Phase 1 solution |
+| Global frame-factory/template/SetScript hook, shared menu hook, UIParent scan, repeated name lookup or timer | Could observe broad activity but not a supported completed-owner boundary | Unnecessary global scope, taint/reentrancy/performance risks; explicitly outside constraints. Delay does not establish readiness | Reject |
+| Upstream owner-scoped ready observer with late replay | Can cover both entry paths, static build, new rows, earlier/later registration and re-enable | No private state access, recurring discovery or navigation subscription; feature-versioned external contract | Recommended prerequisite |
+
+A lookup performed at a known independent completed boundary can be useful **after** creation. The problem is not a claim that Lua normally runs these builders concurrently; it is the absence of an external completed boundary for every first-open and later-acquisition path. Neither an exact name nor hooking a later Show creates that missing signal.
+
+Likewise, observing native Menu.ModifyMenu registration would expose shared descriptions rather than a stable utility-window lifecycle. Do not wrap localized menu labels/callbacks or alter shared menu initializers to manufacture an opener.
+
+ForeverCore's public opener is verified in [Core/Core.lua:15–29](https://github.com/cjber/shortest-path-forever/blob/a2300c706c89fae738bc8df55d082d620bead465/Core/Core.lua#L15-L29): it accepts the journey/numeric map selection and calls TryOpenWorldMap. Its internal TrackerSection/SettingsPage services do not construct either utility window and cannot supply their completion. Their third-party contract limitation remains unchanged.
+
+### H4. Smallest upstream API proposal
+
+This is a **proposed contract, not an available API or implementation**. Prefer one public, optional observer function (name negotiable), for example:
+
+```text
+ShortestPathForever.API.ObserveUtilityUI(listener) -> unsubscribe
+
+listener("window-ready", "journey-stops" | "farming", root)
+listener("row-ready",    "journey-stops" | "farming", root, row)
+```
+
+Required contract:
+- Advertise the function through a documented API minor/member check. Stable surface IDs identify ownership without localized text/RGB inference. No controller, private namespace, route state or action closures are exposed.
+- **Window-ready:** publish once after the complete static Build has installed native scripts and finished its final Hide, before the opener proceeds to explicit Show. The observer sees the finished root and can inspect only its owned static subtree. This must not force construction of an unopened window.
+- **Row-ready:** publish once after a newly constructed row's full initialization/state binding has completed. For Journey Stops, a natural point is after the new row's scripts/state are assigned and before its first Show, or in one completed-refresh tail notification. For Farming, end-of-Refresh after Paint is the clearest completed-state boundary; retain a bounded new-row range rather than notifying on every subsequent Paint. No delayed dispatch is required.
+- Existing row reuse in these two owners does not transfer ownership or recreate template cosmetics. Do **not** emit a cosmetic callback for every text, progress, selection, enabled-state or navigation update. If a future native path genuinely replaces/resets cosmetic regions, document a separate reacquisition/reset boundary and publish there; do not silently promise that construction-only notification handles arbitrary future resets.
+- **Late registration:** synchronously replay already completed roots and their already-ready row pools, in root-before-row order. Do not build windows, Show/Hide them, run Refresh/Paint, query navigation or reset state to produce replay.
+- Subscribe before replay so a callback-created later object cannot be missed; define reentrancy/deduplication behavior. An observer must not receive the same ready object twice from overlapping replay/publication. Callbacks do not alter native return values; isolate listener errors through the provider's existing error-reporting boundary.
+- Return an idempotent unsubscribe function. After it returns, no further delivery to that listener, including pending replay, and release the listener reference. Do not persist subscribers or frames in SavedVariables. No additional polling, timer or OnUpdate.
+- Expose ordinary utility UI only, without protected action handles or authority to mutate route/controllers. “Read-only” refers to observing the native lifecycle rather than replacing it; frame handles necessarily permit permitted cosmetics. Consumers must preserve scripts, geometry, actions, semantic content and ownership.
+- Completion may occur during combat. Notification must not promise a protected mutation is allowed. Consumers defer eligible cosmetics; provider must not delay or mutate native behavior for a listener. No guarantee of fully skinned first frame during combat is appropriate.
+
+This needs a small call site at each completed Build and at each new-row completion boundary, plus observer registration/replay/unsubscribe. It does **not** require making the private openers public, modifying ForeverCore's tracker/map internals, replacing constructors or publishing a general UI tree API.
+
+A read-only accessor alone would allow a safe manual/current snapshot but would not notify future windows/rows. A callback without replay would fail when EUI loads or is enabled after construction. A public opener alone would cover initial population but miss later native row growth unless an additional lifecycle boundary exists.
+
+### H5. Eventual consumer sequence and strict guards
+
+This is design only; there is no skin implementation in this PR.
+
+1. Existing EUI loader confirms Forever client, loaded/enabled SPF, enabled SPF skin toggle and available supported EUI skin API. Wait on existing target/API addon lifecycle only; do not force-load optional UI. Require the documented observer member and supported major/feature version.
+2. Register exactly one observer when dependencies are ready, with replay. If an old SPF version lacks the member, remain inactive with one bounded diagnostic. Do not install a polling fallback or progressively broader hooks.
+3. For window-ready, validate stable ID and supplied current root, allowed/nonforbidden methods and ownership. Do not infer completion from global existence. Inspect the completed owned subtree once; exclude borrowed/secure regions and retain native geometry/scripts.
+4. For row-ready, inspect that supplied owned row only after the provider's completed boundary. Use native ownership/state and templates; no RGB/text ownership inference, whole-window rescan or extra current-row arrays. Initial decoration must survive subsequent SetText/SetChecked/SetEnabled/LockHighlight calls without continuous enforcement.
+5. Cache cosmetics idempotently per live native object. Theme changes may update known eligible owned regions once for changed EUI values; no route, API state subscription, Paint hook or native Refresh invocation. Preserve semantic and native user colors.
+6. In combat, coalesce eligible pending owners/rows and latest theme generation. Recheck toggle/current ownership at recovery; never mutate protected actions or secret geometry. A first combat open may remain native until safe.
+7. Disable unsubscribes, invalidates pending work and removes/restores only the adapter's own cosmetics on known owners. Restore no stale user settings; native frame pools remain native-owned. Re-enable subscribes once and relies on replay, rather than storing a secondary preferences/window system.
+8. Reload naturally reconstructs everything through native SavedVariables/initialization and fresh observer subscription. Observe nothing when target/skin is absent or disabled. Runtime version/source changes require fixture review, not merely recognition of a named global.
+
+### H6. Verification performed, performance limits and required regressions
+
+**Performed in this follow-up:** 21 lexical/source-order assertions over the exact re-fetched production source passed. They verify the constructor/open order, initial row binding order, private later refresh, row reuse/hide, all four Farming filter refresh callbacks, both slash/menu calls, absence of public aliases for either opener, map-only ForeverCore opener and absence of ready-event dispatch in both UI modules. This is static source verification, not Lua/client execution. The narrow negative checks support the larger manual source/API review; absence of one event-name pattern alone is not proof of no API.
+
+The checks establish concrete counterexamples to current discovery proposals:
+- At login neither window need exist; a later map-menu invocation creates/shows it with no ADDON_LOADED/PLAYER_LOGIN or public UI-ready callback. A one-shot startup lookup plus slash-only hook cannot observe that path.
+- After discovery, a shown Journey Stops window can add stops through native capture/subscription/action refresh; Farming can add rows by changing resource choices. A window OnShow observer alone cannot guarantee discovery of those new rows.
+- Root-name creation precedes static completion in both builders. Styling in a hypothetical broad CreateFrame posthook would be too early, even aside from its forbidden scope.
+
+**Existing upstream execution evidence:** at the exact pin, [CI check job 142588782852](https://github.com/cjber/shortest-path-forever/actions/runs/46632025266/job/142588782852) reports `journey_stops_ui_spec: 116 checks passed` and `farming_ui_spec: passed`. Source assertions cover native window/template dimensions, immediate new stop row, reopen host/row reuse, hidden events, combat action states; Farming covers choice pooling, 23-choice scroll growth, selection reuse, ticker cancellation and combat/ordering cancellation. These are upstream hosted tests already run by upstream, not newly executed here; they do not test an unimplemented observer, skin or WoW rendering. Their reported 0.0-second summaries are not meaningful timing measurements.
+
+**Measured skin overhead:** unavailable, because this PR contains no adapter or observer implementation. There is no honest before/after CPU, allocation or retained-memory number for this proposal. Section E's existing upstream cold/navigation/compass measurements remain attributed upstream evidence, not discovery benchmarks. No runtime was changed for profiling.
+
+**Source-derived workload bounds, not measurements:** two lazy roots; Journey Stops has ten explicit action buttons and Farming eight, plus native template controls; row pool sizes vary. A proposed construction-only observer delivers at most one window-ready per constructed root and one row-ready per new row per listener, plus one explicit replay on subscription. With two windows and N completed rows, replay visits at most 2 + N existing objects once; normal reopen of existing objects, repeated Paint, travel/navigation/route updates and closed-window idle need **zero discovery notifications/scans** unless new UI is actually constructed. An actual future cosmetic reset would add its explicitly documented reset notifications. Do not duplicate native row pools just to implement replay.
+
+Before calling Phase 1 GO, add and execute the following against the **actual supported observer implementation**, using the real UI builders/openers and stateful client fixtures:
+- First-ever Journey Stops and Farming opening via slash and map menu, with EUI before SPF and SPF before EUI; verify notification order after static construction and row initialization, and native actions/returns unchanged.
+- Replay for built-hidden and shown windows; no replay for half-built/unopened roots; root-before-row ordering, no forced construction and no duplicate callback during reentrant registration.
+- New rows while already shown, row reuse with changed stop/node, pool growth/shrink, hidden rows, same-count replacement and explicit native cosmetic reset if supported. Verify no per-Paint/progress/selection discovery.
+- Disable before/inside notification/replay, repeated unsubscribe, re-enable, listener error, missing/older API and supported feature-version checks. Verify callback references are released and native behavior continues.
+- Combat-first-open, deferred theme work, disable before combat recovery, forbidden/secret values and unchanged secure actions. Confirm no false first-frame styling guarantee in combat.
+- Theme/accent changes before build, while hidden and after row reuse; 2,000 alternations; semantic text/icon colors, scripts, dimensions, scroll state and saved preferences unchanged.
+- At least five matched hosted trials for registration/replay/cold first open, 1,000 warm reopens, 1,000 native row refreshes and long Paint/navigation loops; report medians, temporary allocations vs retained memory, root/row visits, cosmetic writes, hook/subscriber count and native UI-object count. Warm paths should add zero recurring discovery work.
+- Full EUI regression/package CI and source-version fixtures; later live Forever testing for first rendered frame, taint, combat, keyboard/tooltips, disabled skin, all opening paths and long-session resource stability.
+
+This follow-up does not add a test runner or workflow to the repository: the approved scope is documentation-only. The ordinary repository CI still validates regressions and packaging for the unchanged runtime.
+
+### H7. Draft upstream feature request — not submitted
+
+**Suggested title:** Expose optional completed utility-window and new-row observer for cosmetic integrations
+
+> EUI AddonSkins would like to offer optional cosmetics for Shortest Path Forever's Journey Stops and Farming windows, without touching navigation, geometry, native actions or settings.
+>
+> At v1.51.4 / a2300c706c89fae738bc8df55d082d620bead465, both windows are built lazily by private namespace functions and can open from slash commands or the world-map filter menu. Their named roots exist before construction finishes. Rows are also created later by private refresh functions, including while a window is already shown. We cannot cover those paths safely with a public completed-function hook or addon lifecycle event.
+>
+> Would you consider a small, optional public observer that delivers a stable window ID and root after static construction, and the same owner plus a row after a new row has completed initialization? Late subscribers would need a replay of already-ready roots/rows and an idempotent unsubscribe. No automatic window creation, navigation subscriptions, polling, timers or ordinary per-Paint/progress callbacks are needed.
+>
+> JourneyStops.lua Build completion and new-row completion in refresh, and Farming.lua Build completion plus the completed-refresh/new-row boundary, appear suitable. We would preserve scripts, dimensions, state, semantic colors and all native navigation and UI behavior; combat-sensitive cosmetics would defer in the consumer.
+>
+> We prefer observational notifications with ignored return values over exposing private controllers/upvalues, replacing constructors or modifying shared map/ForeverCore infrastructure. This is a request for discussion, not a proposed dependency or change to Shortest Path's routing behavior.
+
+The wording above is prepared for owner review only. **No upstream issue, comment, pull request or message has been submitted.** Phase 1 remains BLOCKED until a supported complete discovery contract is available and validated, then separately approved for implementation.

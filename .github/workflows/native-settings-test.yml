@@ -27,6 +27,14 @@ jobs:
           EUI_SEARCH_SOURCE: /tmp/eui-plugin-search.lua
           PLUGIN_BENCH: '1'
         run: python3 scripts/package.py
+      - name: Checkout released baseline for paired UI benchmarks
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 5648e521a89d4715128aaf7fa3c7427790203b5e
+          path: .baseline
+          persist-credentials: false
+      - name: Five paired fallback navigation benchmark trials
+        run: python3 scripts/benchmark_settings.py
       - name: Stage verified installation tree
         run: |
           python3 - <<'PY'

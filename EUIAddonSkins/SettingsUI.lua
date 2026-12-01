@@ -682,6 +682,16 @@ end
 DBMOption("toggle", "hugeGlyphs", "Use custom mechanic icons", "Mechanic Icons")
 DBMOption("slider", "hugeIconScale", "Mechanic icon scale", "Mechanic Icons", 0.5, 2.5, 0.05)
 DBMOption("toggle", "hugeIconAccent", "Use accent colour", "Mechanic Icons")
+for _, option in ipairs(dbmOptions) do
+    local prefix = option.key:match("^(small)") or option.key:match("^(huge)")
+    if prefix and option.key ~= prefix .. "Enabled" then
+        local key = option.key
+        option.enabled = function()
+            local h = Handler("DBM")
+            return h and h.get(prefix .. "Enabled") and (key ~= "hugeIconAccent" or h.get("hugeGlyphs"))
+        end
+    end
+end
 local dbmColour = DBMOption("colorpicker", "hugeIconColour", "Custom icon colour", "Mechanic Icons")
 dbmColour.get = function()
     local h = Handler("DBM")

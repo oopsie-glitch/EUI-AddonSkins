@@ -112,10 +112,15 @@ return function(id, original, module, flush)
                     if item.value==value and item.available and not item.available() then supported=false end
                 end
                 if supported then
-                    local seed=Copy(EUIAddonSkinsDB)
+                    local seed,previous=Copy(EUIAddonSkinsDB),option.get()
                     option.set(value);flush()
                     local wanted,read=Copy(EUIAddonSkinsDB),option.get()
-                    EUIAddonSkinsDB=Copy(seed);row.setValue(value);flush()
+                    -- Restore through the real setter before rewinding persistence:
+                    -- Details owns live backup/restore state outside SavedVariables.
+                    option.set(previous);flush()
+                    EUIAddonSkinsDB=Copy(seed)
+                    if module.refresh then module.refresh();flush() end
+                    row.setValue(value);flush()
                     assert(Equal(EUIAddonSkinsDB,wanted),id..": native write differs from original provider: "..option.key.."="..tostring(value))
                     assert(row.getValue()==read,id..": getter differs "..option.key)
                     local saved=Copy(EUIAddonSkinsDB)

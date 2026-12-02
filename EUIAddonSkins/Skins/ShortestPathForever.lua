@@ -286,7 +286,8 @@ local function DefineSkin()
             if applying then return end
             if not ns.IsEnabled(module) then Restore(); return end
             if Combat() or not Allowed(root) or not Visible() then return end
-            local count = list and list:GetNumChildren() or 0
+            local count = 0
+            if list then count = list:GetNumChildren() end
             if Secret(count) or type(count) ~= "number" then return end
             if not dirty and not force and count == lastCount then return end
             applying, restored = true, false

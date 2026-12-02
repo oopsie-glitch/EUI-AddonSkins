@@ -1,6 +1,6 @@
 # Shortest Path Forever Nearby Services experiment
 
-Development-only prototype based on EUI AddonSkins v1.6.9. Not a release or approved visual design. Original investigation: [PR #113](https://github.com/oopsie-glitch/EUI-AddonSkins/pull/113), which remains unchanged.
+Development-only prototype based on EUI AddonSkins v1.6.9. Not a release. The Nearby Services appearance has passed in-game visual review; the update-compatibility correction still needs client verification. Original investigation: [PR #113](https://github.com/oopsie-glitch/EUI-AddonSkins/pull/113), which remains unchanged.
 
 ## Source and compatibility
 
@@ -23,7 +23,7 @@ One additional post-hook repairs only the owned background texture when Art.Cove
 - Header/row/devider atlases are replaced only on verified owned structures. Header names receive EUI accent; native item/service icons, upgrades, text contents, rarity markup and data colors remain native.
 - Existing checkbox state textures retain their native square/checkmark masks with theme-derived contrast and state tints; the scrollbar thumb receives restrained theme styling. Button objects, script bindings, anchors, hit regions and all navigation/filter state remain native.
 - No new UI textures, FontStrings or decoration frames. One non-map event frame manages bounded bootstrap/combat work.
-- Shared tab chrome, map buttons/pins/lines, menus, tooltips, navigation arrow, Compass, Journey Stops, Farming, tracker and other addons are excluded. Native collapse glyphs and unverified border/scrollbar-arrow artwork remain native for this first prototype.
+- Shared tab chrome, map buttons/pins/lines, menus, tooltips, navigation arrow, Compass, Journey Stops, Farming, tracker and other addons are excluded. Native collapse glyphs and unknown artwork remain native; the approved Quest Log refinement below suppresses only verified owned ornaments/scrollbar-arrow art.
 
 ## Theme, combat and disable
 
@@ -31,13 +31,13 @@ Only changed theme values invalidate cosmetics. Hidden panels defer theme work u
 
 ## Validation and acceptance
 
-Dedicated read-only GitHub Actions fetches the exact upstream panel and executes its complete native services-panel spec with the adapter installed before/after construction and after a missed bootstrap. Its original assertions remain intact. Test-only client/art fixtures represent native templates; this is not execution in WoW. Additional cases cover row growth/reuse, a 250-section stress pool, 2,000 theme changes, warm traversal/write counters, disabled/missing/Retail/version/protected/secret guards and combat recovery. Full EUI regression/package validation runs separately. Benchmark native and skin configurations use identical fixtures and native pool workloads in five fresh JIT-disabled LuaJIT states. The separate lifecycle runs retain normal JIT behavior; performance runs skip the preceding 2,000-theme stress to avoid unrelated warmup differences.
+Dedicated read-only GitHub Actions fetches the exact upstream panel and executes its complete native services-panel spec with the adapter installed before/after construction and after a missed bootstrap. Its original assertions remain intact. Test-only client/art fixtures represent native templates; this is not execution in WoW. Additional cases cover row growth/reuse, a 250-section stress pool, 2,000 theme changes, warm traversal/write counters, disabled/missing/Retail/protected/secret guards and acceptance of unchanged future-version metadata and combat recovery. Full EUI regression/package validation runs separately. Benchmark native and skin configurations use identical fixtures and native pool workloads in five fresh JIT-disabled LuaJIT states. The separate lifecycle runs retain normal JIT behavior; performance runs skip the preceding 2,000-theme stress to avoid unrelated warmup differences.
 
 Pending hosted results and exact package verification are recorded in the draft PR after CI. Mocks cannot prove live rendering, gamepad taint safety, secret-value engine behavior or FPS.
 
 ## In-game checklist
 
-1. Install the one-folder test ZIP with SPF 1.51.4, matching ForeverCore and EUI; leave all navigation settings unchanged.
+1. Install the one-folder test ZIP with SPF 1.51.4 or 1.51.5, matching ForeverCore and EUI; leave all navigation settings unchanged.
 2. Open Nearby Services through its side tab, map button and /spfnear; test fresh login, /reload and warm map reopen. If initially native, try /euiskins refresh and report the entry path.
 3. Search/clear/Enter/Escape, expand/collapse categories, toggle map filters, click service/item rows and check tooltips/item links. Confirm destinations and prices/times/data are unchanged.
 4. Test QuestieDB available/loading/missing; change zones/maps; test large results and repeated scrolling/reuse.
@@ -48,11 +48,11 @@ Pending hosted results and exact package verification are recorded in the draft 
 
 ## Native template reference
 
-The upstream simulator pins Gethe/wow-ui-source b401e0332adfbf0460d319b06d8ea29279a941f1 (Forever build 1.60.1.70425). InputBoxTemplates.xml explicitly puts Left/Middle/Right background art in InputBoxVisualTemplate, searchIcon in OVERLAY and clearButton.Icon on its own child. Only the three backgrounds and owned Instructions font are styled. Typed text and focus/clear scripts remain native. CI verifies these XML ownership facts; it does not execute the full Blizzard client or certify the user's installed build.
+The upstream simulator pins Gethe/wow-ui-source b401e0332adfbf0460d319b06d8ea29279a941f1 (Forever build 1.60.1.70425). InputBoxTemplates.xml explicitly puts Left/Middle/Right background art in InputBoxVisualTemplate, searchIcon in OVERLAY and clearButton.Icon on its own child. The approved Quest Log refinement below replaces only verified search artwork through the public EUI helper and styles the owned Instructions font. Typed text and focus/clear scripts remain native. CI verifies these XML ownership facts; it does not execute the full Blizzard client or certify the user's installed build.
 
 ## Published archive gate
 
-The source workflow also downloads the official v1.51.4 Forever release ZIP, verifies its published SHA-256 dd6792a7c55b9cf53cb58107bca68fc93d482897cac921a8a6188263e9511efc, checks the packaged TOC version against the runtime gate, and compares packaged UI/ServicesPanel.lua with the reviewed source after the exact HEADER/FOOTER transformation in pinned tools/forever_tools/embed.py and CRLF/LF normalization. The released file has an additional native deferred-host wrapper; its UI body is unchanged. The gate parses those literal constants without executing packaging code, records hashes, rejects any other change and runs the fixture against the actual published bytes. An additional embedded test verifies that the chunk registers without constructing the panel until the host invokes it. This exercises the native file's wrapper, not the entire ForeverCore loader or live client's startup. The upstream archive remains test input only and is never redistributed in the installable EUI package.
+The source workflow also downloads the official v1.51.4 Forever release ZIP, verifies its published SHA-256 dd6792a7c55b9cf53cb58107bca68fc93d482897cac921a8a6188263e9511efc, checks the packaged TOC version against the release fixture, and compares packaged UI/ServicesPanel.lua with the reviewed source after the exact HEADER/FOOTER transformation in pinned tools/forever_tools/embed.py and CRLF/LF normalization. The released file has an additional native deferred-host wrapper; its UI body is unchanged. The source validator parses those literal constants without executing packaging code, records hashes, rejects any other change and runs the fixture against the actual published bytes. An additional embedded test verifies that the chunk registers without constructing the panel until the host invokes it. This exercises the native file's wrapper, not the entire ForeverCore loader or live client's startup. The upstream archive remains test input only and is never redistributed in the installable EUI package.
 
 ## Checkbox visibility correction
 

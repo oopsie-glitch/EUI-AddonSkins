@@ -10,7 +10,7 @@ for configuration in ("native","previous","skinned"):
         env=dict(os.environ, EUI_TEST_ROOT=str(root), SPF_SOURCE="/tmp/spf-nearby-source",
                  SPF_BASELINE="1" if baseline else "0", SPF_PERF="1")
         if configuration=="previous":
-            env.update(SPF_SKIN_SOURCE="/tmp/spf-nearby-source/previous-eui-skin.lua",SPF_COMPARE_PREVIOUS="1")
+            env.update(SPF_SKIN_SOURCE="/tmp/spf-nearby-source/previous-eui-skin.lua")
         result=subprocess.run(["luajit","-joff",str(root/"tests/shortestpath_source_spec.lua")],
             cwd="/tmp/spf-nearby-source",env=env,text=True,capture_output=True,check=True)
         line=next(x for x in result.stdout.splitlines() if x.startswith("SPF_BENCH"))

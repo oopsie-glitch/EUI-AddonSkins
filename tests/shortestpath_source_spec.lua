@@ -28,6 +28,29 @@ if C.explicit and not C.baseline then
     assert(C.hooks==0,"no recurring retry after missed bootstrap")
     C.module.refresh(); C.Flush()
 end
+if C.case=="searchchanged" or C.case=="barchanged" or C.case=="listchanged" then
+    assert(panel.regions[1].file=="solid","compatible surface remains styled")
+    assert(C.hooks==(C.case=="listchanged" and 1 or 2),"only verified completion/background hooks")
+    if C.case=="searchchanged" then
+        assert(search.Instructions.face=="native-font" and search.Left:GetAlpha()==1,"unknown search remains native")
+        assert(C.helperCalls==1,"compatible scrollbar still styled")
+    elseif C.case=="barchanged" then
+        assert(C.scrollBar.Back.regions[1]:GetAlpha()==1,"unknown scrollbar remains native")
+        assert(search.Instructions.face=="eui-font" and C.helperCalls==1,"compatible search still styled")
+    else
+        local nativeRows=0
+        for _,row in ipairs(created) do if row.Filter then
+            nativeRows=nativeRows+1
+            assert(row.Label.face=="native-font" and row.Filter:GetNormalTexture().vertex[1]==1,"unknown list stays native")
+        end end
+        assert(nativeRows>0 and search.Instructions.face=="eui-font","list degradation preserves native results and compatible search")
+    end
+    local hooks,frames,writes=C.hooks,#created,C.colorWrites
+    for _=1,1000 do ns.RefreshServiceFilters() end
+    assert(C.hooks==hooks and #created==frames and C.colorWrites==writes,"partial compatibility has no hook/object/write growth")
+    print("PASS: component-level native fallback "..C.case)
+    return
+end
 if not C.baseline then
     assert(C.hooks==2,"only owned content height and background atlas hooks; got "..C.hooks)
     assert(search.Instructions.face=="eui-font","owned placeholder font")

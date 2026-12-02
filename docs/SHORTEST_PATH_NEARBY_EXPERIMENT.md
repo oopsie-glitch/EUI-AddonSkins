@@ -4,11 +4,11 @@ Development-only prototype based on EUI AddonSkins v1.6.9. Not a release or appr
 
 ## Source and compatibility
 
-Reviewed SPF v1.51.4, commit a2300c706c89fae738bc8df55d082d620bead465; matching ForeverCore v1.17.8, commit 9b00dd312003bd2cef967599e9f04bb7651a26af. This prototype fails closed on other SPF versions, Retail, missing targets, forbidden/protected objects or unsupported panel structure. No upstream code/media is packaged. Source fixtures download to the secret-free hosted runner only; logs contain hashes/results, not source dumps.
+Reviewed SPF v1.51.4, commit a2300c706c89fae738bc8df55d082d620bead465; matching ForeverCore v1.17.8, commit 9b00dd312003bd2cef967599e9f04bb7651a26af. The release-number gate has been replaced by component-scoped ownership and capability checks; compatible unknown releases are accepted. Retail, missing targets, forbidden/protected objects and unknown root ownership remain excluded. Optional incompatible components stay native independently. See [the complete compatibility audit](UPDATE_COMPATIBILITY_AUDIT.md) for verified 1.51.4/1.51.5 revisions, exact archives, gamepad changes and lifecycle limits. No upstream code/media is packaged. Source fixtures download to the secret-free hosted runner only; logs contain hashes/results, not source dumps.
 
 ## Ownership and discovery
 
-The named ShortestPathForeverServicesPanel is SPF-owned but parented to shared QuestMapFrame. The adapter inspects only its static subtree (depth at most 3, at most 48 nodes); it never walks a map host or UIParent. It validates one search edit box, one owned scroll frame and the native content/header/list structure.
+The named ShortestPathForeverServicesPanel is SPF-owned but parented to shared QuestMapFrame. The adapter inspects only its static subtree (depth at most 3, at most 48 nodes); it never walks a map host or UIParent. It independently validates search, scrollbar, ornament/header and dynamic-list structures after verifying the root owner and native background identity.
 
 Initial discovery is coalesced at activation, one public EventUtil world-map-load callback and one pending login event. There is no general ADDON_LOADED observer; login is consumed and removed after success. The provider callback fires once. No recurring timer, OnUpdate or map-child script is added. A rare later callback/unsupported load order may require an explicit /euiskins refresh after opening Nearby Services. That is a documented limitation, not full first-frame certification.
 

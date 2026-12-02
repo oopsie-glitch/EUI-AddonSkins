@@ -121,10 +121,10 @@ function C.Install(env, ns)
     C.hostArt=env.QuestMapFrame:CreateTexture(nil,"BORDER"); C.hostArt:SetAtlas("questlog-frame")
     C.hostArt=env.QuestMapFrame:CreateTexture(nil,"BORDER"); C.hostArt:SetAtlas("questlog-frame")
     function env.GameTooltip:SetText(text) self.text=text end
-    C.inactive=C.case=="retail" or C.case=="disabled" or C.case=="protected" or C.case=="secret" or C.case=="missing" or C.case=="version"
+    C.inactive=C.case=="retail" or C.case=="disabled" or C.case=="protected" or C.case=="secret" or C.case=="missing" or C.case=="wrongowner" or C.case=="surfacechanged"
     C.enabled=C.case~="disabled"; C.build=C.case=="retail" and 120105 or 16001
     C.combat=C.case=="combat"
-    C.secret={}; C.version=C.case=="version" and "v1.51.5" or "v1.51.4"
+    C.secret={}; C.version=C.case=="version" and "v99.0.0" or os.getenv("SPF_VERSION") or "v1.51.4"
     for name,f in pairs(C.named) do env[name]=f end
     -- Atlas fixture semantics match UI/Art.lua; runtime ServicesPanel.lua is executed intact.
     ns.Art.RowArt=function(row)
@@ -140,6 +140,30 @@ function C.Install(env, ns)
             fn(...)
             local root=C.named.ShortestPathForeverServicesPanel
             if C.case=="protected" then root.protected=true elseif C.case=="secret" then root.protected=C.secret end
+            -- Change discovery-facing capabilities only; native objects/scripts remain intact.
+            if C.case=="searchchanged" then
+                local function omit(f)
+                    for i,child in ipairs(f.children or {}) do
+                        if child.frameType=="EditBox" then table.remove(f.children,i); return true end
+                        if omit(child) then return true end
+                    end
+                end
+                assert(omit(root))
+            elseif C.case=="barchanged" then
+                for _,t in ipairs(C.scrollBar.Back.regions) do t:SetAtlas("future-native-arrow") end
+            elseif C.case=="listchanged" then
+                local function alter(f)
+                    if f.frameType=="ScrollFrame" and f.child then
+                        -- An extra content sibling makes the row lifecycle ambiguous.
+                        C.makeFrame("Frame",nil,f.child); return true
+                    end
+                    for _,child in ipairs(f.children or {}) do if alter(child) then return true end end
+                end
+                assert(alter(root))
+            elseif C.case=="wrongowner" then
+                root.GetParent=function() return env.UIParent end
+            elseif C.case=="surfacechanged" then root.regions[1]:SetAtlas("future-unknown-surface")
+            end
             if C.late then C.Start(env) end
             if not C.explicit and C.bootstrap then local fn=C.bootstrap; C.bootstrap=nil; fn() end
             if C.explicit then C.Flush(); C.Fire("ADDON_LOADED", "UnrelatedAddon")

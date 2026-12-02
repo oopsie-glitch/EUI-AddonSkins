@@ -52,7 +52,7 @@ for field in ("Left","Middle","Right"):
     assert visual.find(f".//ui:Layer[@level='BACKGROUND']/ui:Texture[@parentKey='{field}']",namespace) is not None
 print("Pinned native search art ownership verified:",client,hashlib.sha256(data).hexdigest())
 
-# Confirm the exact published archive matches the reviewed UI and runtime version gate.
+# Confirm the exact published archive matches the reviewed UI (test pins are not runtime version gates).
 from io import BytesIO
 from zipfile import ZipFile
 url="https://github.com/cjber/shortest-path-forever/releases/download/v1.51.4/ShortestPathForever-v1.51.4-forever.zip"
@@ -146,3 +146,51 @@ with urlopen(f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{p
     data=response.read()
 (DEST/"previous-eui-skin.lua").write_bytes(data)
 print("Prior visual baseline:",previous,hashlib.sha256(data).hexdigest())
+
+# Keep separate regression inputs: approved chrome baseline and pre-compatibility head.
+(DEST/"prior-chrome-skin.lua").write_bytes((DEST/"previous-eui-skin.lua").read_bytes())
+previous="f543129469663523f6a2f4be9c4e346529b44472"
+with urlopen(f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{previous}/EUIAddonSkins/Skins/ShortestPathForever.lua",timeout=40) as response:
+    data=response.read()
+(DEST/"previous-eui-skin.lua").write_bytes(data)
+print("Pre-compatibility benchmark baseline:",previous,hashlib.sha256(data).hexdigest())
+
+# The actual second release, not a TOC-only simulated version change.
+import shutil
+PIN155="776994e32e6f4b6a675af5eff6562ff627e45325"
+DEST155=Path("/tmp/spf-nearby-source-155")
+shutil.copytree(DEST,DEST155,dirs_exist_ok=True)
+with urlopen("https://github.com/cjber/shortest-path-forever/releases/download/v1.51.5/ShortestPathForever-v1.51.5-forever.zip",timeout=90) as response:
+    archive155=response.read()
+digest155=hashlib.sha256(archive155).hexdigest()
+assert digest155=="5c91d6dc9cf2d2a1032c9ca051cda0364d3d41754b32615d4788ad6d800c6639",digest155
+with ZipFile(BytesIO(archive155)) as z:
+    toc155=z.read("ShortestPathForever/ShortestPathForever.toc").decode()
+    assert "## Version: v1.51.5" in toc155 or "## Version: 1.51.5" in toc155
+    assert "## X-Forever-Core: v1.17.8" in toc155
+    packed155=z.read("ShortestPathForever/UI/ServicesPanel.lua")
+    assert packed155==packed,"ServicesPanel release bytes changed: review contract before proceeding"
+    (DEST155/"UI/ServicesPanel.lua").write_bytes(packed155)
+    (DEST155/"ShortestPathForever.toc").write_text(toc155)
+for name in ("UI/Art.lua","tests/services_panel_spec.lua","tests/services_panel_frames.lua"):
+    with urlopen(f"https://raw.githubusercontent.com/cjber/shortest-path-forever/{PIN155}/{name}",timeout=40) as response:
+        data=response.read()
+    assert data==(DEST/name).read_bytes(),name+" changed; review before sharing fixtures"
+    (DEST155/name).write_bytes(data)
+print("Second release verified:",PIN155,digest155,"same panel bytes and core contract")
+
+# Run upstream's own gamepad/nearby dependencies from its pinned source archive.
+with urlopen(f"https://codeload.github.com/cjber/shortest-path-forever/zip/{PIN155}",timeout=90) as response:
+    upstream=response.read()
+UPSTREAM=Path("/tmp/spf-upstream-155")
+with ZipFile(BytesIO(upstream)) as z:
+    prefix=z.namelist()[0].split("/")[0]+"/"
+    for entry in z.infolist():
+        relative=Path(entry.filename.removeprefix(prefix))
+        assert not relative.is_absolute() and ".." not in relative.parts
+        if entry.is_dir() or str(relative)==".": continue
+        path=UPSTREAM/relative
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_bytes(z.read(entry))
+assert (UPSTREAM/"UI/ServicesPanel.lua").read_bytes()==source.encode()
+print("Pinned upstream gamepad fixture archive verified by revision and panel equality:",PIN155,hashlib.sha256(upstream).hexdigest())

@@ -7,14 +7,7 @@ local function DefineSkin()
             and build >= 16000 and build < 20000 and type(_G.ShortestPathForever) == "table"
             and type(_G.ShortestPathForever.API) == "table"
     end, function(S, module)
-        -- Source-pinned prototype. No map-child scripts, new artwork or shared-host hooks.
-        local version = C_AddOns and C_AddOns.GetAddOnMetadata
-            and C_AddOns.GetAddOnMetadata("ShortestPathForever", "Version")
-        if version ~= "v1.51.4" and version ~= "1.51.4" then
-            if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(
-                "EUI AddonSkins: Nearby Services prototype requires reviewed Shortest Path Forever 1.51.4.") end
-            return
-        end
+        -- Source fixtures are pinned; runtime compatibility follows this owned UI contract.
         local textures, fonts = setmetatable({}, {__mode = "k"}), setmetatable({}, {__mode = "k"})
         local hiddenArt, helperArt = setmetatable({}, {__mode = "k"}), setmetatable({}, {__mode = "k"})
         local root, content, list, background
@@ -26,7 +19,7 @@ local function DefineSkin()
         local function Notice()
             if not warned and DEFAULT_CHAT_FRAME then
                 warned=true
-                DEFAULT_CHAT_FRAME:AddMessage("EUI AddonSkins: Nearby Services kept native (protected or unexpected panel structure).")
+                DEFAULT_CHAT_FRAME:AddMessage("EUI AddonSkins: unrecognized/protected Nearby Services components kept native; compatible components remain styled.")
             end
         end
         local function Secret(value)
@@ -195,7 +188,8 @@ local function DefineSkin()
             if not Allowed(bar) or not Owned(bar) or type(S.ScrollBar) ~= "function" then return end
             local track, back, forward = bar.Track, bar.Back, bar.Forward
             local thumb = track and track.Thumb or bar.GetThumb and bar:GetThumb()
-            if not (Allowed(track) and Allowed(back) and Allowed(forward) and Allowed(thumb)) then return end
+            if not (Allowed(track) and Owned(track) and Allowed(back) and Owned(back)
+                and Allowed(forward) and Owned(forward) and Allowed(thumb) and Owned(thumb)) then return end
             local before = {}
             local function NativeArt(region)
                 local atlas = region.GetAtlas and region:GetAtlas()
@@ -222,9 +216,13 @@ local function DefineSkin()
             for region in pairs(hiddenArt) do Alpha(region, 0) end
             for region, alpha in pairs(helperArt) do Alpha(region, alpha) end
         end
+        local function Child(f, region, kind)
+            return Kind(region, kind) and region:GetParent() == f
+        end
         local function Row(f)
             if not Allowed(f) or not Owned(f) then return end
-            if f.Label and f.Time and f.Icon and f.Item then
+            if Child(f, f.Label, "FontString") and Child(f, f.Time, "FontString")
+                and Child(f, f.Icon, "Texture") and Child(f, f.Item, "Button") then
                 -- Only this constructor's cosmetic row atlases; keep item/service art and text colours.
                 Regions(f, function(t)
                     local state = textures[t]
@@ -233,7 +231,7 @@ local function DefineSkin()
                     elseif not Secret(atlas) and atlas == "common-button-list-large-hover" then PaintTexture(t, "hover") end
                 end)
                 Font(f.Label); Font(f.Time); if f.Detail then Font(f.Detail) end
-                if Allowed(f.Filter) then
+                if Child(f, f.Filter, "CheckButton") then
                     for _, getter in ipairs({"GetNormalTexture","GetPushedTexture","GetHighlightTexture",
                         "GetCheckedTexture","GetDisabledCheckedTexture"}) do
                         local t = f.Filter[getter] and f.Filter[getter](f.Filter)
@@ -243,7 +241,7 @@ local function DefineSkin()
                             or getter == "GetPushedTexture" and "checkboxPushed" or "checkboxNormal")
                     end
                 end
-            elseif f.Name and f.Count and f.CollapseButton then
+            elseif Child(f, f.Name, "FontString") and Child(f, f.Count, "FontString") and Child(f, f.CollapseButton, "Button") then
                 Regions(f, function(t)
                     local state = textures[t]
                     local atlas = state and state.atlas or t.GetAtlas and t:GetAtlas()
@@ -288,7 +286,7 @@ local function DefineSkin()
             if applying then return end
             if not ns.IsEnabled(module) then Restore(); return end
             if Combat() or not Allowed(root) or not Visible() then return end
-            local count = list:GetNumChildren()
+            local count = list and list:GetNumChildren() or 0
             if Secret(count) or type(count) ~= "number" then return end
             if not dirty and not force and count == lastCount then return end
             applying, restored = true, false
@@ -297,8 +295,8 @@ local function DefineSkin()
                 for t,state in pairs(textures) do if Owned(t) then PaintTexture(t, state.role) end end
                 for f,state in pairs(fonts) do if Owned(f) then Font(f, state.accent) end end
             end
-            if count ~= lastCount then
-                -- The pinned native pool is append-only. Walk this owned list only when it grows.
+            if list and count ~= lastCount then
+                -- The verified native pool is append-only. Walk this owned list only when it grows.
                 for _, child in ipairs({list:GetChildren()}) do Row(child) end
                 lastCount = count
             end
@@ -310,9 +308,11 @@ local function DefineSkin()
             if root then Apply(); return end
             local candidate = _G.ShortestPathForeverServicesPanel
             if candidate == nil then return end
-            if not Allowed(candidate) or candidate:GetParent() ~= _G.QuestMapFrame then Notice(); return end
+            if not Kind(candidate, "Frame") or type(candidate.GetParent) ~= "function"
+                or candidate:GetParent() ~= _G.QuestMapFrame or not Allowed(_G.QuestMapFrame)
+                or type(candidate.GetChildren) ~= "function" or type(candidate.GetRegions) ~= "function" then Notice(); return end
             local foundScroll, search, scrolls, searches, visited = nil,nil,0,0,0
-            local ornament
+            local ornament, ornaments = nil, 0
             local function AtlasIs(t, name)
                 if not Kind(t, "Texture") then return false end
                 local atlas = t:GetAtlas()
@@ -322,33 +322,54 @@ local function DefineSkin()
                 visited = visited + 1
                 if visited > 48 or depth > 3 or not Allowed(f) then return end
                 if AtlasIs(f.Border, "questlog-frame") and AtlasIs(f.TopDetail, "questlog-frame-filigree")
-                    and f.Border:GetParent() == f and f.TopDetail:GetParent() == f then ornament = f end
+                    and f.Border:GetParent() == f and f.TopDetail:GetParent() == f then ornament = f; ornaments = ornaments + 1 end
                 if Kind(f, "ScrollFrame") and f.GetScrollChild then
                     scrolls = scrolls + 1; foundScroll = f
                 elseif Kind(f, "EditBox") and f.Instructions then searches = searches + 1; search = f
                 else
-                    for _, child in ipairs({f:GetChildren()}) do Visit(child, depth + 1) end
+                    if type(f.GetChildren) == "function" then
+                        for _, child in ipairs({f:GetChildren()}) do Visit(child, depth + 1) end
+                    end
                 end
             end
             Visit(candidate, 0)
-            if scrolls ~= 1 or searches ~= 1 or visited > 48 then Notice(); return end
-            local sc = foundScroll:GetScrollChild()
-            if not Allowed(sc) then Notice(); return end
-            local children = {sc:GetChildren()}
-            if #children ~= 1 then Notice(); return end
-            local nextContent, nextList = children[1]
-            if not Allowed(nextContent) then Notice(); return end
-            local header
-            for _, child in ipairs({nextContent:GetChildren()}) do
-                local fontCount, textureCount = 0, 0
-                Regions(child, function(r)
-                    if Kind(r, "FontString") then fontCount = fontCount + 1
-                    elseif Kind(r, "Texture") then textureCount = textureCount + 1 end
-                end)
-                if fontCount == 1 and textureCount == 0 then nextList = child
-                elseif fontCount == 2 and textureCount == 1 then header = child end
+            if visited > 48 then Notice(); return end
+            -- A root name is insufficient: require its exact owner and native surface.
+            local surface, surfaces = nil, 0
+            Regions(candidate, function(t)
+                if AtlasIs(t, "QuestLog-main-background") and t:GetParent() == candidate then
+                    surface, surfaces = t, surfaces + 1
+                end
+            end)
+            if surfaces ~= 1 then Notice(); return end
+            local nextContent, nextList, header
+            if scrolls == 1 then
+                local sc = foundScroll:GetScrollChild()
+                if Kind(sc, "Frame") and sc:GetParent() == foundScroll and type(sc.GetChildren) == "function" then
+                    local children = {sc:GetChildren()}
+                    if #children == 1 and Kind(children[1], "Frame") and children[1]:GetParent() == sc then
+                        nextContent = children[1]
+                        local lists, headers = 0, 0
+                        for _, child in ipairs({nextContent:GetChildren()}) do
+                            if Kind(child, "Frame") and child:GetParent() == nextContent then
+                                local fontCount, textureCount = 0, 0
+                                Regions(child, function(r)
+                                    if Kind(r, "FontString") then fontCount = fontCount + 1
+                                    elseif Kind(r, "Texture") then textureCount = textureCount + 1 end
+                                end)
+                                if fontCount == 1 and textureCount == 0 then nextList = child; lists = lists + 1
+                                elseif fontCount == 2 and textureCount == 1 then header = child; headers = headers + 1 end
+                            end
+                        end
+                        if lists ~= 1 or type(nextList.GetNumChildren) ~= "function" then nextList = nil end
+                        if headers ~= 1 then header = nil end
+                    end
+                end
             end
-            if not Allowed(nextList) or not Allowed(header) then Notice(); return end
+            -- Optional chrome can drift independently. Keep an unrecognized component native.
+            if searches ~= 1 then search = nil end
+            if ornaments ~= 1 then ornament = nil end
+            if not nextList or not header or not search then Notice() end
             root, content, list = candidate, nextContent, nextList
             events:UnregisterEvent("PLAYER_LOGIN")
             Regions(root, function(t)
@@ -370,16 +391,18 @@ local function DefineSkin()
                     if not Secret(alpha) then hiddenArt[region] = alpha; Alpha(region, 0) end
                 end
             end
-            SearchChrome(search)
+            if search then SearchChrome(search) end
             -- EUI's Quest Log keeps the native SearchBox insets, scripts and clear control.
-            Font(search); Font(search.Instructions, "searchPlaceholder")
-            Regions(header, function(t) if Kind(t, "FontString") then Font(t, true) end end)
-            Regions(list, function(t) if Kind(t, "FontString") then Font(t) end end)
-            local bar = foundScroll.ScrollBar
+            if search then Font(search); Font(search.Instructions, "searchPlaceholder") end
+            if header then Regions(header, function(t) if Kind(t, "FontString") then Font(t, true) end end) end
+            if list then Regions(list, function(t) if Kind(t, "FontString") then Font(t) end end) end
+            local bar = scrolls == 1 and foundScroll.ScrollBar
             ScrollChrome(bar)
             -- Refresh's rows/state are complete here, including a ranking-completion layout.
             -- Individual UpdateRow/time paints never use this setter.
-            hooksecurefunc(content, "SetHeight", function() Apply() end)
+            if list and type(content.SetHeight) == "function" then
+                hooksecurefunc(content, "SetHeight", function() Apply() end)
+            end
             Apply(true)
         end
         local function QueueDiscovery()

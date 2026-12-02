@@ -115,12 +115,12 @@ return function(C,env,ns,created,groups,places,pump,panel,search,scroll,tickers)
     -- Preallocate samples before the reference collection; don't measure our sample array.
     local memory={0,0,0,0,0}
     for _=1,1000 do ns.RefreshServiceFilters(); settle() end
-    collectgarbage("collect"); local mem=collectgarbage("count"); local resources=counts()
+    local resources=counts(); collectgarbage("collect"); local mem=collectgarbage("count")
     for batch=1,5 do
         for i=1,1000 do ns.RefreshServiceFilters(); settle() end
         collectgarbage("collect"); memory[batch]=collectgarbage("count")-mem
     end
-    emit("retained",{first_KiB=memory[1],last_KiB=memory[5],growth_KiB=memory[5]-memory[1]})
+    emit("retained",{warm_heap_KiB=mem,first_KiB=memory[1],last_KiB=memory[5],growth_KiB=memory[5]-memory[1]})
     for i=1,(os.getenv("SPF_AUDIT_STRESS")=="1" and 2000 or 0) do theme(i); settle() end
     assert(counts().frames==resources.frames and C.hooks==resources.hooks,"prolonged themes grow no objects/hooks")
     -- Deterministic complete fixture appearance: compare approved vs candidate,

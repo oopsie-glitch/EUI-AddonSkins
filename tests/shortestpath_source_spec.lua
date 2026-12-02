@@ -93,7 +93,7 @@ if not C.baseline then
     local function VerifyChrome()
         if os.getenv("SPF_COMPARE_PREVIOUS")=="1" then return end
         assert(C.ornament.Border:GetAlpha()==0 and C.ornament.TopDetail:GetAlpha()==0,"owned ornament art removed")
-        assert(C.hostArt:GetAlpha()==1 and C.hostArt:GetAtlas()=="questlog-frame","shared host art stays native")
+        assert(C.hostArt:GetAlpha()==1 and C.hostArt:GetAtlas()==C.hostOriginalAtlas,"shared host art stays native")
         if C.case=="helpersmissing" then
             assert(search.Left:GetAlpha()==1 and search.searchIcon:GetAlpha()==1,"missing helper retains native search art")
             assert(C.scrollBar:GetThumb().Begin:GetAlpha()==1,"missing helper retains native thumb art")

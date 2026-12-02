@@ -135,6 +135,7 @@ function C.Install(env, ns)
     C.env,C.nativeNS=env,ns
     C.hostArt=env.QuestMapFrame:CreateTexture(nil,"BORDER"); C.hostArt:SetAtlas("questlog-frame")
     C.hostArt=env.QuestMapFrame:CreateTexture(nil,"BORDER"); C.hostArt:SetAtlas("questlog-frame")
+    C.hostOriginalAtlas=C.hostArt:GetAtlas()
     function env.GameTooltip:SetText(text) self.text=text end
     C.inactive=C.case=="retail" or C.case=="disabled" or C.case=="protected" or C.case=="secret" or C.case=="missing" or C.case=="wrongowner" or C.case=="surfacechanged"
     C.enabled=C.case~="disabled"; C.build=C.case=="retail" and 120105 or 16001

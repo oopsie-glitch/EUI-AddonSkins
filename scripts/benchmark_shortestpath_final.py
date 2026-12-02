@@ -43,7 +43,7 @@ for config in ("native","approved","candidate"):
     for line in p.stdout.splitlines():
         if line.startswith("SPF_AUDIT "):
             _,name,fields=line.split(" ",2)
-            profiles[config][name]={k:float(v) for k,v in re.findall(r"(\\w+)=(-?\\d+(?:\\.\\d+)?)",fields)}
+            profiles[config][name]={k:float(v) for k,v in re.findall(r"(\w+)=(-?\d+(?:\.\d+)?)",fields)}
 results["profiles"]=profiles
 out=root/"shortestpath-final-audit.json"
 out.write_text(json.dumps(results,indent=2)+"\n")

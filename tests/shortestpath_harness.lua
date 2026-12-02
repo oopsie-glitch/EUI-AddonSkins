@@ -201,6 +201,10 @@ function C.Start(env)
         end,
     }
     C.helpers=C.MakeHelpers()
+    if C.case=="helpersmissing" then
+        local function noop() C.helperCalls=C.helperCalls+1 end
+        C.helpers={EditBox=noop,ScrollBar=noop}
+    end
     C.starting=true
     setfenv(assert(loadfile(os.getenv("SPF_SKIN_SOURCE") or os.getenv("EUI_TEST_ROOT").."/EUIAddonSkins/Skins/ShortestPathForever.lua")),skinEnv)("EUIAddonSkins",eui)
     C.starting=false

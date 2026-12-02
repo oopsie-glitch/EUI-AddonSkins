@@ -71,6 +71,11 @@ if not C.baseline then
         if os.getenv("SPF_COMPARE_PREVIOUS")=="1" then return end
         assert(C.ornament.Border:GetAlpha()==0 and C.ornament.TopDetail:GetAlpha()==0,"owned ornament art removed")
         assert(C.hostArt:GetAlpha()==1 and C.hostArt:GetAtlas()=="questlog-frame","shared host art stays native")
+        if C.case=="helpersmissing" then
+            assert(search.Left:GetAlpha()==1 and search.searchIcon:GetAlpha()==1,"missing helper retains native search art")
+            assert(C.scrollBar:GetThumb().Begin:GetAlpha()==1,"missing helper retains native thumb art")
+            return
+        end
         local searchArt=C.helperData[search]
         assert(searchArt and searchArt.bg.color[1]==0.02 and searchArt.bg.color[4]==1,"actual EUI edit-box fill")
         assert(search.Instructions.color[1]==0.55 and search.Instructions.color[2]==0.55,"EUI Quest Log placeholder")
@@ -200,7 +205,9 @@ if not C.baseline then
     end end
     if os.getenv("SPF_COMPARE_PREVIOUS")~="1" then
         assert(C.ornament.Border:GetAlpha()==1 and search.searchIcon:GetAlpha()==1,"native ornament/search art restored")
-        assert(C.helperData[search].bg:GetAlpha()==0 and C.helperData[C.scrollBar:GetThumb()].bg:GetAlpha()==0,"helper art hidden on disable")
+        if C.case~="helpersmissing" then
+            assert(C.helperData[search].bg:GetAlpha()==0 and C.helperData[C.scrollBar:GetThumb()].bg:GetAlpha()==0,"helper art hidden on disable")
+        end
     end
     C.enabled=true; C.module.refresh(); C.Flush()
     assert(search.Instructions.face=="eui-font","reenable reuses owned art")

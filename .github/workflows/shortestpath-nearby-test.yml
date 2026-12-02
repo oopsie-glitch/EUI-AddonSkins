@@ -48,7 +48,7 @@ jobs:
             SPF_ORDER="$order" luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
           done
           SPF_BAR=oribos luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
-          for scenario in combat disabled missing retail protected secret version; do
+          for scenario in combat disabled missing retail protected secret version helpersmissing; do
             SPF_CASE="$scenario" luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
           done
       - name: Five-trial native and skinned workloads

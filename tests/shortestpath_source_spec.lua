@@ -278,6 +278,18 @@ if C.baseline then
     ns.NearbyServices.Sections=existing; ns.RefreshServiceFilters()
 end
 if os.getenv("SPF_VISUAL_ONLY")=="1" then
+    -- Resource check only: no CPU benchmarks or final performance comparison.
+    local frames,hooks,reads,writes=#created,C.hooks,C.childReads,C.colorWrites
+    collectgarbage("collect"); local start=collectgarbage("count")
+    local samples={}
+    for batch=1,5 do
+        for _=1,1000 do ns.RefreshServiceFilters() end
+        collectgarbage("collect"); samples[batch]=collectgarbage("count")-start
+    end
+    assert(#created==frames and C.hooks==hooks,"visual stress keeps UI objects and hooks bounded")
+    if not C.baseline then assert(C.childReads==reads and C.colorWrites==writes,"resource-only warm stress does no extra skin scans/writes") end
+    print(string.format("SPF_VISUAL_RESOURCES frames=%d textures=%d fontstrings=%d hooks=%d separate_event_frames=%d retained_KiB=%s",
+        #created,C.textureObjects or 0,C.fontObjects or 0,C.hooks,C.skinFrames or 0,table.concat(samples,",")))
     print("PASS: visual/state regressions and resource stability; final performance audit deferred")
     return
 end

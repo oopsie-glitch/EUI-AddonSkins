@@ -155,7 +155,7 @@ function C.Install(env, ns)
                 local function alter(f)
                     if f.frameType=="ScrollFrame" and f.child then
                         -- An extra content sibling makes the row lifecycle ambiguous.
-                        C.makeFrame("Frame",nil,f.child); return true
+                        C.makeFrame("Frame",nil,f.child):SetHeight(1); return true
                     end
                     for _,child in ipairs(f.children or {}) do if alter(child) then return true end end
                 end

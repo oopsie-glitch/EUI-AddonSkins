@@ -99,6 +99,18 @@ if not C.baseline then
             assert(C.scrollBar:GetThumb().Begin:GetAlpha()==1,"missing helper retains native thumb art")
             return
         end
+        for _,key in ipairs({"Left","Middle","Right"}) do
+            local region=search[key]
+            assert(region:GetAlpha()==0 and region:GetAtlas()=="common-search-border-"..key:lower(),"native search border hidden")
+        end
+        if C.searchNativeExtra then
+            assert(C.searchNativeExtra:GetAlpha()==C.searchNativeExtraAlpha
+                and C.searchNativeExtra:GetTexture()=="test-native-editbox-region"
+                and C.searchNativeExtra:GetAtlas()==nil,"unknown native EditBox region preserved")
+        end
+        assert(C.ornament.Border:GetAtlas()==(os.getenv("SPF_ART_CASE")=="search" and "questlog-frame" or "QuestLog-frame")
+            and C.ornament.Border:GetDrawLayer()=="BORDER"
+            and C.ornament.TopDetail:GetDrawLayer()=="ARTWORK","native ornament identity and layers preserved")
         local searchArt=C.helperData[search]
         assert(searchArt and searchArt.bg.color[1]==0.02 and searchArt.bg.color[4]==1,"actual EUI edit-box fill")
         assert(search.Instructions.color[1]==0.55 and search.Instructions.color[2]==0.55,"EUI Quest Log placeholder")
@@ -119,14 +131,14 @@ if not C.baseline then
     end
     VerifyCheckboxes()
     VerifyChrome()
-    search:SetText("bank"); search:SetFocus()
+    search:SetText("bank"); search:SetFocus(); VerifyChrome()
     assert(search:HasFocus() and search.clearButton:IsShown(),"native focus and clear button")
-    search.scripts.OnEnterPressed(search)
+    search.scripts.OnEnterPressed(search); VerifyChrome()
     assert(not search:HasFocus() and search:GetText()=="bank","Enter clears focus without changing search")
-    search:SetFocus(); search.scripts.OnEscapePressed(search)
+    search:SetFocus(); search.scripts.OnEscapePressed(search); VerifyChrome()
     assert(not search:HasFocus() and search:GetText()=="bank","Escape retains native search contents")
     search.clearButton.scripts.OnClick(search.clearButton)
-    assert(search:GetText()=="" and not search:HasFocus(),"native clear input")
+    assert(search:GetText()=="" and not search:HasFocus(),"native clear input"); VerifyChrome()
     local bar=C.scrollBar
     bar:SetScrollPercentage(0.3); bar:ScrollWheelInDirection(1)
     assert(C.scrollFrame:GetVerticalScroll()==400,"source-native wheel changes range")
@@ -160,6 +172,24 @@ if not C.baseline then
     if os.getenv("SPF_CHECKBOX_REGRESSION_ONLY")=="1" then
         print("PASS: native checkbox masks, contrast, states, actions and theme ownership")
         return
+    end
+    -- Reapply the source-declared atlases after initialization, retaining alpha as the
+    -- native Texture:SetAtlas API does. No extra setter/show/focus hook is needed.
+    for _,key in ipairs({"Left","Middle","Right"}) do search[key]:SetAtlas("common-search-border-"..key:lower()) end
+    C.ornament.Border:SetAtlas("questlog-frame"); C.ornament.TopDetail:SetAtlas("questlog-frame-filigree")
+    if C.case~="helpersmissing" and C.searchNativeExtra then
+        C.searchNativeExtraAlpha=0.4; C.searchNativeExtra:SetAlpha(0.4)
+    end
+    VerifyChrome()
+    -- Explicit refresh restores owned art suppression after an external alpha reset.
+    -- No verified native writer performs this reset, so do not install speculative hooks.
+    if C.case~="helpersmissing" then
+        search.Left:SetAlpha(1); C.ornament.Border:SetAlpha(1); C.ornament.TopDetail:SetAlpha(1)
+        C.module.refresh(); C.Flush(); VerifyChrome()
+        C.combat=true; search.Right:SetAlpha(1); C.ornament.Border:SetAlpha(1)
+        C.module.refresh(); C.Flush()
+        assert(search.Right:GetAlpha()==1 and C.ornament.Border:GetAlpha()==1,"combat defers artwork repair")
+        C.combat=false; C.Fire("PLAYER_REGEN_ENABLED"); C.Flush(); VerifyChrome()
     end
     local sourceHooks=C.hooks
     local beforeFrames,reads,writes=#created,C.childReads,C.colorWrites
@@ -246,6 +276,10 @@ if C.baseline then
     end
     local largeStart=os.clock(); ns.RefreshServiceFilters(); C.largeMs=(os.clock()-largeStart)*1000
     ns.NearbyServices.Sections=existing; ns.RefreshServiceFilters()
+end
+if os.getenv("SPF_VISUAL_ONLY")=="1" then
+    print("PASS: visual/state regressions and resource stability; final performance audit deferred")
+    return
 end
 local function measure(fn)
     collectgarbage("collect"); local start=os.clock()

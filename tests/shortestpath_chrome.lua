@@ -9,9 +9,6 @@ return function(C)
     function C.MakeHelpers()
         local WSkin,cache={},setmetatable({},{__mode="k"})
         local function GetFFD(host) cache[host]=cache[host] or {}; return cache[host] end
-        local function FadeRegions(host)
-            for _,r in ipairs({host:GetRegions()}) do if r:GetObjectType()=="Texture" then r:SetAlpha(0) end end
-        end
         local function SolidTex(host,layer,r,g,b,a)
             local tex=host:CreateTexture(nil,layer); tex:SetColorTexture(r,g,b,a); return tex
         end
@@ -19,8 +16,13 @@ return function(C)
             local border=C.makeFrame("Frame",nil,host); border:SetAllPoints(host)
             for _=1,4 do SolidTex(border,"BORDER",0.2,0.2,0.2,1) end
         end
-        local env=setmetatable({WSkin=WSkin,GetFFD=GetFFD,FadeRegions=FadeRegions,
+        local env=setmetatable({WSkin=WSkin,GetFFD=GetFFD,
             SolidTex=SolidTex,AddBorder=AddBorder,EllesmereUI={}}, {__index=_G})
+        -- Execute EUI's actual native-art fading functions, including the unknown
+        -- EditBox region; do not model that behavior as an always-successful helper.
+        for _,name in ipairs({"FadeTextures","FadeRegions"}) do
+            setfenv(assert(loadstring(Public("eui-engine.lua",name))),env)()
+        end
         for _,name in ipairs({"EditBox","ScrollBar"}) do
             setfenv(assert(loadstring(Public("eui-engine.lua","WSkin."..name))),env)()
         end
@@ -52,6 +54,7 @@ return function(C)
         for key,fn in pairs(search.scripts) do C.nativeInput[key]=fn end
     end
     function C.BorderFixture(frame)
+        frame.observedFrameLevel=100 -- template declaration and the live ORN readout agree
         frame.Border=frame:CreateTexture(nil,"BORDER"); frame.Border:SetAtlas("questlog-frame")
         frame.TopDetail=frame:CreateTexture(nil,"ARTWORK"); frame.TopDetail:SetAtlas("questlog-frame-filigree")
         C.ornament=frame

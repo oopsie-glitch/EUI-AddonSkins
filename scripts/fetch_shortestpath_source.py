@@ -210,3 +210,11 @@ with ZipFile(BytesIO(core_archive)) as z:
         path.write_bytes(z.read(entry))
 assert (CORE_SOURCE/"ForeverCore.toc").read_bytes()==(DEST/"forever-core/ForeverCore.toc").read_bytes()
 print("Matching native gamepad core dependency:",core,hashlib.sha256(core_archive).hexdigest())
+
+# Reproduce the actual in-game readout against the exact pre-fix adapter.
+art_baseline="d56005bbf2b2a63586417e496bdcf7428850abee"
+with urlopen(f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{art_baseline}/EUIAddonSkins/Skins/ShortestPathForever.lua",timeout=40) as response:
+    art_data=response.read()
+for destination in (DEST,DEST155):
+    (destination/"art-baseline-eui-skin.lua").write_bytes(art_data)
+print("Observed-art regression baseline:",art_baseline,hashlib.sha256(art_data).hexdigest())

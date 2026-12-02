@@ -17,7 +17,15 @@ local function region(r, kind, parent, layer)
     function r:GetParent() return self.parent end
     function r:IsForbidden() return self.forbidden or false end
     function r:IsProtected() return self.protected or false end
-    function r:GetAtlas() return self.atlas end
+    function r:GetAtlas()
+        -- Live 1.51.5 readout: the client returns canonical QuestLog capitalization,
+        -- although the XML requests lowercase questlog names.
+        if os.getenv("SPF_ART_CASE")~="search" then
+            if self.atlas=="questlog-frame" then return "QuestLog-frame" end
+            if self.atlas=="questlog-frame-filigree" then return "QuestLog-frame-filigree" end
+        end
+        return self.atlas
+    end
     function r:GetTexture() return self.file end
     function r:GetDrawLayer() return self.layer end
     function r:GetVertexColor() return unpack(self.vertex) end
@@ -70,6 +78,13 @@ function C.Decorate(factory, nativeRegion)
         end
         if f.Instructions then
             region(f.Instructions,"FontString",f); table.insert(f.regions,f.Instructions)
+            if os.getenv("SPF_ART_CASE")~="ornament" then
+                local extra=f:CreateTexture(nil,"ARTWORK")
+                -- Its asset/purpose was not established by the readout. Use an arbitrary
+                -- test image to prove unknown texture content is never replaced.
+                extra:SetTexture("test-native-editbox-region")
+                C.searchNativeExtra,C.searchNativeExtraAlpha=extra,1
+            end
             for _,key in ipairs({"Left","Middle","Right"}) do
                 local t=f:CreateTexture(nil,"BACKGROUND"); t:SetAtlas("common-search-border-"..key:lower()); f[key]=t
             end

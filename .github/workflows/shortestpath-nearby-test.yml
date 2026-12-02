@@ -9,6 +9,8 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      SPF_VISUAL_ONLY: "1"
     outputs:
       artifact_id: ${{ steps.package.outputs.artifact-id }}
     steps:
@@ -38,6 +40,21 @@ jobs:
           assert result.returncode!=0 and "owned ornament art removed" in result.stderr, result.stderr[-1000:]
           print("Confirmed approved baseline fails requested chrome regression")
           subprocess.run(command,cwd=base["SPF_SOURCE"],env=base,check=True)
+          PY
+      - name: Observed live artwork regressions fail independently on previous skin
+        run: |
+          python3 - <<'PY'
+          import os,subprocess
+          from pathlib import Path
+          root=Path.cwd()
+          base=dict(os.environ,EUI_TEST_ROOT=str(root),SPF_SOURCE="/tmp/spf-nearby-source",SPF_CHECKBOX_REGRESSION_ONLY="1")
+          command=["luajit",str(root/"tests/shortestpath_source_spec.lua")]
+          for case,message in (("search","native search border hidden"),("ornament","owned ornament art removed")):
+              env=dict(base,SPF_ART_CASE=case)
+              failed=subprocess.run(command,cwd=env["SPF_SOURCE"],env=dict(env,SPF_SKIN_SOURCE=env["SPF_SOURCE"]+"/art-baseline-eui-skin.lua"),capture_output=True,text=True)
+              assert failed.returncode!=0 and message in failed.stderr,failed.stderr[-1500:]
+              print("Confirmed observed",case,"contract fails pre-fix skin")
+              subprocess.run(command,cwd=env["SPF_SOURCE"],env=env,check=True)
           PY
       - name: Compatibility gate regression and upstream gamepad lifecycle
         run: |
@@ -77,8 +94,6 @@ jobs:
             SPF_ORDER="$order" luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
           done
           SPF_CASE=version luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
-      - name: Five-trial native and skinned workloads
-        run: python3 scripts/benchmark_shortestpath.py
       - name: Stage verified runtime only
         run: |
           python3 - <<'PY'

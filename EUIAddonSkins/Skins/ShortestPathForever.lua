@@ -165,12 +165,21 @@ local function DefineSkin()
         local function SearchChrome(search)
             if type(S.EditBox) ~= "function" then return end
             local expected, before, children = {}, {}, {}
-            for _, key in ipairs({"Left","Middle","Right","searchIcon"}) do
-                if not Kind(search[key], "Texture") then return end
-                expected[search[key]] = true
+            local atlases = {Left = "common-search-border-left", Middle = "common-search-border-middle",
+                Right = "common-search-border-right", searchIcon = "common-search-magnifyingglass"}
+            for key, name in pairs(atlases) do
+                local region = search[key]
+                if not Kind(region, "Texture") or region:GetParent() ~= search then return end
+                local atlas = region.GetAtlas and region:GetAtlas()
+                if Secret(atlas) or type(atlas) ~= "string" or atlas:lower() ~= name then return end
+                expected[region] = true
             end
-            -- Unexpected pre-existing art may be another skin's; leave that instance alone.
-            if not RememberArt(search, before, function(region) return expected[region] end) then return end
+            -- Live EditBoxes also expose an unkeyed, atlas-less native texture.
+            -- Snapshot all direct regions because the public helper fades them, but
+            -- suppress only verified template art; restore every other region immediately.
+            if search.NineSlice or not RememberArt(search, before, function(region)
+                return region:GetParent() == search
+            end) then return end
             for _, child in ipairs({search:GetChildren()}) do children[child] = true end
             S.EditBox(search)
             local added = 0
@@ -181,7 +190,7 @@ local function DefineSkin()
                 if not children[child] and Extra(child) then added = added + 1 end
             end
             for region, alpha in pairs(before) do
-                if added > 0 then hiddenArt[region] = alpha else Alpha(region, alpha) end
+                if added > 0 and expected[region] then hiddenArt[region] = alpha else Alpha(region, alpha) end
             end
         end
         local function ScrollChrome(bar)
@@ -317,7 +326,7 @@ local function DefineSkin()
             local function AtlasIs(t, name)
                 if not Kind(t, "Texture") then return false end
                 local atlas = t:GetAtlas()
-                return not Secret(atlas) and atlas == name
+                return not Secret(atlas) and type(atlas) == "string" and atlas:lower() == name:lower()
             end
             local function Visit(f, depth)
                 visited = visited + 1
@@ -374,8 +383,7 @@ local function DefineSkin()
             root, content, list = candidate, nextContent, nextList
             events:UnregisterEvent("PLAYER_LOGIN")
             Regions(root, function(t)
-                local atlas = t.GetAtlas and t:GetAtlas()
-                if not Secret(atlas) and atlas == "QuestLog-main-background" then
+                if AtlasIs(t, "QuestLog-main-background") then
                     background = t; PaintTexture(t, "surface")
                     -- Art.CoverFrame resets this owned atlas on native resize, not on ranking updates.
                     hooksecurefunc(t, "SetAtlas", function()

@@ -73,3 +73,21 @@ The adapter snapshots native alpha only on verified owned art, captures only hel
 Tests run the actual pinned public helper bodies with isolated frame/pixel-border contracts, actual published SPF panel and native input/wheel/drag functions where feasible. Original checkbox regression remains; the prior approved chrome must fail the ornament test. Source-backed checks cover exact ownership, input/state preservation, opacity, theme, lifecycle/reuse and no warm helper/alpha writes. Visual acceptance, exact live resource counts, full client taint and final performance approval remain in-game gates.
 
 Fixture setup/parsing of the already-loaded public EUI API is excluded from module-activation timing; remaining host timings are simulated client workloads, not WoW measurements. Minimal and Oribos controls retain their independently verified native dimensions. The two helper bodies were also compared with EUI head df0d3f7518ae6e83adf0152aafa5761639f2203b on December 2 and were unchanged.
+
+
+## Live search / ornament guard correction
+
+The supplied 1.51.5 readout established two independent discovery defects:
+
+1. Search is an unprotected EditBox. Its GetRegions includes an extra unkeyed Texture with no atlas, alongside the named border and magnifier regions. SearchChrome's former whitelist rejected the whole control before S.EditBox ran.
+2. The owned ornament reports frame level 100 and returns `QuestLog-frame` / `QuestLog-frame-filigree`. XML requests lowercase `questlog-...`; exact case-sensitive comparisons missed the client-returned identities.
+
+The extra search texture's asset/purpose was not established by the readout. It is not assumed to be disposable decoration. Validate the four known direct-child native atlas fields, snapshot direct-region alpha, invoke the public EUI EditBox helper and immediately restore every unknown region's alpha. Only the verified template art enters the suppression cache. Unknown texture files, atlas, coordinates, state and future changes remain native. No pointer to that unknown region is retained by the adapter.
+
+Recognize the two ornament atlas identities case-insensitively while retaining the field/type/direct-parent/root ownership guards. Suppress only the SPF-owned Border (BORDER layer; surrounding edges/corners/bottom art) and TopDetail (ARTWORK; top filigree). The shared QuestMapFrame / ForeverCore host and their art remain untouched. No frame level, layout or visibility changes are introduced.
+
+Earlier fixtures created exactly the expected four search textures and returned XML atlas spelling unchanged. Consequently they could pass while neither live guard matched. Updated fixtures reflect the observed extra native region and canonical return spelling; independent pre-fix failures must reproduce both defects. Tests execute the actual pinned EUI FadeTextures/FadeRegions/EditBox functions, plus native search input functions, and inspect final region atlas/alpha states after focus, text, clear, native atlas writes, completed refreshes, reopen, theme, opacity, combat and disable/re-enable.
+
+SPF and the reviewed native input callbacks do not reset those decorative alpha values after construction. Tests additionally simulate an external alpha reset followed by the existing explicit refresh and combat recovery; this does not assert an unobserved native writer or justify new setter/show/focus hooks. Unchanged warm interactions must make no cosmetic writes. Both exact SPF release fixtures remain mandatory.
+
+The final performance audit is explicitly deferred pending in-game visual acceptance. This pass runs functional regressions and resource-stability assertions, without the standalone five-trial performance comparison. Hosted alpha/layer checks still cannot prove pixel-perfect live rendering.

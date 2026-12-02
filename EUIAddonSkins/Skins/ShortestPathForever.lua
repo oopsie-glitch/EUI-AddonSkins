@@ -167,7 +167,7 @@ local function DefineSkin()
         local function Extra(region)
             if not Allowed(region) or not Owned(region) or not region.GetAlpha then return end
             local alpha = region:GetAlpha()
-            if not Secret(alpha) then helperArt[region] = alpha end
+            if not Secret(alpha) then helperArt[region] = alpha; return true end
         end
         local function SearchChrome(search)
             if type(S.EditBox) ~= "function" then return end
@@ -179,13 +179,16 @@ local function DefineSkin()
             -- Unexpected pre-existing art may be another skin's; leave that instance alone.
             if not RememberArt(search, before, function(region) return expected[region] end) then return end
             for _, child in ipairs({search:GetChildren()}) do children[child] = true end
-            for region, alpha in pairs(before) do hiddenArt[region] = alpha end
             S.EditBox(search)
+            local added = 0
             for _, region in ipairs({search:GetRegions()}) do
-                if Kind(region, "Texture") and before[region] == nil then Extra(region) end
+                if Kind(region, "Texture") and before[region] == nil and Extra(region) then added = added + 1 end
             end
             for _, child in ipairs({search:GetChildren()}) do
-                if not children[child] then Extra(child) end
+                if not children[child] and Extra(child) then added = added + 1 end
+            end
+            for region, alpha in pairs(before) do
+                if added > 0 then hiddenArt[region] = alpha else Alpha(region, alpha) end
             end
         end
         local function ScrollChrome(bar)
@@ -206,10 +209,13 @@ local function DefineSkin()
             for _, host in ipairs({track, back, forward, thumb}) do
                 if not RememberArt(host, before, NativeArt) then return end
             end
-            for region, alpha in pairs(before) do hiddenArt[region] = alpha end
             S.ScrollBar(bar) -- EUI Quest Log's 4px white/.3 thumb and hidden arrow art.
+            local added = false
             for _, region in ipairs({thumb:GetRegions()}) do
-                if Kind(region, "Texture") and before[region] == nil then Extra(region) end
+                if Kind(region, "Texture") and before[region] == nil and Extra(region) then added = true end
+            end
+            for region, alpha in pairs(before) do
+                if added then hiddenArt[region] = alpha else Alpha(region, alpha) end
             end
         end
         local function Chrome()

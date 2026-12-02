@@ -279,7 +279,7 @@ local function DefineSkin()
                 if Allowed(f) and Owned(f) then
                     f:SetFont(state.face, state.size, state.flags)
                     if state.accent then f:SetTextColor(unpack(state.color)) end
-                    state.generation = nil
+                    state.generation, state.r, state.g, state.b = nil,nil,nil,nil
                 end
             end
             applying, restored, dirty = false, true, true

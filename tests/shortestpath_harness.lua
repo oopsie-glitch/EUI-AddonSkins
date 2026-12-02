@@ -158,6 +158,11 @@ end
 function C.Start(env)
     if C.started or C.baseline then return end
     C.started=true
+    C.helpers=C.MakeHelpers()
+    if C.case=="helpersmissing" then
+        local function noop() C.helperCalls=C.helperCalls+1 end
+        C.helpers={EditBox=noop,ScrollBar=noop}
+    end
     local start=os.clock()
     local skinEnv=setmetatable({
         _G=C.case=="missing" and setmetatable({}, {__index=function(_,k) if k~="ShortestPathForever" then return env[k] end end}) or env,
@@ -200,11 +205,6 @@ function C.Start(env)
             end
         end,
     }
-    C.helpers=C.MakeHelpers()
-    if C.case=="helpersmissing" then
-        local function noop() C.helperCalls=C.helperCalls+1 end
-        C.helpers={EditBox=noop,ScrollBar=noop}
-    end
     C.starting=true
     setfenv(assert(loadfile(os.getenv("SPF_SKIN_SOURCE") or os.getenv("EUI_TEST_ROOT").."/EUIAddonSkins/Skins/ShortestPathForever.lua")),skinEnv)("EUIAddonSkins",eui)
     C.starting=false

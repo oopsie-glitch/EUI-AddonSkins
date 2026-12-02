@@ -84,7 +84,8 @@ if not C.baseline then
         for key,fn in pairs(C.nativeInput) do assert(search.scripts[key]==fn,"native input script "..key) end
         assert(search.searchIcon:GetAlpha()==0,"EUI EditBox suppresses original magnifier art")
         local bar=C.scrollBar; local thumb=bar:GetThumb()
-        assert(bar:GetWidth()==8 and thumb:GetWidth()==8 and thumb:GetHeight()==100,"native scroll hit areas")
+        local oribos=os.getenv("SPF_BAR")=="oribos"
+        assert(bar:GetWidth()==(oribos and 10 or 8) and thumb:GetWidth()==(oribos and 16 or 8) and thumb:GetHeight()==100,"native scroll hit areas")
         assert(bar.Back:IsShown() and bar.Forward:IsShown(),"native stepper buttons remain")
         for _,host in ipairs({bar.Back,bar.Forward,bar.Track}) do
             for _,region in ipairs({host:GetRegions()}) do assert(region:GetAlpha()==0,"native track/arrow art hidden") end

@@ -58,12 +58,16 @@ return function(C)
     end
     function C.ScrollFixture(scroll)
         local bar=scroll.ScrollBar
-        bar.kind,bar.frameType="Frame","Frame"; bar:SetSize(8,560)
+        bar.kind,bar.frameType="Frame","Frame"
+        local oribos=os.getenv("SPF_BAR")=="oribos"
+        bar:SetSize(oribos and 10 or 8,560)
         local function child(kind,parent,w,h)
             local frame=C.makeFrame(kind,nil,parent); frame:SetSize(w,h); return frame
         end
-        bar.Track=child("Frame",bar,8,520); bar.Track.Thumb=child("Button",bar.Track,8,100)
-        bar.Back=child("Button",bar,17,11); bar.Forward=child("Button",bar,17,11)
+        bar.Track=child("Frame",bar,oribos and 10 or 8,520)
+        bar.Track.Thumb=child("Button",bar.Track,oribos and 16 or 8,100)
+        bar.Back=child("Button",bar,oribos and 20 or 17,oribos and 15 or 11)
+        bar.Forward=child("Button",bar,oribos and 20 or 17,oribos and 15 or 11)
         local function art(host,key,atlas,layer,alpha)
             local tex=host:CreateTexture(nil,layer or "ARTWORK"); tex:SetAtlas(atlas)
             if alpha then tex:SetAlpha(alpha) end

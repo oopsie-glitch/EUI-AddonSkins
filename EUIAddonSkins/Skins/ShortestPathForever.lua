@@ -77,8 +77,6 @@ local function DefineSkin()
                 textures[t] = state
             end
             if state.generation == generation and not reset then return end
-            local coords = Coords(t)
-            if not coords then return end
             local r,g,b,a = S.GetPanelColor()
             local ar,ag,ab = S.GetAccentColor()
             if role == "checkboxNormal" or role == "checkboxPushed" or role == "checkboxHover"
@@ -103,6 +101,8 @@ local function DefineSkin()
             elseif role == "divider" then a = a * 0.35
             elseif role == "row" then a = a * 0.4 end
             if reset or state.r ~= r or state.g ~= g or state.b ~= b or state.a ~= a then
+                local coords = Coords(t)
+                if not coords then return end
                 t:SetColorTexture(r,g,b,a)
                 t:SetTexCoord(unpack(coords))
                 t:SetVertexColor(1,1,1,1)
@@ -302,8 +302,8 @@ local function DefineSkin()
             applying, restored = true, false
             if dirty then
                 Chrome()
-                for t,state in pairs(textures) do if Owned(t) then PaintTexture(t, state.role) end end
-                for f,state in pairs(fonts) do if Owned(f) then Font(f, state.accent) end end
+                for t,state in pairs(textures) do PaintTexture(t, state.role) end
+                for f,state in pairs(fonts) do Font(f, state.accent) end
             end
             if list and count ~= lastCount then
                 -- The verified native pool is append-only. Walk this owned list only when it grows.

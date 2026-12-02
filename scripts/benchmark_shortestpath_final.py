@@ -29,6 +29,9 @@ for config in ("native","approved","candidate"):
             summary[name][field]={"median":median,"min":min(values),"max":max(values),
                                   "mad":statistics.median(abs(v-median) for v in values)}
     results[config]={"summary":summary,"trials":trials}
+approved=[t["appearance"]["hash"] for t in results["approved"]["trials"]]
+candidate=[t["appearance"]["hash"] for t in results["candidate"]["trials"]]
+assert len(set(approved+candidate))==1,("appearance mismatch",approved,candidate)
 out=root/"shortestpath-final-audit.json"
 out.write_text(json.dumps(results,indent=2)+"\n")
 print("SPF_FINAL_AUDIT_JSON")

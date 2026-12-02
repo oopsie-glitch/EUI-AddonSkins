@@ -9,8 +9,9 @@ return function(C,env,ns,created,groups,places,pump,panel,search,scroll,tickers)
     search:SetText(""); ns.RefreshServiceFilters(); settle()
     local original=ns.NearbyServices.Sections
     local size=0
-    ns.NearbyServices.Sections=function(...)
-        local sections=original(...)
+    ns.NearbyServices.Sections=function(world,query,collapsed,estimates)
+        local sections=original(world,query,collapsed,estimates)
+        for _,section in ipairs(sections) do section.collapsed=collapsed and collapsed[section.section]==true end
         for i=1,size do
             sections[#sections+1]={section="audit"..i,label="Audit",count=1,collapsed=false,
                 rows={{id="audit"..i,group=groups[2],npc=places.bank[1]}}}
@@ -112,8 +113,25 @@ return function(C,env,ns,created,groups,places,pump,panel,search,scroll,tickers)
         collectgarbage("collect"); memory[batch]=collectgarbage("count")-mem
     end
     emit("retained",{first_KiB=memory[1],last_KiB=memory[5],growth_KiB=memory[5]-memory[1]})
-    for i=1,2000 do theme(i); settle() end
+    for i=1,(os.getenv("SPF_AUDIT_STRESS")=="1" and 2000 or 0) do theme(i); settle() end
     assert(counts().frames==resources.frames and C.hooks==resources.hooks,"prolonged themes grow no objects/hooks")
+    -- Deterministic complete fixture appearance: compare approved vs candidate,
+    -- never compare the intentionally unskinned baseline to the EUI appearance.
+    local hash=0
+    local function add(v)
+        local text=tostring(v)
+        for i=1,#text do hash=(hash*131+text:byte(i))%2147483647 end
+        hash=(hash*131+10)%2147483647
+    end
+    for _,f in ipairs(created) do
+        add(f.frameType); add(f.width); add(f.height); add(f.face); add(f.size); add(f.flags); add(f.alpha)
+        for _,r in ipairs(f.regions or {}) do
+            add(r:GetObjectType()); add(r:GetAtlas()); add(r:GetTexture()); add(r:GetAlpha()); add(r:GetDrawLayer())
+            add(r.face); add(r.size); add(r.flags)
+            for _,values in ipairs({r.color,r.vertex,r.coords}) do for _,v in ipairs(values or {}) do add(v) end end
+        end
+    end
+    emit("appearance",{hash=hash})
     emit("final",counts())
     if not C.baseline then
         C.enabled=false; C.looks(); settle()

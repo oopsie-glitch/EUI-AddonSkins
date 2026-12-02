@@ -41,6 +41,15 @@ local function region(r, kind, parent, layer)
     end
     function r:GetTextColor() return unpack(self.color) end
     function r:SetTextColor(...) self.color={...} end
+    if os.getenv("SPF_READ_PROFILE")=="1" then
+        for _,key in ipairs({"GetParent","GetObjectType","IsProtected","IsForbidden","GetTexCoord","GetFont"}) do
+            local original=r[key]
+            if original then r[key]=function(...)
+                C.auditReads=C.auditReads or {}; C.auditReads[key]=(C.auditReads[key] or 0)+1
+                return original(...)
+            end end
+        end
+    end
     return r
 end
 function C.Decorate(factory, nativeRegion)

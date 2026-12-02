@@ -226,3 +226,8 @@ with urlopen(f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{a
 for destination in (DEST,DEST155):
     (destination/"art-baseline-approved.lua").write_bytes(approved_data)
 print("Approved final audit baseline:",approved,hashlib.sha256(approved_data).hexdigest())
+
+# Record the real core test names; no consumer or upstream files are changed.
+for test in ("tests/quest_log_tabs_spec.lua","tests/safe_call_spec.lua","tests/map_canvas_spec.lua"):
+    assert (CORE_SOURCE/test).is_file(),test
+print("Matching ForeverCore registry/safe-call/map-canvas specs available")

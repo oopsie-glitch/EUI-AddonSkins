@@ -108,3 +108,41 @@ with urlopen(f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{p
     data=response.read()
 (DEST/"previous-eui-skin.lua").write_bytes(data)
 print("Previous EUI candidate:",previous,hashlib.sha256(data).hexdigest())
+
+
+# Verify EUI's actual Quest Log helpers and the two native scrollbar contracts.
+eui="a7c6b4b12a6917f145d8b89907dd8626c2fcc3bc"
+for name in ("EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+             "EllesmereUIBlizzardSkin/Frames/Unmigrated/EllesmereUIBlizzardSkin_WindowPacks.lua"):
+    with urlopen(f"https://raw.githubusercontent.com/EllesmereGaming/EllesmereUI/{eui}/{name}",timeout=40) as response:
+        data=response.read()
+    (DEST/("eui-engine.lua" if name.endswith("WindowEngine.lua") else "eui-packs.lua")).write_bytes(data)
+    print("Pinned EUI reference:",eui,name,hashlib.sha256(data).hexdigest())
+packs=(DEST/"eui-packs.lua").read_text()
+assert 'if qs.SearchBox then WSkin.EditBox(qs.SearchBox) end' in packs
+assert 'if qs.ScrollBar then WSkin.ScrollBar(qs.ScrollBar) end' in packs
+assert 'WSkin.Font(sb.Instructions, 0.55, 0.55, 0.55)' in packs
+for name in ("Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.xml",
+             "Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/MinimalScrollBar.xml",
+             "Interface/AddOns/Blizzard_SharedXML/Mainline/Scroll/OribosScrollBar.xml",
+             "Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollBar.lua",
+             "Interface/AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.lua"):
+    with urlopen(f"https://raw.githubusercontent.com/Gethe/wow-ui-source/{client}/{name}",timeout=40) as response:
+        data=response.read()
+    (DEST/Path(name).name).write_bytes(data)
+    print("Pinned native contract:",name,hashlib.sha256(data).hexdigest())
+quest=ET.fromstring((DEST/"QuestMapFrame.xml").read_bytes())
+border=quest.find(".//ui:Frame[@name='QuestLogBorderFrameTemplate']",namespace)
+assert border.find(".//ui:Texture[@parentKey='Border']",namespace).attrib["atlas"]=="questlog-frame"
+assert border.find(".//ui:Texture[@parentKey='TopDetail']",namespace).attrib["atlas"]=="questlog-frame-filigree"
+for name in ("MinimalScrollBar.xml","OribosScrollBar.xml"):
+    xml=ET.fromstring((DEST/name).read_bytes())
+    for key in ("Track","Thumb","Back","Forward"):
+        assert any(node.attrib.get("parentKey")==key for node in xml.iter()),(name,key)
+# Keep the original checkbox regression and compare this refinement to the approved visual baseline.
+(DEST/"original-checkbox-skin.lua").write_bytes((DEST/"previous-eui-skin.lua").read_bytes())
+previous="eaa699d9de3bdbd7696537794d70bf5eb9d78e97"
+with urlopen(f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{previous}/EUIAddonSkins/Skins/ShortestPathForever.lua",timeout=40) as response:
+    data=response.read()
+(DEST/"previous-eui-skin.lua").write_bytes(data)
+print("Prior visual baseline:",previous,hashlib.sha256(data).hexdigest())

@@ -1,11 +1,18 @@
 -- Test-only stateful client extensions; no production constructors are changed.
 local C = {queue={}, named={}, hooks=0, callbacks=0, childReads=0, regionReads=0,
-    colorWrites=0, vertexWrites=0, textureWrites=0, fontWrites=0, pointWrites=0, enabled=true, accent={0.1,0.6,0.8},
+    colorWrites=0, alphaWrites=0, helperCalls=0, vertexWrites=0, textureWrites=0, fontWrites=0, pointWrites=0, enabled=true, accent={0.1,0.6,0.8},
     panel={0.07,0.08,0.09,0.9}, frames=0}
+dofile(os.getenv("EUI_TEST_ROOT").."/tests/shortestpath_chrome.lua")(C)
 local function region(r, kind, parent, layer)
     r.kind,r.parent,r.layer = kind,parent,layer or "ARTWORK"
     r.coords,r.vertex,r.color = {0,1,0,1},{1,1,1,1},{1,1,1,1}
     r.face,r.size,r.flags = "native-font",14,""
+    r.alpha=1
+    function r:GetAlpha() return self.alpha end
+    function r:SetAlpha(a) self.alpha=a; C.alphaWrites=C.alphaWrites+1 end
+    function r:IsObjectType(kind) return self.kind==kind end
+    function r:SetWidth(width) self.width=width end
+    function r:SetHeight(height) self.height,self.sized=height,true end
     function r:GetObjectType() return self.kind end
     function r:GetParent() return self.parent end
     function r:IsForbidden() return self.forbidden or false end
@@ -72,6 +79,7 @@ function C.Decorate(factory, nativeRegion)
             f.clearButton.Icon=f.clearButton:CreateTexture(nil,"ARTWORK")
             f.clearButton.Icon:SetAtlas("common-search-clearbutton")
             f.clearButton:SetScript("OnClick",function() f:SetText("") end)
+            C.SearchFixture(f)
         end
         if f.frameType=="CheckButton" then
             f:SetSize(32,32) -- verified inherited UICheckButtonTemplate size
@@ -81,17 +89,17 @@ function C.Decorate(factory, nativeRegion)
                 t:SetTexture(file); t.nativeFile=file; f["Get"..key.."Texture"]=function() return t end
             end
         end
+        if f.template=="QuestLogBorderFrameTemplate" then C.BorderFixture(f) end
         if f.ScrollBar then
             function f:GetScrollChild() return self.child end
-            wrap(f.ScrollBar)
-            local t=f.ScrollBar:CreateTexture(nil,"ARTWORK"); t:SetTexture("native-thumb")
-            function f.ScrollBar:GetThumbTexture() return t end
+            wrap(f.ScrollBar); C.ScrollFixture(f)
         end
         return f
     end
-    return function(...)
+    C.makeFrame=function(...)
         C.frames=C.frames+1; return wrap(factory(...))
-    end, nativeRegion
+    end
+    return C.makeFrame, nativeRegion
 end
 function C.Flush()
     local start,initialHooks=os.clock(),C.hooks
@@ -110,6 +118,8 @@ function C.Fire(event,name)
 end
 function C.Install(env, ns)
     C.env,C.nativeNS=env,ns
+    C.hostArt=env.QuestMapFrame:CreateTexture(nil,"BORDER"); C.hostArt:SetAtlas("questlog-frame")
+    C.hostArt=env.QuestMapFrame:CreateTexture(nil,"BORDER"); C.hostArt:SetAtlas("questlog-frame")
     function env.GameTooltip:SetText(text) self.text=text end
     C.inactive=C.case=="retail" or C.case=="disabled" or C.case=="protected" or C.case=="secret" or C.case=="missing" or C.case=="version"
     C.enabled=C.case~="disabled"; C.build=C.case=="retail" and 120105 or 16001
@@ -180,6 +190,8 @@ function C.Start(env)
             if available() and C.enabled then
                 C.module={}
                 install({
+                    EditBox=function(...) return C.helpers.EditBox(...) end,
+                    ScrollBar=function(...) return C.helpers.ScrollBar(...) end,
                     GetPanelColor=function() return unpack(C.panel) end,
                     GetAccentColor=function() return unpack(C.accent) end,
                     GetFont=function() return "eui-font","OUTLINE" end,
@@ -188,6 +200,7 @@ function C.Start(env)
             end
         end,
     }
+    C.helpers=C.MakeHelpers()
     C.starting=true
     setfenv(assert(loadfile(os.getenv("SPF_SKIN_SOURCE") or os.getenv("EUI_TEST_ROOT").."/EUIAddonSkins/Skins/ShortestPathForever.lua")),skinEnv)("EUIAddonSkins",eui)
     C.starting=false

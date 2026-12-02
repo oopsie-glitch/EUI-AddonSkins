@@ -16,6 +16,7 @@ local function DefineSkin()
             return
         end
         local textures, fonts = setmetatable({}, {__mode = "k"}), setmetatable({}, {__mode = "k"})
+        local hiddenArt, helperArt = setmetatable({}, {__mode = "k"}), setmetatable({}, {__mode = "k"})
         local root, content, list, background
         local generation, dirty, lastCount, applying, restored = 1, true, -1, false, false
         local pending, queued = false, false
@@ -117,7 +118,7 @@ local function DefineSkin()
             state.generation = generation
         end
         local function Font(f, accent)
-            if not Allowed(root) or not Kind(f, "FontString") or not Owned(f) or not f.GetFont then return end
+            if not Allowed(root) or not (Kind(f, "FontString") or Kind(f, "EditBox")) or not Owned(f) or not f.GetFont then return end
             local face,size,flags = f:GetFont()
             if Secret(face) or Secret(size) or Secret(flags) or not ns.IsValidFontHeight(size) then return end
             local state = fonts[f]
@@ -134,6 +135,7 @@ local function DefineSkin()
             end
             if state.accent then
                 local r,g,b = S.GetAccentColor()
+                if state.accent == "searchPlaceholder" then r,g,b = 0.55,0.55,0.55 end
                 if state.r ~= r or state.g ~= g or state.b ~= b then
                     f:SetTextColor(r,g,b); state.r,state.g,state.b = r,g,b
                 end
@@ -142,6 +144,77 @@ local function DefineSkin()
         end
         local function Regions(f, callback)
             for _, r in ipairs({f:GetRegions()}) do callback(r) end
+        end
+        -- Public Quest Log helpers, restricted to completed SPF-owned instances.
+        local function Alpha(region, value)
+            if Secret(value) or not Allowed(region) or not Owned(region) or not region.GetAlpha then return end
+            local current = region:GetAlpha()
+            if not Secret(current) and current ~= value then region:SetAlpha(value) end
+        end
+        local function RememberArt(host, before, known)
+            if not Allowed(host) or not Owned(host) then return false end
+            for _, region in ipairs({host:GetRegions()}) do
+                if not Allowed(region) then return false end
+                if Kind(region, "Texture") then
+                    if not region.GetAlpha or not known(region) then return false end
+                    local alpha = region:GetAlpha()
+                    if Secret(alpha) then return false end
+                    before[region] = alpha
+                end
+            end
+            return true
+        end
+        local function Extra(region)
+            if not Allowed(region) or not Owned(region) or not region.GetAlpha then return end
+            local alpha = region:GetAlpha()
+            if not Secret(alpha) then helperArt[region] = alpha end
+        end
+        local function SearchChrome(search)
+            if type(S.EditBox) ~= "function" then return end
+            local expected, before, children = {}, {}, {}
+            for _, key in ipairs({"Left","Middle","Right","searchIcon"}) do
+                if not Kind(search[key], "Texture") then return end
+                expected[search[key]] = true
+            end
+            -- Unexpected pre-existing art may be another skin's; leave that instance alone.
+            if not RememberArt(search, before, function(region) return expected[region] end) then return end
+            for _, child in ipairs({search:GetChildren()}) do children[child] = true end
+            for region, alpha in pairs(before) do hiddenArt[region] = alpha end
+            S.EditBox(search)
+            for _, region in ipairs({search:GetRegions()}) do
+                if Kind(region, "Texture") and before[region] == nil then Extra(region) end
+            end
+            for _, child in ipairs({search:GetChildren()}) do
+                if not children[child] then Extra(child) end
+            end
+        end
+        local function ScrollChrome(bar)
+            if not Allowed(bar) or not Owned(bar) or type(S.ScrollBar) ~= "function" then return end
+            local track, back, forward = bar.Track, bar.Back, bar.Forward
+            local thumb = track and track.Thumb or bar.GetThumb and bar:GetThumb()
+            if not (Allowed(track) and Allowed(back) and Allowed(forward) and Allowed(thumb)) then return end
+            local before = {}
+            local function NativeArt(region)
+                local atlas = region.GetAtlas and region:GetAtlas()
+                if Secret(atlas) or type(atlas) ~= "string" then return false end
+                return atlas:find("^!?minimal%-scrollbar%-") ~= nil
+                    or atlas == "Soulbinds_Collection_Scrollbar_Background"
+                    or atlas == "Soulbinds_Collection_Scrollbar_Thumb"
+                    or atlas == "Soulbinds_Collection_Scrollbar_Arrow_Up"
+                    or atlas == "Soulbinds_Collection_Scrollbar_Arrow_Down"
+            end
+            for _, host in ipairs({track, back, forward, thumb}) do
+                if not RememberArt(host, before, NativeArt) then return end
+            end
+            for region, alpha in pairs(before) do hiddenArt[region] = alpha end
+            S.ScrollBar(bar) -- EUI Quest Log's 4px white/.3 thumb and hidden arrow art.
+            for _, region in ipairs({thumb:GetRegions()}) do
+                if Kind(region, "Texture") and before[region] == nil then Extra(region) end
+            end
+        end
+        local function Chrome()
+            for region in pairs(hiddenArt) do Alpha(region, 0) end
+            for region, alpha in pairs(helperArt) do Alpha(region, alpha) end
         end
         local function Row(f)
             if not Allowed(f) or not Owned(f) then return end
@@ -185,6 +258,8 @@ local function DefineSkin()
             if restored or not Allowed(root) then return end
             if Combat() then return end
             applying = true
+            for region, alpha in pairs(hiddenArt) do Alpha(region, alpha) end
+            for region in pairs(helperArt) do Alpha(region, 0) end
             for t, state in pairs(textures) do
                 if Allowed(t) and Owned(t) then
                     local coords = Coords(t)
@@ -212,6 +287,7 @@ local function DefineSkin()
             if not dirty and not force and count == lastCount then return end
             applying, restored = true, false
             if dirty then
+                Chrome()
                 for t,state in pairs(textures) do if Owned(t) then PaintTexture(t, state.role) end end
                 for f,state in pairs(fonts) do if Owned(f) then Font(f, state.accent) end end
             end
@@ -230,9 +306,17 @@ local function DefineSkin()
             if candidate == nil then return end
             if not Allowed(candidate) or candidate:GetParent() ~= _G.QuestMapFrame then Notice(); return end
             local foundScroll, search, scrolls, searches, visited = nil,nil,0,0,0
+            local ornament
+            local function AtlasIs(t, name)
+                if not Kind(t, "Texture") then return false end
+                local atlas = t:GetAtlas()
+                return not Secret(atlas) and atlas == name
+            end
             local function Visit(f, depth)
                 visited = visited + 1
                 if visited > 48 or depth > 3 or not Allowed(f) then return end
+                if AtlasIs(f.Border, "questlog-frame") and AtlasIs(f.TopDetail, "questlog-frame-filigree")
+                    and f.Border:GetParent() == f and f.TopDetail:GetParent() == f then ornament = f end
                 if Kind(f, "ScrollFrame") and f.GetScrollChild then
                     scrolls = scrolls + 1; foundScroll = f
                 elseif Kind(f, "EditBox") and f.Instructions then searches = searches + 1; search = f
@@ -274,13 +358,19 @@ local function DefineSkin()
                     end)
                 end
             end)
-            -- Pinned InputBoxVisualTemplate fields, excluding searchIcon and clearButton.Icon.
-            for _, key in ipairs({"Left","Middle","Right"}) do PaintTexture(search[key], "surface") end
-            Font(search.Instructions)
+            if ornament and Owned(ornament) then
+                for _, key in ipairs({"Border","TopDetail"}) do
+                    local region, alpha = ornament[key], ornament[key]:GetAlpha()
+                    if not Secret(alpha) then hiddenArt[region] = alpha; Alpha(region, 0) end
+                end
+            end
+            SearchChrome(search)
+            -- EUI's Quest Log keeps the native SearchBox insets, scripts and clear control.
+            Font(search); Font(search.Instructions, "searchPlaceholder")
             Regions(header, function(t) if Kind(t, "FontString") then Font(t, true) end end)
             Regions(list, function(t) if Kind(t, "FontString") then Font(t) end end)
             local bar = foundScroll.ScrollBar
-            if Allowed(bar) and bar.GetThumbTexture then PaintTexture(bar:GetThumbTexture(), "thumb") end
+            ScrollChrome(bar)
             -- Refresh's rows/state are complete here, including a ranking-completion layout.
             -- Individual UpdateRow/time paints never use this setter.
             hooksecurefunc(content, "SetHeight", function() Apply() end)

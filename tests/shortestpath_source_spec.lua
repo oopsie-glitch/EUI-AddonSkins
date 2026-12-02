@@ -67,7 +67,49 @@ if not C.baseline then
         end
         assert(count>0,"source created native service filters")
     end
+    local function VerifyChrome()
+        if os.getenv("SPF_COMPARE_PREVIOUS")=="1" then return end
+        assert(C.ornament.Border:GetAlpha()==0 and C.ornament.TopDetail:GetAlpha()==0,"owned ornament art removed")
+        assert(C.hostArt:GetAlpha()==1 and C.hostArt:GetAtlas()=="questlog-frame","shared host art stays native")
+        local searchArt=C.helperData[search]
+        assert(searchArt and searchArt.bg.color[1]==0.02 and searchArt.bg.color[4]==1,"actual EUI edit-box fill")
+        assert(search.Instructions.color[1]==0.55 and search.Instructions.color[2]==0.55,"EUI Quest Log placeholder")
+        local l,r,b,top=search:GetTextInsets()
+        assert(l==16 and r==20 and b==0 and top==0 and search:GetHeight()==20,"native search geometry/padding")
+        for key,fn in pairs(C.nativeInput) do assert(search.scripts[key]==fn,"native input script "..key) end
+        assert(search.searchIcon:GetAlpha()==0,"EUI EditBox suppresses original magnifier art")
+        local bar=C.scrollBar; local thumb=bar:GetThumb()
+        assert(bar:GetWidth()==8 and thumb:GetWidth()==8 and thumb:GetHeight()==100,"native scroll hit areas")
+        assert(bar.Back:IsShown() and bar.Forward:IsShown(),"native stepper buttons remain")
+        for _,host in ipairs({bar.Back,bar.Forward,bar.Track}) do
+            for _,region in ipairs({host:GetRegions()}) do assert(region:GetAlpha()==0,"native track/arrow art hidden") end
+        end
+        local strip=assert(C.helperData[thumb].bg)
+        assert(strip.width==4 and strip.color[1]==1 and strip.color[4]==0.3,"EUI Quest Log thumb treatment")
+        assert(C.helperCalls==2,"public helpers called once per owned control")
+    end
     VerifyCheckboxes()
+    VerifyChrome()
+    search:SetText("bank"); search:SetFocus()
+    assert(search:HasFocus() and search.clearButton:IsShown(),"native focus and clear button")
+    search.scripts.OnEnterPressed(search)
+    assert(not search:HasFocus() and search:GetText()=="bank","Enter clears focus without changing search")
+    search:SetFocus(); search.scripts.OnEscapePressed(search)
+    assert(not search:HasFocus() and search:GetText()=="bank","Escape retains native search contents")
+    search.clearButton.scripts.OnClick(search.clearButton)
+    assert(search:GetText()=="" and not search:HasFocus(),"native clear input")
+    local bar=C.scrollBar
+    bar:SetScrollPercentage(0.3); bar:ScrollWheelInDirection(1)
+    assert(C.scrollFrame:GetVerticalScroll()==400,"source-native wheel changes range")
+    bar.Forward.scripts.OnMouseDown(); bar.Back.scripts.OnMouseDown()
+    assert(math.abs(C.scrollFrame:GetVerticalScroll()-400)<0.001,"hidden arrows retain native actions")
+    C.cursor=100
+    bar:OnThumbMouseDown(bar:GetThumb(),"LeftButton")
+    C.cursor=150; assert(bar.scripts.OnUpdate); bar.scripts.OnUpdate()
+    assert(C.scrollFrame:GetVerticalScroll()~=400,"source-native thumb drag remains active")
+    bar:GetThumb().callbacks.OnMouseUp()
+    assert(not bar.scripts.OnUpdate,"native drag loop stops on release")
+    C.scrollFrame:SetVerticalScroll(0)
     local actionRow
     for _,row in ipairs(created) do if row.Filter and row.group and row.group.key~="flight" then actionRow=row; break end end
     assert(actionRow,"native service filter")
@@ -93,10 +135,12 @@ if not C.baseline then
     local sourceHooks=C.hooks
     local beforeFrames,reads,writes=#created,C.childReads,C.colorWrites
     local vertexWrites,textureWrites=C.vertexWrites,C.textureWrites
+    local alphaWrites,helperCalls=C.alphaWrites,C.helperCalls
     for _=1,1000 do ns.RefreshServiceFilters() end
     assert(#created==beforeFrames and C.hooks==sourceHooks,"no pool or hook growth")
     assert(C.childReads==reads and C.colorWrites==writes,"warm native refresh: no skin traversal/writes")
     assert(C.vertexWrites==vertexWrites and C.textureWrites==textureWrites,"warm refresh: no checkbox tint/texture rewrites")
+    assert(C.alphaWrites==alphaWrites and C.helperCalls==helperCalls,"warm refresh: no chrome writes/helper calls")
     local nativeRow
     for _,f in ipairs(created) do if f.Label and f.Filter then nativeRow=f; break end end
     assert(nativeRow and nativeRow.Label.face=="eui-font")
@@ -133,9 +177,9 @@ if not C.baseline then
         C.accent={0.1,i%2==0 and 0.6 or 0.7,0.8}; C.looks(); C.Flush()
     end
     assert(C.hooks==sourceHooks and #created==expanded,"theme cycles add no native UI objects/hooks")
-    VerifyCheckboxes()
+    VerifyCheckboxes(); VerifyChrome()
     local opacity=C.panel[4]
-    for _,alpha in ipairs({0,1}) do C.panel[4]=alpha; C.looks(); C.Flush(); VerifyCheckboxes() end
+    for _,alpha in ipairs({0,1}) do C.panel[4]=alpha; C.looks(); C.Flush(); VerifyCheckboxes(); VerifyChrome() end
     C.panel[4]=opacity; C.looks(); C.Flush()
     -- Simulate native shared tab host hiding its panel, not just its callback.
     ns.registered.spec.shown(false); panel:Hide()
@@ -154,9 +198,13 @@ if not C.baseline then
         local t=row.Filter:GetNormalTexture()
         assert(t.file==t.nativeFile and t.vertex[1]==1 and t.vertex[4]==1,"disabled restores native checkbox art/tint")
     end end
+    if os.getenv("SPF_COMPARE_PREVIOUS")~="1" then
+        assert(C.ornament.Border:GetAlpha()==1 and search.searchIcon:GetAlpha()==1,"native ornament/search art restored")
+        assert(C.helperData[search].bg:GetAlpha()==0 and C.helperData[C.scrollBar:GetThumb()].bg:GetAlpha()==0,"helper art hidden on disable")
+    end
     C.enabled=true; C.module.refresh(); C.Flush()
     assert(search.Instructions.face=="eui-font","reenable reuses owned art")
-    VerifyCheckboxes()
+    VerifyCheckboxes(); VerifyChrome()
 end
 if C.baseline then
     local existing=ns.NearbyServices.Sections

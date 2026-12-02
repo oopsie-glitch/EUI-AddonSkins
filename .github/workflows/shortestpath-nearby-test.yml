@@ -54,7 +54,7 @@ jobs:
           subprocess.run(command,cwd=base["SPF_SOURCE"],env=base,check=True)
           PY
           cd /tmp/spf-upstream-155
-          luajit tests/nearby_gamepad_spec.lua
+          FOREVER_CORE=/tmp/spf-forever-core luajit tests/nearby_gamepad_spec.lua
       - name: Actual upstream panel spec with experimental skin
         run: |
           export EUI_TEST_ROOT="$GITHUB_WORKSPACE"

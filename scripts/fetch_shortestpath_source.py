@@ -194,3 +194,19 @@ with ZipFile(BytesIO(upstream)) as z:
         path.write_bytes(z.read(entry))
 assert (UPSTREAM/"UI/ServicesPanel.lua").read_bytes()==source.encode()
 print("Pinned upstream gamepad fixture archive verified by revision and panel equality:",PIN155,hashlib.sha256(upstream).hexdigest())
+
+# The native gamepad spec uses ForeverCore's real TOC and Text implementation.
+with urlopen(f"https://codeload.github.com/cjber/forever-core/zip/{core}",timeout=90) as response:
+    core_archive=response.read()
+CORE_SOURCE=Path("/tmp/spf-forever-core")
+with ZipFile(BytesIO(core_archive)) as z:
+    prefix=z.namelist()[0].split("/")[0]+"/"
+    for entry in z.infolist():
+        relative=Path(entry.filename.removeprefix(prefix))
+        assert not relative.is_absolute() and ".." not in relative.parts
+        if entry.is_dir() or str(relative)==".": continue
+        path=CORE_SOURCE/relative
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_bytes(z.read(entry))
+assert (CORE_SOURCE/"ForeverCore.toc").read_bytes()==(DEST/"forever-core/ForeverCore.toc").read_bytes()
+print("Matching native gamepad core dependency:",core,hashlib.sha256(core_archive).hexdigest())

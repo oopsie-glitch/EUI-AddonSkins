@@ -22,7 +22,7 @@ return function(C,env,ns,created,groups,places,pump,panel,search,scroll,tickers)
         return {frames=#created,textures=C.textureObjects or 0,fontstrings=C.fontObjects or 0,
             hooks=C.hooks,eventframes=C.skinFrames or 0,queue=#C.queue,tickers=#tickers,
             child=C.childReads,region=C.regionReads,font=C.fontWrites,color=C.colorWrites,
-            alpha=C.alphaWrites,vertex=C.vertexWrites,texture=C.textureWrites,point=C.pointWrites,
+            alpha=C.alphaWrites,vertex=C.vertexWrites,texture=C.textureWrites,
             callbacks=C.callbacks}
     end
     local function emit(name,values)

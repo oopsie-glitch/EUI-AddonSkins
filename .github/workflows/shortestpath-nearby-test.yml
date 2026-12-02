@@ -94,6 +94,13 @@ jobs:
             SPF_ORDER="$order" luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
           done
           SPF_CASE=version luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
+      - name: Upstream Nearby and optional-map compatibility contracts
+        run: |
+          cd /tmp/spf-upstream-155
+          export FOREVER_CORE=/tmp/spf-forever-core
+          for spec in nearby_combat_spec nearby_questie_spec nearby_failure_spec openmap_spec companion_maps_spec; do
+            luajit "tests/$spec.lua"
+          done
       - name: Matching native ForeverCore integration specs
         run: |
           cd /tmp/spf-forever-core

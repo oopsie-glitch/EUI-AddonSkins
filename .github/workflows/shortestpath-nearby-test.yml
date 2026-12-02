@@ -8,7 +8,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       SPF_VISUAL_ONLY: "1"
     outputs:
@@ -94,6 +94,13 @@ jobs:
             SPF_ORDER="$order" luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
           done
           SPF_CASE=version luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
+      - name: Five-trial final source-backed performance and resource audit
+        run: python3 scripts/benchmark_shortestpath_final.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SPF-audit-results-${{ github.sha }}
+          path: shortestpath-final-audit.json
+          retention-days: 14
       - name: Stage verified runtime only
         run: |
           python3 - <<'PY'

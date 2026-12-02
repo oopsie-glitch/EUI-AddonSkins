@@ -218,3 +218,11 @@ with urlopen(f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{a
 for destination in (DEST,DEST155):
     (destination/"art-baseline-eui-skin.lua").write_bytes(art_data)
 print("Observed-art regression baseline:",art_baseline,hashlib.sha256(art_data).hexdigest())
+
+# Immutable approved appearance baseline for final audit comparisons.
+approved="c9ecf2c31e2f017e210c511f7861736af2f7aad9"
+with urlopen(f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{approved}/EUIAddonSkins/Skins/ShortestPathForever.lua",timeout=40) as response:
+    approved_data=response.read()
+for destination in (DEST,DEST155):
+    (destination/"art-baseline-approved.lua").write_bytes(approved_data)
+print("Approved final audit baseline:",approved,hashlib.sha256(approved_data).hexdigest())

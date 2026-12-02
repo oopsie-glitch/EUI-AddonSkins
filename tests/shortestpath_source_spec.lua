@@ -19,6 +19,11 @@ if os.getenv("SPF_ORDER")=="embedded" then
 end
 local extra=[==[
 local C=context
+if os.getenv("SPF_FINAL_AUDIT")=="1" then
+    dofile(os.getenv("EUI_TEST_ROOT").."/tests/shortestpath_final_audit.lua")(
+        C,env,ns,created,groups,places,pump,panel,search,scroll,tickers)
+    return
+end
 ns.NearbyServices.State=function() return "ready" end
 env.ForeverCore.QuestLogTabs.Select("services")
 search:SetText(""); ns.RefreshServiceFilters(); pump()

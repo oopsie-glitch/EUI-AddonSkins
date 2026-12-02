@@ -89,7 +89,7 @@ return function(C)
         local env=setmetatable({ScrollBarMixin={},
             Clamp=function(v,a,b) return math.max(a,math.min(b,v)) end,
             PercentageBetween=function(v,a,b) return (v-a)/(b-a) end},{__index=_G})
-        for _,name in ipairs({"GetThumb","ScrollWheelInDirection","ScrollStepInDirection","OnThumbMouseDown"}) do
+        for _,name in ipairs({"GetTrack","GetThumb","ScrollWheelInDirection","ScrollStepInDirection","OnThumbMouseDown"}) do
             setfenv(assert(loadstring(Public("ScrollBar.lua","ScrollBarMixin:"..name))),env)()
             bar[name]=env.ScrollBarMixin[name]
         end

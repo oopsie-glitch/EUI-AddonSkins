@@ -32,7 +32,20 @@ for config in ("native","approved","candidate"):
 approved=[t["appearance"]["hash"] for t in results["approved"]["trials"]]
 candidate=[t["appearance"]["hash"] for t in results["candidate"]["trials"]]
 assert len(set(approved+candidate))==1,("appearance mismatch",approved,candidate)
+profiles={}
+for config in ("native","approved","candidate"):
+    env=dict(os.environ,EUI_TEST_ROOT=str(root),SPF_SOURCE=source,SPF_FINAL_AUDIT="1",
+             SPF_BASELINE="1" if config=="native" else "0",SPF_READ_PROFILE="1",SPF_VERSION="v1.51.5")
+    if config=="approved": env["SPF_SKIN_SOURCE"]=source+"/art-baseline-approved.lua"
+    p=subprocess.run(["luajit","-joff",str(root/"tests/shortestpath_source_spec.lua")],
+        cwd=source,env=env,capture_output=True,text=True,check=True)
+    profiles[config]={}
+    for line in p.stdout.splitlines():
+        if line.startswith("SPF_AUDIT "):
+            _,name,fields=line.split(" ",2)
+            profiles[config][name]={k:float(v) for k,v in re.findall(r"(\\w+)=(-?\\d+(?:\\.\\d+)?)",fields)}
+results["profiles"]=profiles
 out=root/"shortestpath-final-audit.json"
 out.write_text(json.dumps(results,indent=2)+"\n")
 print("SPF_FINAL_AUDIT_JSON")
-print(json.dumps({c:v["summary"] for c,v in results.items()},indent=2))
+print(json.dumps({**{c:v["summary"] for c,v in results.items() if c!="profiles"},"profiles":profiles},indent=2))

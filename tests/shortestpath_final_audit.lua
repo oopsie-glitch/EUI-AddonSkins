@@ -42,6 +42,14 @@ return function(C,env,ns,created,groups,places,pump,panel,search,scroll,tickers)
     local function opacity(i)
         if C.looks then C.panel[4]=i%2==0 and 0.9 or 0.8; C.looks() end
     end
+    if os.getenv("SPF_READ_PROFILE")=="1" then
+        size=250; ns.RefreshServiceFilters(); settle()
+        C.auditReads={}
+        theme(1); settle()
+        emit("profile_theme",C.auditReads)
+        emit("profile_objects",counts())
+        return
+    end
     emit("cold",{activation_ms=C.activation or 0,first_open_ms=C.firstOpen or 0,discovery_ms=C.bootstrapMs or 0})
     for _,entry in ipairs({{"small",0},{"medium",25},{"large",250}}) do
         size=entry[2]

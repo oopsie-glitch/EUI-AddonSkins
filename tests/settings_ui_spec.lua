@@ -517,7 +517,7 @@ print(string.format("BENCH Combined Spy/RestedXP: %d frames/%d regions settled, 
 -- New tracker preferences use the same provider/renderer/storage handlers.
 ns.skinCatalogByID.ShortestPathForeverTracker={targets={"ShortestPathForever"}}
 app.installed.ShortestPathForever=true;app.loaded.ShortestPathForever=true
-local trackerValues={enabled=true,opacity=75}
+local trackerValues={enabled=true,opacity=0}
 local trackerModule={id="ShortestPathForeverTracker",active=true,settingsAppearance={
     get=function(key)return trackerValues[key] end,
     set=function(key,value)trackerValues[key]=value;ns.SettingsPreferenceChanged("ShortestPathForeverTracker",key) end,
@@ -526,8 +526,8 @@ table.insert(ns.modules,trackerModule)
 ns.SettingsAvailabilityChanged("ShortestPathForeverTracker")
 assert(ns.OpenAddonSettings("ShortestPathForeverTracker"))
 Click("SPF Journey Tracker")
-assert(#Controls("CheckButton")==1 and #Controls("Slider")==1 and Controls("Slider")[1]:GetValue()==75)
-Controls("Slider")[1]:SetValue(0);assert(trackerValues.opacity==0)
+assert(#Controls("CheckButton")==1 and #Controls("Slider")==1 and Controls("Slider")[1]:GetValue()==0)
+Controls("Slider")[1]:SetValue(43);assert(trackerValues.opacity==43)
 trackerModule.settingsAppearance.set("enabled",false)
 assert(not Controls("Slider")[1].enabled,"tracker opacity follows enable state")
 trackerModule.settingsAppearance.set("enabled",true)

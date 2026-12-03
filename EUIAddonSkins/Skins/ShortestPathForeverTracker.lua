@@ -50,7 +50,7 @@ local function DefineSkin()
             local value
             if type(db) == "table" then value = db[key] end
             if key == "enabled" then return value ~= false end
-            if Secret(value) or type(value) ~= "number" or value ~= value then return 75 end
+            if Secret(value) or type(value) ~= "number" or value ~= value then return 0 end
             return math.max(0, math.min(100, value))
         end
         local function Owns()
@@ -80,11 +80,11 @@ local function DefineSkin()
             if not (root and Owns()) then Restore(); return end
             if not ns.IsEnabled(module) or not Read("enabled") then Restore(); return end
             if not fill then
-                -- Anchor to the native viewport, not module height (which includes clipped pooled content).
+                -- Native layout measures wrapped rows and caps the visible viewport. Extend only our fill.
                 fill = root:CreateTexture(nil, "BACKGROUND", nil, -8)
                 fill:SetPoint("TOPLEFT", header, "TOPLEFT", 0, 0)
                 fill:SetPoint("TOPRIGHT", header, "TOPRIGHT", 0, 0)
-                fill:SetPoint("BOTTOM", root.scrollFrame, "BOTTOM", 0, 0)
+                fill:SetPoint("BOTTOM", root.scrollFrame, "BOTTOM", 0, -11)
                 accent = header:CreateTexture(nil, "OVERLAY")
                 accent:SetPoint("TOPLEFT", header, "TOPLEFT", 0, 0)
                 accent:SetPoint("TOPRIGHT", header, "TOPRIGHT", 0, 0)

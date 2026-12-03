@@ -10,7 +10,7 @@ local combat, skinEnabled, install, module, headerText = false, true
 local ns = {modules={}}
 local env = setmetatable({}, {__index=_G})
 env._G=env
-env.EUIAddonSkinsDB={}
+env.EUIAddonSkinsDB=scenario=="savedopacity" and {shortestPathTracker={opacity=43}} or {}
 env.InCombatLockdown=function() return combat end
 env.issecretvalue=function(value) return value=="secret" end
 env.canaccessvalue=function(value) return value~="secret" end
@@ -100,7 +100,7 @@ local function loadIn(path,...)
     return fn(...)
 end
 loadIn(rootPath.."/EUIAddonSkins/Widgets.lua","EUIAddonSkins",ns)
-loadIn(rootPath.."/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua","EUIAddonSkins",ns)
+loadIn(os.getenv("SPF_TRACKER_SKIN_SOURCE") or rootPath.."/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua","EUIAddonSkins",ns)
 local accent={0.2,0.6,0.8}
 local S={GetPanelColor=function() return .1,.12,.13,1 end,GetAccentColor=function() return unpack(accent) end,
     GetFont=function() return "eui","OUTLINE" end,OnLooksChanged=function(fn) looks[#looks+1]=fn end}
@@ -141,8 +141,10 @@ end
 local function painted() return f.textures and f.textures[1] and f.textures[1].shown end
 assert(painted(),"completed attachment discovered on first supported path")
 local fill=f.textures[1];local stripe=f.Header.textures[1]
-assert(fill.layer=="BACKGROUND" and fill.sublevel==-8 and fill.color[4]==.75)
-assert(fill.points[3][2]==f.scrollFrame,"fill ends at clipped viewport, never native full pool height")
+assert(fill.layer=="BACKGROUND" and fill.sublevel==-8 and fill.color[4]==(scenario=="savedopacity" and .43 or 0),"default or saved tracker opacity")
+assert(fill.points[3][2]==f.scrollFrame and fill.points[3][5]==-11,"fill follows measured native viewport with eleven units of visual-only tail room")
+assert(not env.EUIAddonSkinsDB.shortestPathTracker or scenario=="savedopacity","reading defaults never initializes preferences")
+if scenario=="savedopacity" then assert(env.EUIAddonSkinsDB.shortestPathTracker.opacity==43,"saved opacity survives fresh load without migration") end
 assert(stripe.height==1 and stripe.color[2]==.6)
 assert(f.Header.Text.face=="eui" and f.Header.Text.size==14,"native header size preserved")
 assert(f.Header.Background:GetAtlas()==nil,"only owned static header artwork removed")
@@ -155,9 +157,13 @@ for i=1,1000 do
     f.scrollFrame:SetHeight(i%200); f:Hide();f:Show()
 end
 assert(C.callbacks==callbacks and C.writes==writes and C.fonts==fontsBefore,"no recurring text/layout cosmetics")
+assert(#fill.points==3 and fill.points[3][5]==-11,"native layout updates do not rewrite fill anchors")
 module.refresh();module.refresh()
 assert(C.writes==writes and C.fonts==fontsBefore,"unchanged explicit refresh is idempotent")
-module.settingsAppearance.set("opacity",0);assert(fill.color[4]==0 and stripe.shown)
+module.settingsAppearance.set("opacity",100);assert(fill.color[4]==1)
+local textAlpha,iconArt=f.Header.Text.alpha,f.Header.MinimizeButton.atlas
+module.settingsAppearance.set("opacity",0);assert(fill.color[4]==0 and stripe.shown and stripe.color[4]==1)
+assert(f.Header.Text.alpha==textAlpha and f.Header.MinimizeButton.atlas==iconArt,"transparent fill does not fade header or change native artwork")
 module.settingsAppearance.set("opacity",100);assert(fill.color[4]==1)
 f.Header.Text.size=12 -- native title auto-scaling, without changing its concrete face
 module.settingsAppearance.set("enabled",false)

@@ -24,6 +24,22 @@ jobs:
           SPF_TRACKER_CASE=retail luajit tests/shortestpath_tracker_spec.lua
           SPF_TRACKER_CASE=missing luajit tests/shortestpath_tracker_spec.lua
           SPF_TRACKER_CASE=initialcombat luajit tests/shortestpath_tracker_spec.lua
+          SPF_TRACKER_CASE=savedopacity luajit tests/shortestpath_tracker_spec.lua
+      - name: Previous candidate fails the requested background regressions
+        run: |
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from pathlib import Path
+          import os,subprocess
+          target=Path("/tmp/prior-spf-tracker.lua")
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/a5e9b91bc177206d2086a62de5b2e60d6ad486f3/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua",timeout=40) as r:
+              target.write_bytes(r.read())
+          for case,message in (("normal","default or saved tracker opacity"),("savedopacity","fill follows measured native viewport")):
+              env=dict(os.environ,SPF_TRACKER_SKIN_SOURCE=str(target),SPF_TRACKER_CASE=case)
+              result=subprocess.run(["luajit","tests/shortestpath_tracker_spec.lua"],env=env,capture_output=True,text=True)
+              assert result.returncode!=0 and message in result.stderr,result.stderr[-2000:]
+              print("Confirmed prior candidate fails",case,"background regression")
+          PY
       - name: Fetch pinned tracker and core sources without source logging
         run: python3 scripts/fetch_shortestpath_tracker_source.py
       - name: Actual SPF initializer and core section across supported releases
@@ -49,6 +65,7 @@ jobs:
             cd "/tmp/spf-tracker-core-$core"
             luajit tests/tracker_section_spec.lua
             luajit tests/tracker_host_spec.lua
+            EUI_TEST_ROOT="$GITHUB_WORKSPACE" luajit "$GITHUB_WORKSPACE/tests/shortestpath_tracker_padding_source_spec.lua"
           done
       - name: Preserve approved Nearby Services adapter exactly
         run: |

@@ -20,7 +20,7 @@ Matching ForeverCore 1.17.8 (9b00dd312003bd2cef967599e9f04bb7651a26af) and curre
 
 Blizzard's Header.Background is UI-QuestTracker-Secondary-Objective-Header. Its AddAnim writes alpha, so alpha-only suppression would be unreliable. Only the verified static artwork is cleared and restored on disable; animation objects, shine, glow and button regions remain intact.
 
-The section's native full height can include clipped content. The new noninteractive fill therefore anchors between the owned header and native scroll viewport, not to the full pooled body. Native viewport resizing/collapse automatically sizes the texture; the adapter does not hook layout or perform recurring geometry writes.
+The section's native full height can include clipped content. The noninteractive fill therefore anchors between the owned header and 11 UI units below the native scroll viewport, not to the full pooled body. Native viewport height measures rendered rows/wrapping and caps overflow; collapsed sections use the header plus the same small tail. Native viewport resizing/collapse automatically sizes the texture; the adapter does not hook layout or perform recurring geometry writes. The tail does not increase native section height, reserved spacing or clip regions; it can extend into the host’s existing inter-section gap. A separately enabled shared ForeverCore backdrop remains native underneath, including at EUI opacity 0%. Saved EUI opacity values are retained; changing this default does not migrate preferences.
 
 EUI visual reference: EllesmereUIQuestTracker/EllesmereUIQuestTracker_Skin.lua at 626f146ddad0f2453d8b655bbef2011e95588cdc (header font source and thin accent treatment). No EUI private tracker functions are called and no upstream code or media is copied.
 
@@ -30,7 +30,7 @@ Normal Blizzard Skins+ entry: EUI AddonSkins - Shortest Path Forever - Journey T
 
 Existing AddonSkins settings page: SPF Journey Tracker:
 - Skin Journey Tracker: On by default; separate from Nearby Services and native tracker visibility.
-- Background Opacity: 0–100%, default 75%. Changes fill alpha only, with no route queries or tracker rebuild.
+- Background Opacity: 0–100%, default 0%. Changes fill alpha only, with no route queries or tracker rebuild.
 
 Preferences are read lazily from EUIAddonSkinsDB.shortestPathTracker; defaults do not write to storage. Native SPF and ForeverCore SavedVariables are never modified. The existing per-skin master toggle also applies. No dependency on unmerged settings UI work.
 

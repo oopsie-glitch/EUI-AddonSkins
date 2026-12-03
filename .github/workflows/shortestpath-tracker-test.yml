@@ -59,6 +59,7 @@ jobs:
               SPF_LAYOUT_MODE=native luajit tests/shortestpath_tracker_layout_spec.lua
               SPF_LAYOUT_MODE=baseline SPF_LAYOUT_SKIN=/tmp/spf-layout-approved.lua luajit tests/shortestpath_tracker_layout_spec.lua
               SPF_LAYOUT_MODE=candidate luajit tests/shortestpath_tracker_layout_spec.lua
+              SPF_LAYOUT_MODE=late luajit tests/shortestpath_tracker_layout_spec.lua
             done
           done
       - name: Actual SPF initializer and core section across supported releases

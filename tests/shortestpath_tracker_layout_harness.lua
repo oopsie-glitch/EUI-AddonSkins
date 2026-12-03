@@ -26,6 +26,7 @@ function H.new(mode,skinPath)
     local pending,combat,seconds,version,collapsed=false,false,1,1,false
     local palette=false
     local timers,looks={},{}
+    local registeredHooks={}
     local root,sectionMixin,sectionAPI,foreign
     local pool,all={},{}
     local seeds={{action="Walk to Grom'gol, Stranglethorn",mode="walk",time="0:14",current=true},
@@ -83,6 +84,8 @@ function H.new(mode,skinPath)
             end
             return math.min(lines,self.maxLines and self.maxLines>0 and self.maxLines or lines)*self.size
         end
+        function f:SetScale(value)self.scale=value end
+        function f:GetEffectiveScale()return self.scale or(self.parent and self.parent:GetEffectiveScale())or 1 end
         function f:GetHeight()
             if self.kind=="FontString"then return self.height>0 and self.height or self:GetStringHeight() end
             return self.height
@@ -173,7 +176,9 @@ function H.new(mode,skinPath)
     env.GetTime=function()return seconds end
     env.UnitOnTaxi=function()return false end
     env.GetTimePreciseSec=env.GetTime
+    env.issecretvalue=function(value)return value=="secret"end
     env.hooksecurefunc=function(t,k,fn)
+        registeredHooks[t]=registeredHooks[t]or{};registeredHooks[t][k]=fn
         local original=t[k];C.hooks=C.hooks+1
         t[k]=function(...)local result=original(...);C.callbacks=C.callbacks+1;fn(...);return result end
     end
@@ -207,7 +212,7 @@ function H.new(mode,skinPath)
     local route={legs={}}
     local function rowData()
         local rows={}
-        for i,s in ipairs(seeds)do rows[i]={key=i,action=s.action,text=s.action,mode=s.mode,time=s.time,current=s.current,grey=s.grey}end
+        for i,s in ipairs(seeds)do rows[i]={key=i,action=s.action,text=s.action,mode=s.mode,icon=s.icon,time=s.time,current=s.current,grey=s.grey}end
         return rows
     end
     local spf={L=setmetatable({},{__index=function(_,k)return k end}),db={tracker=false,journeyTracker=true},core={SafeCall=function(_,fn,...)return fn(...)end},
@@ -265,6 +270,17 @@ function H.new(mode,skinPath)
     function out.resize(w)width=w;root.ContentsFrame.width=w-18;root:MarkDirty();flush()end
     function out.seedDash()for _,line in ipairs(out.rows())do line.Dash:SetText("-")end end
     function out.version()return version end
+    function out.scale(value)root:SetScale(value)end
+    function out.mixed()
+        seeds={{action="Use Hearthstone",mode="hearthstone",icon="stone",time="ready in 5:28 · 0:14"},
+            {action="Walk to Grom\'gol, Stranglethorn",mode="walk",time="0:14",current=true},
+            {action="Fly to Kargath, Badlands",mode="flight",time="5:27"},
+            {action="Zeppelin to Orgrimmar",mode="zeppelin",time="leaves in 2:39 · 1:45"},
+            {action="No route available",grey=true}}
+        route={legs={}};for i=1,#seeds do route.legs[i]={mode="walk"}end
+        version=version+1;spf.journeyVersion=version;seconds=seconds+1;spf.RefreshTracker();flush()
+    end
+    function out.repair(block,self)return registeredHooks[root].LayoutBlock(self or root,block)end
     function out.font(size)for _,line in ipairs(out.rows())do line.Text.size=size;line.Dash.size=size end;root:MarkDirty();flush()end
     function out.marks(i)out.seedDash();root:MarkDirty();flush()end
     function out.hidden(value)spf.db.journeyTracker=not value;seconds=seconds+1;spf.RefreshTracker();flush()end

@@ -36,7 +36,7 @@ Preferences are read lazily from EUIAddonSkinsDB.shortestPathTracker; defaults d
 
 ## Lifecycle and performance
 
-One source-verified API posthook on ForeverCore.TrackerHost.Attach; other sections return before inspection. One small event frame registers regen only when needed. One theme callback and explicit refresh; no OnUpdate, polling, scans, travel-tick/UpdateText hooks, line hooks or per-row allocations. Two textures are created once. Protected/forbidden structures are left native; mutations defer in combat. Static font/texture restore ownership is scoped to the current SPF instance.
+One source-verified API posthook on ForeverCore.TrackerHost.Attach; other sections return before inspection. One additional posthook is bound to the exact SPF section's LayoutBlock method. One small event frame registers regen only when needed. One theme callback and explicit refresh; no OnUpdate, polling, scans, travel-tick/UpdateText hooks, line hooks or per-row allocations. Two textures are created once. Protected/forbidden structures are left native; mutations defer in combat. Static font/texture restore ownership is scoped to the current SPF instance.
 
 Shared font objects are never changed. The header-only concrete-font override preserves current native point size, including auto-scaling while styled, and adopts native face changes on later explicit refresh. No continuous enforcement of fonts/colors over row updates.
 
@@ -49,3 +49,19 @@ Full repository regression/package CI and exact uploaded ZIP verification run on
 Live WoW must verify active/paused/completed journeys, row clicks/tooltips, header totals/collapse, overflow, scaling/position, simultaneous EUI quests, combat and theme/opacity changes. No comparison screenshot was attached to the implementation request; source conventions and the user's written direction guide this first pass. Do not claim pixel parity or live taint/FPS validation from hosted tests.
 
 An incompatible viewport/host is left native. A future host API object replacement requires adapter reload; no polling repairs unknown lifecycle changes.
+
+## Wrapped timestamp correction and audit
+
+Native source ordering is a confirmed defect: SPF calls AddObjective, which measures line.Text at the current Dash width, and then SetLineMark changes Dash to a wider icon. The remaining text width can shrink after the line frame's height was reserved. The time is part of the same Text FontString, not a separately anchored timestamp. A static future-leg time can remain overlapped because core UpdateText measures only changed text; it cannot notice this unchanged-string width change. This reproduces in native and approved-skin source runs with deterministic test metrics. Our row fonts and anchors were never changed.
+
+The local correction posthooks only this SPF instance's completed LayoutBlock. It reads final GetStringHeight for current owned private-template lines and changes only mismatched line heights and the counted block/section totals. Existing native anchors move subsequent rows; native EndLayout and core viewport layout consume corrected totals. No fixed row padding, extra native layout, countdown callback, row cache, text/format/color/icon write or shared-template mutation is added.
+
+Protection, secret/finite-number, current-parent, private-template and active-line guards apply before geometry writes. Cached/fixed-height blocks remain native. One coalesced MarkDirty is requested when binding so an already visible tracker gets one native rebuild. During normal initial attachment it joins the already queued build. Disabled hooks remain installed but return before row traversal. No geometry snapshot is restored: the correction represents the row's actual native content size, not a saved appearance preference.
+
+Five fresh Lua states per native / approved 7f212e69 / corrected configuration run actual SPF Tracker, actual TrackerSection and pinned Blizzard Module/Block functions. Client font metrics and the attachment host remain doubles; actual core host/section/menu tests run separately. Benchmarks report source-operation counts, timings, allocation churn and retained heap; they do not establish client FPS, native font-cache cost or live taint safety.
+
+The main recurring path has zero added callbacks during stable title/time/distance updates. Full block rebuilds deliberately add one bounded row-validation pass. Large synthetic rebuild costs must not be hidden or interpreted as continuous navigation overhead. Explicit theme changes still update only the two owned decorative textures; no row font changes are imposed.
+
+Source-backed tests cover native/baseline failure, corrected final row rectangles and native spacing, mixed modes, varying widths/fonts, modeled scaling, countdowns, pool reuse, collapse, delayed skin activation, guard rejection, 2,000 look changes and opacity persistence. Real WoW glyph metrics, pixel rounding, queued-layout rendering order and combat/taint behavior still require in-game verification of the reported Grom'gol row and adjoining flight row.
+
+The audit and complete five-trial tables are recorded in draft PR #114. This is a Journey Tracker module review; the multi-module PR is not a release candidate. Nearby Services is unchanged.

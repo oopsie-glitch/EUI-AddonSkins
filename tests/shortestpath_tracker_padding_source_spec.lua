@@ -6,6 +6,9 @@ local env=t.env
 local m=t.scrollModule(-3,1,20,400)
 m.lineTemplate="ShortestPathForeverTrackerLineTemplate"
 m.Header:SetParent(m);m.Header:SetHeight(25)
+-- The native harness records CreateFrame parent separately; real client GetParent includes it.
+assert(m.scrollFrame.createdParent==m,"core constructs the viewport on this section")
+m.scrollFrame:SetParent(m)
 local text={face="native",size=14,flags="",parent=m.Header,text="Journey"}
 function text:GetObjectType()return "FontString"end
 function text:GetParent()return self.parent end

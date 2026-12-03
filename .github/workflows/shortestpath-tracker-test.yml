@@ -8,7 +8,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     outputs:
       artifact_id: ${{ steps.package.outputs.artifact-id }}
     steps:
@@ -61,13 +61,6 @@ jobs:
               SPF_LAYOUT_MODE=candidate luajit tests/shortestpath_tracker_layout_spec.lua
             done
           done
-      - name: Reproduce native marker after measurement geometry
-        run: |
-          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
-          export SPF_TRACKER_SOURCE=/tmp/spf-tracker-155
-          export SPF_TRACKER_CORE=/tmp/spf-tracker-core-179
-          export SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
-          luajit tests/shortestpath_tracker_layout_spec.lua
       - name: Actual SPF initializer and core section across supported releases
         run: |
           export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
@@ -104,6 +97,13 @@ jobs:
               assert r.read()==Path(name).read_bytes()
           print("Approved Nearby Services runtime byte-for-byte unchanged")
           PY
+      - name: Five-trial Journey Tracker source-backed performance and resource audit
+        run: python3 scripts/benchmark_shortestpath_tracker.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SPF-JourneyTracker-audit-${{ github.sha }}
+          path: shortestpath-tracker-audit.json
+          retention-days: 14
       - name: Stage installable runtime only
         run: |
           python3 - <<'PY'

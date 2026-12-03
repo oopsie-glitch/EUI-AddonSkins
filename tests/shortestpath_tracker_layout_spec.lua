@@ -34,6 +34,12 @@ local callbacks,fonts,writes=t.C.callbacks,t.C.fontWrites,t.C.textureWrites
 for i=1,1000 do t.tick(2);t.header(i)end
 assert(t.C.callbacks==callbacks and t.C.fontWrites==fonts and t.C.textureWrites==writes,"stable native updates add no skin callback or cosmetic writes")
 for i=1,20 do t.collapse(i%2==0);assert(not t.overlap())end
+t.collapse(false)
+for _,size in ipairs({12,14,16,12})do t.font(size);assert(not t.overlap(),"native row font changes use measured geometry")end
+for _,line in ipairs(t.rows())do assert(line.Text.face=="native","row fonts remain native")end
+local originalClick=t.rows()[1].scripts.OnMouseUp
+t.tick(2);assert(t.rows()[1].scripts.OnMouseUp==originalClick,"warm data retains native click scripts")
+t.combat(true);local fixed=t.C.lineHeightWrites;t.dirty();assert(t.C.lineHeightWrites==fixed,"combat does no layout repair");t.combat(false);assert(not t.overlap())
 local frames,textures,hooks=t.C.frames,t.C.textures,t.C.hooks
 for i=1,2000 do t.theme(i);t.opacity(i)end
 assert(t.C.frames==frames and t.C.textures==textures and t.C.hooks==hooks,"looks grow no UI or hooks")

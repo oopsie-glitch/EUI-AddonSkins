@@ -24,6 +24,7 @@ function H.new(mode,skinPath)
     end
     loadIn(native.."/Module.lua");loadIn(native.."/Block.lua")
     local pending,combat,seconds,version,collapsed=false,false,1,1,false
+    local palette=false
     local timers,looks={},{}
     local root,sectionMixin,sectionAPI,foreign
     local pool,all={},{}
@@ -164,7 +165,8 @@ function H.new(mode,skinPath)
             f.template=template;return f
         end,
         ReleaseFrame=function(_,f)pool[f.template]=pool[f.template]or{};table.insert(pool[f.template],f)end}
-    env.CreateFrame=function(kind,name,owner,template)local f=build(kind,owner,template);if name then env[name]=f end;return f end
+    env.testEvents={}
+    env.CreateFrame=function(kind,name,owner,template)local f=build(kind,owner,template);if name then env[name]=f end;if not template then env.testEvents[#env.testEvents+1]=f end;return f end
     env.C_Timer={After=function(delay,fn)if delay==0 then timers[#timers+1]=fn end end}
     env.InCombatLockdown=function()return combat end
     env.GetBuildInfo=function()return "","","",16001 end
@@ -194,12 +196,13 @@ function H.new(mode,skinPath)
     local module
     function skinNS.RegisterModule(_,_,available,install)
         assert(available());module={};install({
-            GetPanelColor=function()return .1,.12,.13,1 end,GetAccentColor=function()return .3,.7,.5 end,
+            GetPanelColor=function()if palette then return .14,.15,.16,1 end;return .1,.12,.13,1 end,
+            GetAccentColor=function()if palette then return .7,.3,.2 end;return .3,.7,.5 end,
             GetFont=function()return "eui",""end,OnLooksChanged=function(fn)looks[#looks+1]=fn end},module)
     end
     loadIn(rootPath.."/EUIAddonSkins/Widgets.lua","EUIAddonSkins",skinNS)
     local start=os.clock()
-    if mode~="native"then loadIn(skinPath,"EUIAddonSkins",skinNS)end
+    if mode~="native" and mode~="late" then loadIn(skinPath,"EUIAddonSkins",skinNS)end
     local activation=(os.clock()-start)*1000
     local route={legs={}}
     local function rowData()
@@ -228,6 +231,7 @@ function H.new(mode,skinPath)
         end
     end
     flush()
+    if mode=="late" then loadIn(skinPath,"EUIAddonSkins",skinNS);flush()end
     local first=(os.clock()-start)*1000
     local out={env=env,root=root,C=C,module=module,spf=spf,flush=flush,activation=activation,first=first}
     function out.rows()
@@ -245,7 +249,7 @@ function H.new(mode,skinPath)
     end
     function out.replace(count,long)
         seeds={}
-        for i=1,count do seeds[i]={action=long and "Walk to Grom'gol, Stranglethorn"or "Walk to town",mode=i%3==0 and "flight"or "walk",time="0:14"}end
+        for i=1,count do seeds[i]={action=long and "Walk to Grom'gol, Stranglethorn"or "Walk to town",mode=i%3==0 and "flight"or "walk",time="0:14",current=i==1 and version%2==0}end
         route={legs={}};for i=1,count do route.legs[i]={mode="walk"}end
         version=version+1;spf.journeyVersion=version;seconds=seconds+1;spf.RefreshTracker();flush()
     end
@@ -256,12 +260,23 @@ function H.new(mode,skinPath)
     end
     function out.header(i)root:SetHeader("Journey "..i.." · 400 yd")end
     function out.collapse(value)collapsed=value;root:MarkDirty();flush()end
-    function out.theme(i)for _,fn in ipairs(looks)do fn()end end
+    function out.theme(i)palette=i%2==0;for _,fn in ipairs(looks)do fn()end end
     function out.opacity(i)if module then module.settingsAppearance.set("opacity",({0,25,75,100})[i%4+1])end end
     function out.resize(w)width=w;root.ContentsFrame.width=w-18;root:MarkDirty();flush()end
     function out.seedDash()for _,line in ipairs(out.rows())do line.Dash:SetText("-")end end
     function out.version()return version end
-    function out.combat(value)combat=value;if not value then for _,f in ipairs({})do end;flush()end end
+    function out.font(size)for _,line in ipairs(out.rows())do line.Text.size=size;line.Dash.size=size end;root:MarkDirty();flush()end
+    function out.marks(i)out.seedDash();root:MarkDirty();flush()end
+    function out.hidden(value)spf.db.journeyTracker=not value;seconds=seconds+1;spf.RefreshTracker();flush()end
+    function out.disable(value)if module then module.settingsAppearance.set("enabled",not value)end end
+    function out.nativeRows()local a=out.rows();return a end
+    function out.combat(value)
+        combat=value
+        if not value then
+            for _,f in ipairs(env.testEvents or {})do if f.events.PLAYER_REGEN_ENABLED then f.scripts.OnEvent(f,"PLAYER_REGEN_ENABLED")end end
+            flush()
+        end
+    end
     function out.dirty()root:MarkDirty();flush()end
     return out
 end

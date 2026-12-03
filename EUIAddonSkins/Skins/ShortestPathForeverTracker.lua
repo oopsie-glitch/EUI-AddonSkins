@@ -19,6 +19,7 @@ local function DefineSkin()
         local last = {}
         local events = CreateFrame("Frame")
         local Refresh
+        local layoutBound, layoutWarned = false, false
         local function Secret(value)
             return (canaccessvalue and not canaccessvalue(value)) or (issecretvalue and issecretvalue(value))
         end
@@ -62,6 +63,58 @@ local function DefineSkin()
             local attached = host.IsAttached(root)
             return not Secret(attached) and attached == true
         end
+        local function Finite(value)
+            return not Secret(value) and type(value) == "number" and value == value
+                and value >= 0 and value < math.huge
+        end
+        local function CorrectBlock(self, block)
+            if self ~= root or not ns.IsEnabled(module) or not Read("enabled")
+                or (InCombatLockdown and InCombatLockdown()) or not Owns()
+                or not Allowed(block, "Frame") or block.parentModule ~= root
+                or block:GetParent() ~= root.ContentsFrame or Secret(block.used) or block.used ~= true
+                or Secret(block.cached) or block.cached or Secret(block.fixedHeight) or block.fixedHeight
+                or type(block.usedLines) ~= "table" then return end
+            local blockHeight, contentsHeight = block.height, root.contentsHeight
+            if not Finite(blockHeight) or not Finite(contentsHeight) then return end
+            local changed = false
+            for _, line in pairs(block.usedLines) do
+                if Allowed(line, "Frame") and line.template == LINE and line.parentBlock == block
+                    and line:GetParent() == block and not Secret(line.used) and line.used == true
+                    and Allowed(line.Text, "FontString") and line.Text:GetParent() == line
+                    and type(line.Text.GetStringHeight) == "function" then
+                    -- SPF changes Dash's icon after AddObjective measured Text. Read the final width's height.
+                    local height, measured = line:GetHeight(), line.Text:GetStringHeight()
+                    if Finite(height) and Finite(measured) and measured > 0 then
+                        local delta = measured - height
+                        if math.abs(delta) > 0.5 and Finite(blockHeight + delta) and Finite(contentsHeight + delta) then
+                            line:SetHeight(measured)
+                            blockHeight, contentsHeight = blockHeight + delta, contentsHeight + delta
+                            changed = true
+                        end
+                    end
+                end
+            end
+            if changed then
+                -- LayoutBlock already counted this block; later blocks and EndLayout consume corrected totals.
+                block.height = blockHeight
+                block:SetHeight(blockHeight)
+                root.contentsHeight = contentsHeight
+            end
+        end
+        local function BindLayout()
+            if layoutBound then return end
+            if root.trackerScrollable ~= true or type(root.LayoutBlock) ~= "function" or type(root.MarkDirty) ~= "function" then
+                if not layoutWarned and DEFAULT_CHAT_FRAME then
+                    layoutWarned = true
+                    DEFAULT_CHAT_FRAME:AddMessage("EUI AddonSkins: SPF row-height correction unavailable; changed tracker layout kept native.")
+                end
+                return
+            end
+            layoutBound = true
+            hooksecurefunc(root, "LayoutBlock", CorrectBlock)
+            -- Coalesces with initial attachment; an already visible section needs one native rebuild.
+            root:MarkDirty()
+        end
         local function Restore()
             if not active or not Allowed(root, "Frame") then return end
             if fill then fill:Hide(); accent:Hide() end
@@ -79,6 +132,7 @@ local function DefineSkin()
             end
             if not (root and Owns()) then Restore(); return end
             if not ns.IsEnabled(module) or not Read("enabled") then Restore(); return end
+            BindLayout()
             if not fill then
                 -- Native layout measures wrapped rows and caps the visible viewport. Extend only our fill.
                 fill = root:CreateTexture(nil, "BACKGROUND", nil, -8)

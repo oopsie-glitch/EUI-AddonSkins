@@ -42,6 +42,25 @@ jobs:
           PY
       - name: Fetch pinned tracker and core sources without source logging
         run: python3 scripts/fetch_shortestpath_tracker_source.py
+      - name: Compare native, approved and corrected row geometry
+        run: |
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from pathlib import Path
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/7f212e69eb68cdd696d379f8000d5aea7afef923/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua",timeout=40) as r:
+              Path("/tmp/spf-layout-approved.lua").write_bytes(r.read())
+          PY
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          for version in 154 155; do
+            for core in 178 179; do
+              export SPF_TRACKER_SOURCE="/tmp/spf-tracker-$version"
+              export SPF_TRACKER_CORE="/tmp/spf-tracker-core-$core"
+              SPF_LAYOUT_MODE=native luajit tests/shortestpath_tracker_layout_spec.lua
+              SPF_LAYOUT_MODE=baseline SPF_LAYOUT_SKIN=/tmp/spf-layout-approved.lua luajit tests/shortestpath_tracker_layout_spec.lua
+              SPF_LAYOUT_MODE=candidate luajit tests/shortestpath_tracker_layout_spec.lua
+            done
+          done
       - name: Reproduce native marker after measurement geometry
         run: |
           export EUI_TEST_ROOT="$GITHUB_WORKSPACE"

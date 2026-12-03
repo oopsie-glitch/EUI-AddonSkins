@@ -15,7 +15,7 @@ local function DefineSkin()
         local host = _G.ForeverCore.TrackerHost
         local root, header, fill, accent, nativeArt, artAtlas
         local active, waiting = false, false
-        local font = ns.CreateFontOverride()
+        local nativeFace, nativeFlags, appliedFace, appliedFlags
         local last = {}
         local events = CreateFrame("Frame")
         local Refresh
@@ -30,6 +30,20 @@ local function DefineSkin()
             if Secret(forbidden) or Secret(protected) or forbidden or protected then return false end
             local objectType = f:GetObjectType()
             return not Secret(objectType) and objectType == kind
+        end
+        local function Font(face, flags)
+            if Secret(face) or Secret(flags) then return end
+            local text = header.Text
+            local path, size, currentFlags = text:GetFont()
+            if Secret(path) or Secret(size) or Secret(currentFlags) or not ns.IsValidFontHeight(size) then return end
+            currentFlags = currentFlags or ""
+            if not nativeFace or path ~= appliedFace or currentFlags ~= appliedFlags then
+                nativeFace, nativeFlags = path, currentFlags
+            end
+            -- Native auto-scaling owns point size, even while our face is applied.
+            local target, outline = face or nativeFace, face and (flags or "") or nativeFlags
+            if target and (path ~= target or currentFlags ~= outline) then text:SetFont(target, size, outline) end
+            appliedFace, appliedFlags = target, outline
         end
         local function Read(key)
             local db = EUIAddonSkinsDB and EUIAddonSkinsDB.shortestPathTracker
@@ -52,7 +66,7 @@ local function DefineSkin()
             if not active or not Allowed(root, "Frame") then return end
             if fill then fill:Hide(); accent:Hide() end
             if Owns() then
-                font(header.Text)
+                Font()
                 if nativeArt and nativeArt:GetParent() == header then
                     nativeArt:SetAtlas(artAtlas)
                 end
@@ -99,7 +113,7 @@ local function DefineSkin()
                 last.ar,last.ag,last.ab = ar,ag,ab
             end
             local face, flags = S.GetFont()
-            font(header.Text, face, flags)
+            Font(face, flags)
             if not active then fill:Show(); accent:Show() end
             active = true
         end

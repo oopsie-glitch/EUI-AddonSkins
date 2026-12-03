@@ -513,6 +513,27 @@ assert(next(app.opened.events)==nil and app.counts.info==closedReads and app.cou
 print(string.format("BENCH Combined Spy/RestedXP: %d frames/%d regions settled, 200 navigation/reopen cycles %.3f ms; zero new objects or preference writes, zero closed reads or writes",
     combinedFrames, combinedArt, combinedElapsed))
 
+
+-- New tracker preferences use the same provider/renderer/storage handlers.
+ns.skinCatalogByID.ShortestPathForeverTracker={targets={"ShortestPathForever"}}
+app.installed.ShortestPathForever=true;app.loaded.ShortestPathForever=true
+local trackerValues={enabled=true,opacity=75}
+local trackerModule={id="ShortestPathForeverTracker",active=true,settingsAppearance={
+    get=function(key)return trackerValues[key] end,
+    set=function(key,value)trackerValues[key]=value;ns.SettingsPreferenceChanged("ShortestPathForeverTracker",key) end,
+}}
+table.insert(ns.modules,trackerModule)
+ns.SettingsAvailabilityChanged("ShortestPathForeverTracker")
+assert(ns.OpenAddonSettings("ShortestPathForeverTracker"))
+Click("SPF Journey Tracker")
+assert(#Controls("CheckButton")==1 and #Controls("Slider")==1 and Controls("Slider")[1]:GetValue()==75)
+Controls("Slider")[1]:SetValue(0);assert(trackerValues.opacity==0)
+trackerModule.settingsAppearance.set("enabled",false)
+assert(not Controls("Slider")[1].enabled,"tracker opacity follows enable state")
+trackerModule.settingsAppearance.set("enabled",true)
+trackerModule.settingsAppearance.set("opacity",100)
+assert(Controls("Slider")[1].enabled and Controls("Slider")[1]:GetValue()==100)
+app.opened:Hide()
 local legacy=Setup(false,true,nil)
 SlashCmdList.EUIDETAILS()
 assert(#legacy.categories==1 and legacy.opened.name=="EUI AddonSkins" and legacy.opened.menus,

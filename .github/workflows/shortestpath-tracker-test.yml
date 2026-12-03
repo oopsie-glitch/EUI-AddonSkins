@@ -23,6 +23,7 @@ jobs:
         run: |
           SPF_TRACKER_CASE=retail luajit tests/shortestpath_tracker_spec.lua
           SPF_TRACKER_CASE=missing luajit tests/shortestpath_tracker_spec.lua
+          SPF_TRACKER_CASE=initialcombat luajit tests/shortestpath_tracker_spec.lua
       - name: Fetch pinned tracker and core sources without source logging
         run: python3 scripts/fetch_shortestpath_tracker_source.py
       - name: Actual SPF initializer and core section across supported releases

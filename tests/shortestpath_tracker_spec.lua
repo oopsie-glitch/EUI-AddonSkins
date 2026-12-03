@@ -129,9 +129,15 @@ else
     f:SetHeader("Journey 12:34 · 400 yd")
     timers[#timers+1]=function() host.Attach(f) end
 end
+if scenario=="initialcombat" then combat=true end
 for _,fn in ipairs(timers) do fn() end
 local f=assert(env.ShortestPathForeverObjectiveTracker)
 if mode=="late" then install(S,module) end
+if scenario=="initialcombat" then
+    assert(not f.textures,"no combat construction")
+    combat=false;host.Attach(f)
+    for _,ef in ipairs(frames) do if ef.events.PLAYER_REGEN_ENABLED then ef.scripts.OnEvent(ef,"PLAYER_REGEN_ENABLED") end end
+end
 local function painted() return f.textures and f.textures[1] and f.textures[1].shown end
 assert(painted(),"completed attachment discovered on first supported path")
 local fill=f.textures[1];local stripe=f.Header.textures[1]
@@ -153,8 +159,9 @@ module.refresh();module.refresh()
 assert(C.writes==writes and C.fonts==fontsBefore,"unchanged explicit refresh is idempotent")
 module.settingsAppearance.set("opacity",0);assert(fill.color[4]==0 and stripe.shown)
 module.settingsAppearance.set("opacity",100);assert(fill.color[4]==1)
+f.Header.Text.size=12 -- native title auto-scaling, without changing its concrete face
 module.settingsAppearance.set("enabled",false)
-assert(not fill.shown and not stripe.shown and f.Header.Text.face=="native")
+assert(not fill.shown and not stripe.shown and f.Header.Text.face=="native" and f.Header.Text.size==12)
 assert(f.Header.Background:GetAtlas()=="UI-QuestTracker-Secondary-Objective-Header")
 assert(f.Header.Text:GetText()=="Journey 1000 · 1000 yd","native dynamic title preserved")
 module.settingsAppearance.set("enabled",true)

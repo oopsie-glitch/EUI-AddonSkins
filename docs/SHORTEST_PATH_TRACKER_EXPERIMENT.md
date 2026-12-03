@@ -22,6 +22,8 @@ Blizzard's Header.Background is UI-QuestTracker-Secondary-Objective-Header. Its 
 
 The section's native full height can include clipped content. The new noninteractive fill therefore anchors between the owned header and native scroll viewport, not to the full pooled body. Native viewport resizing/collapse automatically sizes the texture; the adapter does not hook layout or perform recurring geometry writes.
 
+EUI visual reference: EllesmereUIQuestTracker/EllesmereUIQuestTracker_Skin.lua at 626f146ddad0f2453d8b655bbef2011e95588cdc (header font source and thin accent treatment). No EUI private tracker functions are called and no upstream code or media is copied.
+
 ## Settings
 
 Normal Blizzard Skins+ entry: EUI AddonSkins - Shortest Path Forever - Journey Tracker.
@@ -36,7 +38,7 @@ Preferences are read lazily from EUIAddonSkinsDB.shortestPathTracker; defaults d
 
 One source-verified API posthook on ForeverCore.TrackerHost.Attach; other sections return before inspection. One small event frame registers regen only when needed. One theme callback and explicit refresh; no OnUpdate, polling, scans, travel-tick/UpdateText hooks, line hooks or per-row allocations. Two textures are created once. Protected/forbidden structures are left native; mutations defer in combat. Static font/texture restore ownership is scoped to the current SPF instance.
 
-Shared font objects are never changed. The central concrete-font override preserves native point size and detects native changes on later explicit refresh. No continuous enforcement of fonts/colors over row updates.
+Shared font objects are never changed. The header-only concrete-font override preserves current native point size, including auto-scaling while styled, and adopts native face changes on later explicit refresh. No continuous enforcement of fonts/colors over row updates.
 
 ## Validation and limitations
 

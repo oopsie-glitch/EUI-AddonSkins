@@ -69,6 +69,7 @@ N = necessary identity/API/client/mode guard; R = replaceable version gate corre
 | [RXPGuides.lua](../EUIAddonSkins/Skins/RXPGuides.lua) | RXP.LoadActiveTheme API; scoped app IDs, theme/owned UI callbacks. | N |
 | [Scrap.lua](../EUIAddonSkins/Skins/Scrap.lua) | Scrap namespace; optional Sushi-3.2 and CustomTutorials-2.1 API identities. | N |
 | [ShortestPathForever.lua](../EUIAddonSkins/Skins/ShortestPathForever.lua) | Forever client family; replace exact 1.51.4 gate with verified parent, atlas, object methods and independent component structures. | R → N |
+| [ShortestPathForeverTracker.lua](../EUIAddonSkins/Skins/ShortestPathForeverTracker.lua) | Forever client family; public host Attach/IsAttached; exact SPF section and line template; owned header/viewport. No addon version restriction; incompatible tracker remains native. | N |
 | [Simulationcraft.lua](../EUIAddonSkins/Skins/Simulationcraft.lua) | AceAddon Simulationcraft and GetMainFrame API. | N |
 | [Spy.lua](../EUIAddonSkins/Skins/Spy.lua) | Spy.CreateMainWindow API; owner-scoped Ace registry and dialogs. | N |
 | [TalentLoadoutManager.lua](../EUIAddonSkins/Skins/TalentLoadoutManager.lua) | TalentLoadoutManager namespace; optional library APIs and owned roots. | N |

@@ -14,13 +14,13 @@ Matching ForeverCore 1.17.8 (9b00dd312003bd2cef967599e9f04bb7651a26af) and curre
 |---|---|---|
 | Section root, header and static Background instance | SPF instance, created by core/template | Matte fill behind its viewport; 1-unit accent top line; concrete EUI header font with native size/color |
 | Header Shine/Glow/Spinner and minimize control | SPF-owned native animation/control | Native, unchanged |
-| Blocks and lines | Core pools; SPF uses its own line template | Native fonts, colors, markup, geometry, scripts and recycling unchanged |
+| Blocks and lines | Core pools; SPF uses its own line template | Native fonts, colors, markup, scripts and recycling preserved; scoped completed-layout correction measures final rendered row height |
 | Shared column, menus, scrollbar, quest sections | ForeverCore/Blizzard/other addons | Excluded |
 | Nearby Services | Existing separate adapter | Byte-for-byte unchanged |
 
 Blizzard's Header.Background is UI-QuestTracker-Secondary-Objective-Header. Its AddAnim writes alpha, so alpha-only suppression would be unreliable. Only the verified static artwork is cleared and restored on disable; animation objects, shine, glow and button regions remain intact.
 
-The section's native full height can include clipped content. The noninteractive fill therefore anchors between the owned header and 10 UI units below the native scroll viewport, not to the full pooled body. Native viewport height measures rendered rows/wrapping and caps overflow; collapsed sections use the header plus the same small tail. Native viewport resizing/collapse automatically sizes the texture; the adapter does not hook layout or perform recurring geometry writes. The tail does not increase native section height, reserved spacing or clip regions; 10 units matches the host’s existing inter-section gap without extending into the next section. A separately enabled shared ForeverCore backdrop remains native underneath, including at EUI opacity 0%. Saved EUI opacity values are retained; changing this default does not migrate preferences.
+The section's native full height can include clipped content. The noninteractive fill therefore anchors between the owned header and 10 UI units below the native scroll viewport, not to the full pooled body. Native viewport height measures rendered rows/wrapping and caps overflow; collapsed sections use the header plus the same small tail. Native viewport resizing/collapse automatically sizes the texture; the fill needs no layout hook or recurring geometry writes. The separate wrapped-row correction described below observes completed block layout and only repairs mismatched row heights. The tail does not increase native section height, reserved spacing or clip regions; 10 units matches the host’s existing inter-section gap without extending into the next section. A separately enabled shared ForeverCore backdrop remains native underneath, including at EUI opacity 0%. Saved EUI opacity values are retained; changing this default does not migrate preferences.
 
 EUI visual reference: EllesmereUIQuestTracker/EllesmereUIQuestTracker_Skin.lua at 626f146ddad0f2453d8b655bbef2011e95588cdc (header font source and thin accent treatment). No EUI private tracker functions are called and no upstream code or media is copied.
 
@@ -44,9 +44,9 @@ Shared font objects are never changed. The header-only concrete-font override pr
 
 tests/shortestpath_tracker_spec.lua covers completed attachment/late activation, ownership, viewport anchors, native header data, unchanged hot text/layout paths, idempotent writes, opacity 0/100, disable/restore, 2,000 theme changes, combat recovery and foreign/protected sections. Optional pinned source mode executes actual SPF initialization and actual core TrackerSection code; UI and host attachment client methods remain doubles. Upstream tracker lifecycle/menu/section/host specs are run separately against their actual sources.
 
-Full repository regression/package CI and exact uploaded ZIP verification run on the task branch. This is a first visual pass, not a final release audit.
+Full repository regression/package CI and exact uploaded ZIP verification run on the task branch. See SHORTEST_PATH_TRACKER_AUDIT.md for the completed module audit and remaining live-client checks. This multi-module PR is not a release candidate.
 
-Live WoW must verify active/paused/completed journeys, row clicks/tooltips, header totals/collapse, overflow, scaling/position, simultaneous EUI quests, combat and theme/opacity changes. No comparison screenshot was attached to the implementation request; source conventions and the user's written direction guide this first pass. Do not claim pixel parity or live taint/FPS validation from hosted tests.
+Live WoW must verify active/paused/completed journeys, row clicks/tooltips, header totals/collapse, overflow, scaling/position, simultaneous EUI quests, combat and theme/opacity changes. The user has approved the header, background, opacity persistence and padding; the reported wrapped timestamp requires renewed live validation. Do not claim pixel parity or live taint/FPS validation from hosted tests.
 
 An incompatible viewport/host is left native. A future host API object replacement requires adapter reload; no polling repairs unknown lifecycle changes.
 

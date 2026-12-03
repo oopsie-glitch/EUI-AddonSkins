@@ -42,6 +42,13 @@ jobs:
           PY
       - name: Fetch pinned tracker and core sources without source logging
         run: python3 scripts/fetch_shortestpath_tracker_source.py
+      - name: Reproduce native marker after measurement geometry
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_TRACKER_SOURCE=/tmp/spf-tracker-155
+          export SPF_TRACKER_CORE=/tmp/spf-tracker-core-179
+          export SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          luajit tests/shortestpath_tracker_layout_spec.lua
       - name: Actual SPF initializer and core section across supported releases
         run: |
           export EUI_TEST_ROOT="$GITHUB_WORKSPACE"

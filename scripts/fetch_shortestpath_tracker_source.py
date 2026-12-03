@@ -33,3 +33,11 @@ for label,pin in (("178","9b00dd312003bd2cef967599e9f04bb7651a26af"),("179","1e8
     assert 'module:SetContainer(host)' in source
     assert 'local scroll = CreateFrame("Frame", nil, self)' in source
     print("Core attachment/viewport source",label,hashlib.sha256(source.encode()).hexdigest())
+
+# Exact native layout functions for geometry-sensitive tests. Test-only, never shipped.
+native=Path("/tmp/spf-tracker-native");native.mkdir(parents=True,exist_ok=True)
+for target,name in (("Module.lua","Blizzard_ObjectiveTrackerModule.lua"),("Block.lua","Blizzard_ObjectiveTrackerBlock.lua")):
+    with urlopen("https://raw.githubusercontent.com/Gethe/wow-ui-source/b401e0332adfbf0460d319b06d8ea29279a941f1/Interface/AddOns/Blizzard_ObjectiveTracker/"+name,timeout=40) as response:
+        data=response.read()
+    (native/target).write_bytes(data)
+    print("Native layout pin b401e0332adfbf0460d319b06d8ea29279a941f1",name,hashlib.sha256(data).hexdigest())

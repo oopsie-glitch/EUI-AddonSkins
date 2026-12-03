@@ -142,7 +142,7 @@ local function painted() return f.textures and f.textures[1] and f.textures[1].s
 assert(painted(),"completed attachment discovered on first supported path")
 local fill=f.textures[1];local stripe=f.Header.textures[1]
 assert(fill.layer=="BACKGROUND" and fill.sublevel==-8 and fill.color[4]==(scenario=="savedopacity" and .43 or 0),"default or saved tracker opacity")
-assert(fill.points[3][2]==f.scrollFrame and fill.points[3][5]==-11,"fill follows measured native viewport with eleven units of visual-only tail room")
+assert(fill.points[3][2]==f.scrollFrame and fill.points[3][5]==-10,"fill follows measured native viewport with ten units of visual-only tail room")
 assert(not env.EUIAddonSkinsDB.shortestPathTracker or scenario=="savedopacity","reading defaults never initializes preferences")
 if scenario=="savedopacity" then assert(env.EUIAddonSkinsDB.shortestPathTracker.opacity==43,"saved opacity survives fresh load without migration") end
 assert(stripe.height==1 and stripe.color[2]==.6)
@@ -157,7 +157,7 @@ for i=1,1000 do
     f.scrollFrame:SetHeight(i%200); f:Hide();f:Show()
 end
 assert(C.callbacks==callbacks and C.writes==writes and C.fonts==fontsBefore,"no recurring text/layout cosmetics")
-assert(#fill.points==3 and fill.points[3][5]==-11,"native layout updates do not rewrite fill anchors")
+assert(#fill.points==3 and fill.points[3][5]==-10,"native layout updates do not rewrite fill anchors")
 module.refresh();module.refresh()
 assert(C.writes==writes and C.fonts==fontsBefore,"unchanged explicit refresh is idempotent")
 module.settingsAppearance.set("opacity",100);assert(fill.color[4]==1)

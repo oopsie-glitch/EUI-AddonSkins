@@ -78,18 +78,18 @@ for _,entry in ipairs(cases)do
     local viewport=m.scrollFrame:GetHeight()
     assert(viewport==m.trackerViewport and viewport<=m.trackerBody,"actual native visible boundary")
     assert(viewport<=math.max(0,m.trackerCap-m.headerHeight),"padding never raises native cap")
-    assert(fill.points[3][2]==m.scrollFrame and fill.points[3][5]==-11,"eleven units below native viewport")
+    assert(fill.points[3][2]==m.scrollFrame and fill.points[3][5]==-10,"ten units below native viewport")
     local renderedBottom=m.Header:GetBottom()-viewport
     local fillBottom=renderedBottom+fill.points[3][5]
-    assert(math.abs(renderedBottom-fillBottom-11)<.001,"visual tail follows changing rendered boundary")
+    assert(math.abs(renderedBottom-fillBottom-10)<.001,"visual tail follows changing rendered boundary")
     assert(points==anchorCount and colors==colorCount,"layout changes perform no cosmetic writes")
     assert(t.ns.TrackerHost.GetBackdropOpacity()==nativeOpacity,"native background setting unchanged")
 end
 for _,scale in ipairs({.7,1,1.3})do
     m:SetScale(scale)
-    assert(fill.points[3][5]==-11 and points==anchorCount,"padding remains native UI units without new scale hook")
+    assert(fill.points[3][5]==-10 and points==anchorCount,"padding remains native UI units without new scale hook")
 end
 module.settingsAppearance.set("opacity",0)
 assert(fill.color[4]==0 and stripe.color[4]==1 and t.ns.TrackerHost.GetBackdropOpacity()==.6)
 assert(#paint==2,"dynamic layouts allocate no additional skin regions")
-print("PASS: actual core viewport layout, variable/multiline/capped/zero-row geometry, visual-only 11-unit padding, native opacity independence and no repeated cosmetic writes")
+print("PASS: actual core viewport layout, variable/multiline/capped/zero-row geometry, visual-only 10-unit padding, native opacity independence and no repeated cosmetic writes")

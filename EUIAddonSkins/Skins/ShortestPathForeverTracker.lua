@@ -33,7 +33,8 @@ local function DefineSkin()
         end
         local function Read(key)
             local db = EUIAddonSkinsDB and EUIAddonSkinsDB.shortestPathTracker
-            local value = type(db) == "table" and db[key]
+            local value
+            if type(db) == "table" then value = db[key] end
             if key == "enabled" then return value ~= false end
             if Secret(value) or type(value) ~= "number" or value ~= value then return 75 end
             return math.max(0, math.min(100, value))

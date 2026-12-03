@@ -1,0 +1,35 @@
+"""Pin public tracker source for hosted tests. Never print upstream source."""
+from pathlib import Path
+from urllib.request import urlopen
+from zipfile import ZipFile
+from io import BytesIO
+import hashlib
+
+def archive(repo, revision, dest):
+    with urlopen(f"https://codeload.github.com/{repo}/zip/{revision}",timeout=90) as response:
+        data=response.read()
+    with ZipFile(BytesIO(data)) as z:
+        prefix=z.namelist()[0].split("/")[0]+"/"
+        for entry in z.infolist():
+            relative=Path(entry.filename.removeprefix(prefix))
+            assert not relative.is_absolute() and ".." not in relative.parts
+            if entry.is_dir() or str(relative)==".": continue
+            p=Path(dest)/relative;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(z.read(entry))
+    print("Verified revision archive",repo,revision,hashlib.sha256(data).hexdigest())
+    return Path(dest)
+
+for label,pin in (("154","e21632b6b49b11a9af7219be7c782bf7142ba6ff"),("155","776994e32e6f4b6a675af5eff6562ff627e45325")):
+    p=archive("cjber/shortest-path-forever",pin,f"/tmp/spf-tracker-{label}")
+    source=(p/"UI/Tracker.lua").read_text()
+    assert 'Section.Create("ShortestPathForeverObjectiveTracker"' in source
+    assert 'lineTemplate = LINE_TEMPLATE' in source and 'ShortestPathForeverTrackerLineTemplate' in source
+    assert 'Section.UpdateText(module, blocks)' in source
+    assert 'ns.OnTravelTick(RefreshTracker)' in source
+    print("Tracker owner/lifecycle/source",label,hashlib.sha256(source.encode()).hexdigest())
+for label,pin in (("178","9b00dd312003bd2cef967599e9f04bb7651a26af"),("179","1e8bf0634a2fc2b0eaae811688090b45372175d4")):
+    p=archive("cjber/forever-core",pin,f"/tmp/spf-tracker-core-{label}")
+    source=(p/"UI/TrackerHost.lua").read_text()
+    assert 'function api.Attach(module, show, contract)' in source
+    assert 'module:SetContainer(host)' in source
+    assert 'local scroll = CreateFrame("Frame", nil, self)' in source
+    print("Core attachment/viewport source",label,hashlib.sha256(source.encode()).hexdigest())

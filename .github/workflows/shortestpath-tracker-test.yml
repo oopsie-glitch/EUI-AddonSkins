@@ -1,0 +1,106 @@
+name: SPF Journey Tracker first visual pass
+on:
+  push:
+    branches: [skin/shortest-path-nearby-experiment]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0 luajit
+          python3 scripts/package.py
+      - name: Forever-only and absent target guards
+        run: |
+          SPF_TRACKER_CASE=retail luajit tests/shortestpath_tracker_spec.lua
+          SPF_TRACKER_CASE=missing luajit tests/shortestpath_tracker_spec.lua
+      - name: Fetch pinned tracker and core sources without source logging
+        run: python3 scripts/fetch_shortestpath_tracker_source.py
+      - name: Actual SPF initializer and core section across supported releases
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          for version in 154 155; do
+            for core in 178 179; do
+              export SPF_TRACKER_SOURCE="/tmp/spf-tracker-$version"
+              export SPF_TRACKER_CORE="/tmp/spf-tracker-core-$core"
+              for order in early late; do
+                SPF_TRACKER_ORDER="$order" luajit tests/shortestpath_tracker_spec.lua
+              done
+            done
+          done
+      - name: Native tracker lifecycle and menu behavior
+        run: |
+          for version in 154 155; do
+            cd "/tmp/spf-tracker-$version"
+            FOREVER_CORE=/tmp/spf-tracker-core-178 luajit tests/tracker_lifecycle_spec.lua
+            FOREVER_CORE=/tmp/spf-tracker-core-178 luajit tests/tracker_menu_spec.lua
+          done
+          for core in 178 179; do
+            cd "/tmp/spf-tracker-core-$core"
+            luajit tests/tracker_section_spec.lua
+            luajit tests/tracker_host_spec.lua
+          done
+      - name: Preserve approved Nearby Services adapter exactly
+        run: |
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from pathlib import Path
+          pin="5e4139ca086b12b518b42d98b950a431cee44984"
+          name="EUIAddonSkins/Skins/ShortestPathForever.lua"
+          with urlopen(f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{pin}/{name}",timeout=40) as r:
+              assert r.read()==Path(name).read_bytes()
+          print("Approved Nearby Services runtime byte-for-byte unchanged")
+          PY
+      - name: Stage installable runtime only
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile("EUIAddonSkins.zip") as z:
+              z.extractall("/tmp/spf-tracker-install")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: package
+        with:
+          name: SPF-JourneyTracker-test-${{ github.sha }}
+          path: /tmp/spf-tracker-install
+          retention-days: 14
+          if-no-files-found: error
+  verify_uploaded:
+    needs: verify
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+          python3 scripts/package.py
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.verify.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/spf-tracker-downloaded
+          merge-multiple: true
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          root=Path("/tmp/spf-tracker-downloaded")
+          with ZipFile("EUIAddonSkins.zip") as z:
+              expected=set(z.namelist())
+              actual={p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+              assert expected==actual
+              for name in expected:
+                  assert z.read(name)==(root/name).read_bytes(),name
+              print("Verified exact installed files",len(expected),"commit","${{ github.sha }}")
+          PY

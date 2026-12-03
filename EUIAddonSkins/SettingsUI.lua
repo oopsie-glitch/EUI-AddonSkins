@@ -651,3 +651,12 @@ login:SetScript("OnEvent", function(self)
     self:UnregisterEvent("PLAYER_LOGIN")
     RegisterCanvas()
 end)
+
+-- Independent SPF tracker cosmetics; Nearby Services has no dependency on these preferences.
+local trackerEnabled = Appearance("toggle", "enabled", "Skin Journey Tracker", "Styles only SPF's tracker section. Native journeys and Nearby Services are unchanged.")
+local trackerOpacity = Appearance("slider", "opacity", "Background Opacity", "Changes only the Journey Tracker background. Text and icons keep their native opacity.")
+trackerOpacity.dependsOn = "enabled"
+trackerOpacity.enabled = function() return trackerEnabled.get() == true end
+ns.RegisterSettingsProvider("ShortestPathForeverTracker", {label="SPF Journey Tracker",
+    ready=function(module) return module.settingsAppearance ~= nil end,
+    options={trackerEnabled, trackerOpacity}})

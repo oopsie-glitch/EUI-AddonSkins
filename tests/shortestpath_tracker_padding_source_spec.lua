@@ -51,7 +51,7 @@ function ns.RegisterModule(_,_,available,install)
 end
 -- Core's shared column background is deliberately enabled first. Skin must never change it.
 t.ns.TrackerHost.SetBackdropOpacity(.6)
-t.advanceUpdates(4)
+for _=1,4 do t.drain();t.advanceUpdates(1) end
 local nativeOpacity=t.ns.TrackerHost.GetBackdropOpacity()
 local fn=assert(loadfile(root.."/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua"))
 setfenv(fn,env)("EUIAddonSkins",ns)
@@ -79,7 +79,7 @@ for _,entry in ipairs(cases)do
     m:MarkDirty();t.advanceUpdates(4)
     m.baseUpdate=previousUpdate
     local viewport=m.scrollFrame:GetHeight()
-    assert(viewport==m.trackerViewport and viewport<=m.trackerBody,"actual native visible boundary")
+    assert(viewport==m.trackerViewport and viewport<=m.trackerBody,string.format("actual native visible boundary: rows=%d viewport=%s measured=%s body=%s",m.count,tostring(viewport),tostring(m.trackerViewport),tostring(m.trackerBody)))
     assert(viewport<=math.max(0,m.trackerCap-m.headerHeight),"padding never raises native cap")
     assert(fill.points[3][2]==m.scrollFrame and fill.points[3][5]==-10,"ten units below native viewport")
     local renderedBottom=m.Header:GetBottom()-viewport

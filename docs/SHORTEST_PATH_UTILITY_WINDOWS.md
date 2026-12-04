@@ -19,9 +19,9 @@ Sources: [JourneyStops.lua](https://github.com/cjber/shortest-path-forever/blob/
 | Templates | Native Blizzard templates instantiated by SPF, not shared live instances | Validate exact root, parent chain, title/portrait, native show/hide callbacks, unique scroll child and required actions before styling |
 | Tooltips/map menus | Shared or externally owned | **Excluded**; contents and appearance remain native |
 
-The private constructors have no supported universal completion signal. The addon-local adapter takes one exact-name snapshot, securely post-hooks only the published SPF slash handler and binds each verified window's OnShow and owned list:SetHeight once. No global CreateFrame/map/menu hooks, upvalues, scans of UIParent, polling or new OnUpdate.
+The private constructors have no supported universal completion signal. The addon-local adapter takes one exact-name snapshot, securely post-hooks only the published SPF slash handler and binds each verified window's owned list:SetHeight once. No global CreateFrame/map/menu hooks, upvalues, scans of UIParent, polling or new OnUpdate.
 
-**First map/context-menu opening limitation:** if that private opening happens after activation but before the window has been bound through a public command, it remains native. Use `/path stops`, `/path farm`, the two Skin Options Open actions, or `/euiskins refresh` once. Already constructed windows can bind at activation. Subsequent opening paths use their bound native OnShow. This is intentionally partial first-show coverage, not an assertion that an arbitrary map event proves completion.
+**First map/context-menu opening limitation:** if that private opening happens after activation but before the window has been bound through a public command, it remains native. Use `/path stops`, `/path farm`, the two Skin Options Open actions, or `/euiskins refresh` once. Already constructed windows can bind at activation. Subsequent opening paths complete native OnShow through the bound list-height callback. This is intentionally partial first-show coverage, not an assertion that an arbitrary map event proves completion.
 
 One PLAYER_ENTERING_WORLD subscription and one Core OnReady → After(0) completion boundary handle startup publication of the native command. The callback never retries itself. Combat defers to a consumed PLAYER_REGEN_ENABLED event. Native gameplay timers remain upstream-owned.
 
@@ -37,7 +37,7 @@ One PLAYER_ENTERING_WORLD subscription and one Core OnReady → After(0) complet
 
 One optional Forever-only toggle: **Shortest Path Forever - Journey Stops and Farming**, default following existing loader conventions. Skin Options adds **Window Background Opacity** (0–100%, default 100% of theme alpha) and native Open actions. Opacity changes only the outer/header fills, never native settings or content. No SPF SavedVariables writes.
 
-Standard collection and EUI skin toggles require **/reload** for full native restoration, as other integrations do. Do not promise live hook removal: secure post-hooks persist until reload; adapter callbacks become inert when disabled. Shared native actions/scripts are never replaced.
+Standard collection and EUI skin toggles require **/reload** for full native restoration, as other integrations do. Do not promise live hook removal: secure post-hooks and the public close helper's two hover hooks per window persist until reload; adapter callbacks become inert when disabled. Shared native actions/scripts are never replaced.
 
 ## Refresh cost and compatibility boundaries
 
@@ -51,9 +51,9 @@ A future same-count replacement/ownership-transfer pool is a changed lifecycle c
 
 The dedicated Actions job runs:
 - Native upstream Journey Stops/Farming UI suites for each SPF fixture.
-- Actual upstream builder, command and row/action paths against all 16 SPF/Core combinations, with early/late/manual discovery, boot, combat deferral, protected roots, incompatible optional bars, future metadata, disabled and Retail cases.
+- Actual upstream builder, command and row/action paths against all 16 SPF/Core combinations, with simultaneous windows, early/late/manual discovery, boot, combat deferral, protected roots, incompatible optional bars, future metadata, disabled and Retail cases.
 - Final native slice alpha, checkbox art/state, contained portrait, root dimensions, list growth/reuse, owned scrollbar and native actions.
-- Five independent LuaJIT trials comparing native and skinned activation, first opening, 1,000 reopenings, list refreshes, action-state cycles, theme/opacity requests and Farming status cycles.
+- Five independent interleaved LuaJIT-interpreter trials comparing native, first passing candidate and final activation, first opening, 1,000 reopenings, list refreshes, action-state cycles, theme/opacity requests and Farming status cycles.
 - Warm object/hook growth and retained-state checks. The upstream fixture's assertion-log arrays are cleared before retained-memory sampling; client anchor doubles replace matching anchors as the native API does.
 - Full package regression suite, catalog/TOC validation, installation ZIP and independent downloaded-artifact byte verification.
 

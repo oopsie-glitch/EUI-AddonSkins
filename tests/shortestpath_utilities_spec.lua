@@ -2,6 +2,8 @@
 local source=os.getenv("SPF_UTILITIES_SOURCE")
 if not source then print("SKIP utility source lifecycle: external pins supplied by SPF Utilities Actions job");return end
 local root=assert(os.getenv("EUI_TEST_ROOT"))
+-- Hosted template methods are Lua doubles: keep benchmark trials interpreter-stable.
+if os.getenv("SPF_UTILITIES_BENCH") and jit then jit.off() end
 local function read(p) local f=assert(io.open(p));local s=f:read("*a");f:close();return s end
 local mode=os.getenv("SPF_UTILITIES_MODE") or "skin"
 local scenario=os.getenv("SPF_UTILITIES_CASE") or "early"
@@ -220,7 +222,7 @@ local command=kind=="farm" and "farm" or "stops"
 local name=kind=="farm" and "ShortestPathForeverFarming" or "ShortestPathForeverJourneyStops"
 local function open() env.SlashCmdList.SHORTESTPATHFOREVER(command) end
 local function install()
- local fn=assert(loadfile(root.."/EUIAddonSkins/Skins/ShortestPathForeverUtilities.lua"));setfenv(fn,env);fn("EUIAddonSkins",ns)
+ local fn=assert(loadfile(os.getenv("SPF_UTILITIES_SKIN") or root.."/EUIAddonSkins/Skins/ShortestPathForeverUtilities.lua"));setfenv(fn,env);fn("EUIAddonSkins",ns)
  callSkin(registered)
 end
 if scenario=="late" or scenario=="incomplete" or scenario=="optional" then open() end
@@ -307,6 +309,16 @@ if mode~="native" then
  local stored=module.settingsAppearance.get("opacity");assert(stored==100)
  callSkin(module.settingsAppearance.set,"opacity",25);assert(env.EUIAddonSkinsDB.shortestPathUtilities.opacity==25)
  callSkin(module.settingsAppearance.set,"opacity",100)
+end
+if scenario=="combined" then
+ assert(kind=="stops")
+ native.Farming={new=function() return {Status=function() return "idle",nil,1,0 end} end}
+ native.GatherMate={CurrentZone=function() return {},"empty" end};native.FarmingOrder={}
+ env.C_Timer.NewTicker=function(_,fn) return {callback=fn,Cancel=function(self) self.cancelled=true end} end
+ local farm=assert(loadfile(source.."/UI/Farming.lua"));setfenv(farm,env);farm("ShortestPathForever",native)
+ env.SlashCmdList.SHORTESTPATHFOREVER("farm")
+ assert(env.ShortestPathForeverFarming.Bg:GetAlpha()==0 and window.Bg:GetAlpha()==0,"both independently owned windows styled")
+ assert(count.hooks==3 and count.scriptHooks==(os.getenv("SPF_UTILITIES_SKIN") and 6 or 4),"single command hook plus per-window bounded hooks")
 end
 if scenario~="early" then print("PASS utility source lifecycle",kind,scenario,mode);return end
 local function reopen() window:Hide();open() end

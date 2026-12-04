@@ -66,3 +66,7 @@ for name in ("ShortestPathForever","ShortestPathForeverTracker","ShortestPathFor
     with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/d8bae0a157ab034e53cf9d7b360d16815e22d8da/"+file,timeout=40) as r: expected=r.read()
     assert Path(file).read_bytes()==expected,"approved runtime changed: "+name
     print("Approved module byte-identical",name,hashlib.sha256(expected).hexdigest())
+
+# Prior passing visual candidate for a controlled callback-redundancy comparison.
+with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/d59a5d834467d9f07067c30bf1675d68c951a14b/EUIAddonSkins/Skins/ShortestPathForeverUtilities.lua",timeout=40) as r:
+    Path("/tmp/spf-utility-before.lua").write_bytes(r.read())

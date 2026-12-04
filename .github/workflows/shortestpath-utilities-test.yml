@@ -42,6 +42,7 @@ jobs:
                   SPF_UTILITIES_CASE="$scenario" SPF_UTILITIES_KIND="$kind" luajit "$EUI_TEST_ROOT/tests/shortestpath_utilities_spec.lua"
                 done
               done
+              SPF_UTILITIES_CASE=combined SPF_UTILITIES_KIND=stops luajit "$EUI_TEST_ROOT/tests/shortestpath_utilities_spec.lua"
             done
           done
       - name: Five-trial native versus skinned workload and resource comparison

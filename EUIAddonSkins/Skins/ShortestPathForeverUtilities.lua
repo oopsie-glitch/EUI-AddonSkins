@@ -187,7 +187,9 @@ local function DefineSkin()
             local root=_G[c.name]
             if not Ready() or not Allowed(root,"Frame",UIParent) then return end
             if c.root then
-                if Owns(c) then Rows(c,false);if c.dirty and root:IsShown() then Paint(c) end end
+                -- Bound windows complete every native OnShow through their owned list:SetHeight.
+                -- Slash completion needs no second pool read or paint.
+                if Owns(c) and c.dirty and root:IsShown() then Paint(c) end
                 return
             end
             if root.layoutType~="PortraitFrameTemplate" or type(root.GetTitleText)~="function"
@@ -236,7 +238,6 @@ local function DefineSkin()
             for _,button in ipairs(buttons) do TextButton(c,button,false) end
             Scroll(c)
             hooksecurefunc(list,"SetHeight",function() Rows(c,false) end)
-            root:HookScript("OnShow",function() if Ready() and Owns(c) then Rows(c,false);if c.dirty then Paint(c) end end end)
             Rows(c,true)
         end
         Discover=function(command)

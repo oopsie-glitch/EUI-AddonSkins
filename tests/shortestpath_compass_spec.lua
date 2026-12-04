@@ -221,11 +221,13 @@ if mode=="skin" then
     assert(fill().hidden and root.ticks[1].label.face=="native.ttf" and root.ticks[1].label.tint[2]==.82)
     module.settingsAppearance.set("enabled",true)
     local stable=snapshot()
+    -- Warm the post-arrival/re-enable native branch before measuring retention (including LuaJIT traces).
+    for _=1,10000 do native.RefreshCompass() end
     collectgarbage("collect");local mem=collectgarbage("count")
     for _=1,5000 do native.RefreshCompass() end
     collectgarbage("collect");local retained=collectgarbage("count")-mem
     same(stable,snapshot())
-    assert(retained<4,"retained memory is bounded")
+    assert(retained<4,"retained memory is bounded: "..retained.." KiB")
     assert(root:GetWidth()==360 and root:GetHeight()==65 and not root:IsMouseEnabled(),"native geometry and click-through")
     print(string.format("METRIC %s navigation1000_ms=%.6f objects=%d font_writes=%d tint_writes=%d retained_KiB=%.6f hooks=0 discovery_settings=%d discovery_subscriptions=%d activation_ms=%.6f first_open_ms=%.6f themes2000_ms=%.6f",case,warm,c.calls.objects,counts.fonts,counts.tints,retained,counts.settings,counts.subscription,activationMs,openingMs,themeMs))
 else

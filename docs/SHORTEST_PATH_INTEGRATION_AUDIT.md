@@ -240,7 +240,7 @@ A profile records 36,962 IsProtected plus 36,962 IsForbidden calls and 29,819 Ge
 This comes from repeated ownership validation of retained, pooled surfaces—not navigation processing.
 No theme optimization is claimed: caching ancestor safety across reparenting/protected-state changes or touching only visible pooled controls would require new invalidation/refresh machinery.
 This is a real, infrequent settings-change cost and a remaining live-client hitch risk; it is not negligible in that synthetic workload.
-Hidden Nearby theme/refresh runs perform zero skin reads/writes/callbacks; one short theme notification only records the changed generation until shown.
+Hidden Nearby theme/refresh runs perform zero frame reads, cosmetic writes or object-hook callbacks in the measured fixture. The explicit theme notification still reads the palette and records its changed generation in a small bounded table; it defers frame processing until shown.
 
 ### Allocations and resources
 

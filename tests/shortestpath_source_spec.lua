@@ -19,6 +19,22 @@ if os.getenv("SPF_ORDER")=="embedded" then
 end
 local extra=[==[
 local C=context
+if os.getenv("SPF_AUDIT_CAPTURE")=="1" then
+ local function settle()
+  pump();C.Flush()
+  for i=#tickers,1,-1 do if tickers[i].cancelled then table.remove(tickers,i) end end
+ end
+ ns.NearbyServices.State=function() return "ready" end
+ env.ForeverCore.QuestLogTabs.Select("services");settle()
+ return {env=env,C=C,module=C.module,
+ open=function() env.ForeverCore.QuestLogTabs.Select("services");settle() end,
+ close=function() ns.registered.spec.shown(false);panel:Hide();settle() end,
+ refresh=function() ns.RefreshServiceFilters();settle() end,
+ theme=function(i) C.accent[2]=i%2==0 and .6 or .7;C.looks();settle() end,
+ combat=function(v) C.combat=v;if not v then C.Fire("PLAYER_REGEN_ENABLED");C.Flush() end end,
+ disable=function(v) C.enabled=not v;C.looks();settle() end,
+ counts=function() return {objects=#created+(C.textureObjects or 0)+(C.fontObjects or 0),hooks=C.hooks,events=C.skinFrames or 0,writes=C.colorWrites+C.fontWrites} end}
+end
 if os.getenv("SPF_FINAL_AUDIT")=="1" then
     dofile(os.getenv("EUI_TEST_ROOT").."/tests/shortestpath_final_audit.lua")(
         C,env,ns,created,groups,places,pump,panel,search,scroll,tickers)
@@ -326,4 +342,5 @@ assert(#created==framesBefore and C.hooks==hooksBefore,"stable warmed resource c
 print(string.format("SPF_BENCH baseline=%s order=%s activation_ms=%.4f first_open_ms=%.4f refresh_1000_ms=%.4f reopen_1000_ms=%.4f query_1000_ms=%.4f theme_1000_ms=%.4f retained_KiB=%.4f frames=%d hooks=%d extra_skin_frames=%d textures=%d fontstrings=%d large_ms=%.4f bootstrap_ms=%.4f sustained_KiB=%.4f",
     tostring(C.baseline),os.getenv("SPF_ORDER") or "early",C.activation or 0,C.firstOpen or 0,warm,open,queryTime,themeTime,retained,#created,C.hooks,C.skinFrames or 0,C.textureObjects or 0,C.fontObjects or 0,C.largeMs or 0,C.bootstrapMs or 0,sustained))
 ]==]
-assert(loadstring(source.."\n"..extra,"@source-backed-nearby-panel"))()
+local captured=assert(loadstring(source.."\n"..extra,"@source-backed-nearby-panel"))()
+if os.getenv("SPF_AUDIT_CAPTURE")=="1" then return captured end

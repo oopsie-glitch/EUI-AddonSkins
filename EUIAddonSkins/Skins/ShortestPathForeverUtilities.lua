@@ -12,7 +12,7 @@ local function DefineSkin()
         }
         local events=CreateFrame("Frame")
         local font=ns.CreateFontOverride()
-        local bound, queued, recovering = false,false,false
+        local bound, queued, recovering, apiBound = false,false,false,false
         local Discover, Bind
         local function Secret(v)
             return (canaccessvalue and not canaccessvalue(v)) or (issecretvalue and issecretvalue(v))
@@ -255,6 +255,16 @@ local function DefineSkin()
                     if not Secret(message) and (message=="stops" or message=="farm") then Discover(message) end
                 end)
                 if ns.SettingsAvailabilityChanged then ns.SettingsAvailabilityChanged(ID) end
+            end
+            local api=_G.ShortestPathForever and _G.ShortestPathForever.API
+            if not apiBound and type(api)=="table" and type(api.Subscribe)=="function" then
+                apiBound=true
+                -- Journey Stops subscribes during OnShow, after Build assigned all controls/scripts.
+                -- Its following native refresh completes rows through the already bound list setter.
+                -- This observes subscriptions, never notifications or navigation ticks.
+                hooksecurefunc(api,"Subscribe",function()
+                    if not contexts[1].root then Complete(contexts[1]) end
+                end)
             end
             Discover()
         end

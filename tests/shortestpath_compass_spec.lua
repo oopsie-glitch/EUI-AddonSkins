@@ -233,6 +233,17 @@ if mode=="skin" then
     for _=1,1000 do module.refresh() end
     same(before,snapshot())
 end
+if os.getenv("SPF_AUDIT_CAPTURE")=="1" then
+ local r=c.root()
+ assert(r and counts.settings==0 and counts.subscription==0,"capture after discovery listener cleanup")
+ return {env=env,module=module,
+ tick=function(i) c.face(i*.01);native.RefreshCompass();if r.scripts.OnUpdate then r.scripts.OnUpdate(r,.016) end end,
+ theme=function(i) accent=i%2==0 and {.1,.65,.8} or {.7,.3,.2};looks[1]() end,
+ close=function() r:Hide() end,open=function() r:Show() end,
+ combat=function(v) combat=v;if not v then event("PLAYER_REGEN_ENABLED") end end,
+ disable=function(v) module.settingsAppearance.set("enabled",not v) end,
+ counts=function() return {objects=c.calls.objects,hooks=0,events=counts.settings+counts.subscription,fonts=counts.fonts,writes=counts.backgrounds+counts.lines+counts.tints} end}
+end
 local root=c.root()
 if not root then native.RefreshCompass();root=c.root() end
 openingMs=openingMs or (os.clock()-openingStart)*1000

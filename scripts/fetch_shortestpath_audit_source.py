@@ -1,0 +1,37 @@
+"""Fetch pinned read-only audit sources privately; never print upstream source."""
+from pathlib import Path
+from urllib.request import urlopen
+import runpy,hashlib,shutil
+BASE="ad328f9d4426e5ea75520b55684b566231157493"
+# Existing scripts retain the published-byte and historic source tests.
+for file in ("fetch_shortestpath_source.py","fetch_shortestpath_tracker_source.py",
+             "fetch_shortestpath_compass_source.py","fetch_shortestpath_utilities_source.py"):
+    result=runpy.run_path("scripts/"+file)
+archive=result["archive"]
+spf=archive("cjber/shortest-path-forever","5fe7e00464c561129e9325fa54831a4fa2332a6e","/tmp/spf-audit-latest")
+core=archive("cjber/forever-core","8c1afe641fb699b592c90810886b9b0e8ecf2165","/tmp/spf-audit-core-latest")
+# Nearby's deterministic helper/code fixtures are test-only, never packaged.
+for name in ("client-input.xml","client-checkbox.xml","eui-engine.lua","eui-packs.lua","QuestMapFrame.xml",
+             "MinimalScrollBar.xml","OribosScrollBar.xml","ScrollBar.lua","InputBoxTemplates.lua"):
+    shutil.copyfile(Path("/tmp/spf-nearby-source")/name,spf/name)
+baseline=Path("/tmp/spf-audit-approved");baseline.mkdir(exist_ok=True)
+for name in ("ShortestPathForever","ShortestPathForeverTracker","ShortestPathForeverCompass","ShortestPathForeverUtilities"):
+    file=f"EUIAddonSkins/Skins/{name}.lua"
+    with urlopen(f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{BASE}/{file}",timeout=40) as r: data=r.read()
+    (baseline/(name+".lua")).write_bytes(data)
+    if name!="ShortestPathForeverUtilities":
+        assert Path(file).read_bytes()==data,"approved runtime changed unexpectedly: "+name
+    print("Approved runtime baseline",name,hashlib.sha256(data).hexdigest())
+journey=(spf/"UI/JourneyStops.lua").read_text()
+assert 'controller:Attach(refresh)' in journey and journey.index('controller:Attach(refresh)')>journey.index('window:SetScript("OnShow"')
+assert journey.index('window:SetScript("OnShow"')>journey.index('Button(L["Close"]')
+assert 'content:SetHeight(math.max(288, #displayed * 28))' in journey
+farming=(spf/"UI/Farming.lua").read_text()
+assert 'ticker = C_Timer.NewTicker(0.5, Paint)' in farming
+assert 'list:SetHeight(listHeight)' in farming
+api=(spf/"Core/API.lua").read_text();assert "API.Subscribe = hub.Subscribe" in api
+hub=(core/"Core/APIKit.lua").read_text()
+assert "local function Subscribe(callback)" in hub and "subscription.callback = nil" in hub
+tracker=(spf/"UI/Tracker.lua").read_text()
+assert tracker.index("SetLineMark(line, RowMark(row))")>tracker.index("block:AddObjective(row.key")
+print("Latest SPF 1.52.2 / Core 1.18.2 reviewed contracts confirmed")

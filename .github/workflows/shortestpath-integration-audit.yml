@@ -1,0 +1,148 @@
+name: SPF final integration audit
+on:
+  push:
+    branches: [skin/shortest-path-nearby-experiment]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0 luajit
+          python3 scripts/package.py
+      - name: Fetch exact historical and current sources privately
+        run: python3 scripts/fetch_shortestpath_audit_source.py
+      - name: Latest native functional suites
+        run: |
+          cd /tmp/spf-audit-latest
+          export FOREVER_CORE=/tmp/spf-audit-core-latest
+          for test in tracker_lifecycle tracker_menu compass arrow journey_stops_ui farming_ui services_panel nearby_gamepad; do
+            luajit "tests/${test}_spec.lua"
+          done
+          cd "$FOREVER_CORE"
+          for test in tracker_section tracker_host quest_log_tabs safe_call map_canvas api_kit; do
+            if test -f "tests/${test}_spec.lua"; then luajit "tests/${test}_spec.lua"; else echo "SKIP unavailable native test: $test"; fi
+          done
+      - name: Latest skinned ownership, geometry, discovery, combat and settings
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export FOREVER_CORE=/tmp/spf-audit-core-latest
+          export SPF_TRACKER_SOURCE=/tmp/spf-audit-latest SPF_TRACKER_CORE=/tmp/spf-audit-core-latest SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          export SPF_COMPASS_SOURCE=/tmp/spf-audit-latest SPF_COMPASS_NATIVE=/tmp/spf-compass-native
+          export SPF_UTILITIES_SOURCE=/tmp/spf-audit-latest SPF_UTILITIES_NATIVE=/tmp/spf-utility-native
+          export SPF_SOURCE=/tmp/spf-audit-latest SPF_VERSION=v1.52.2
+          SPF_LAYOUT_MODE=candidate luajit tests/shortestpath_tracker_layout_spec.lua
+          SPF_CHROME_CANONICAL_ATLAS=1 luajit tests/shortestpath_tracker_chrome_spec.lua
+          luajit tests/shortestpath_tracker_edge_spec.lua
+          cd /tmp/spf-audit-latest
+          for case in early late worldlate nativeoff combat incomplete optional protected saved future disabled retail; do
+            SPF_COMPASS_CASE="$case" luajit "$EUI_TEST_ROOT/tests/shortestpath_compass_spec.lua"
+          done
+          for kind in stops farm; do
+            for case in early late map boot combat warmcombat incomplete optional saved future disabled retail; do
+              SPF_UTILITIES_KIND="$kind" SPF_UTILITIES_CASE="$case" luajit "$EUI_TEST_ROOT/tests/shortestpath_utilities_spec.lua"
+            done
+          done
+          SPF_UTILITIES_KIND=stops SPF_UTILITIES_CASE=subscribe luajit "$EUI_TEST_ROOT/tests/shortestpath_utilities_spec.lua"
+          SPF_UTILITIES_KIND=stops SPF_UTILITIES_CASE=combined luajit "$EUI_TEST_ROOT/tests/shortestpath_utilities_spec.lua"
+          for order in early late delayed explicit; do
+            SPF_VISUAL_ONLY=1 SPF_ORDER="$order" luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
+          done
+      - name: Prior approved head misses first private Journey Stops opening
+        run: |
+          python3 - <<'PY'
+          import os,subprocess
+          from pathlib import Path
+          root=Path.cwd()
+          env=dict(os.environ,EUI_TEST_ROOT=str(root),FOREVER_CORE="/tmp/spf-audit-core-latest",
+            SPF_UTILITIES_SOURCE="/tmp/spf-audit-latest",SPF_UTILITIES_NATIVE="/tmp/spf-utility-native",
+            SPF_UTILITIES_KIND="stops",SPF_UTILITIES_CASE="map",
+            SPF_UTILITIES_SKIN="/tmp/spf-audit-approved/ShortestPathForeverUtilities.lua")
+          r=subprocess.run(["luajit",str(root/"tests/shortestpath_utilities_spec.lua")],cwd="/tmp/spf-audit-latest",env=env,capture_output=True,text=True)
+          assert r.returncode!=0 and "first private Journey Stops opening" in r.stderr,r.stderr[-2500:]
+          print("Confirmed approved head fails automatic first private Journey Stops discovery; candidate passes above")
+          PY
+      - name: Coordinated five-module stress in one Lua VM
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE" SPF_INTEGRATION_AUDIT=1
+          export FOREVER_CORE=/tmp/spf-audit-core-latest
+          export SPF_TRACKER_SOURCE=/tmp/spf-audit-latest SPF_TRACKER_CORE=/tmp/spf-audit-core-latest SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          export SPF_COMPASS_SOURCE=/tmp/spf-audit-latest SPF_COMPASS_NATIVE=/tmp/spf-compass-native
+          export SPF_UTILITIES_SOURCE=/tmp/spf-audit-latest SPF_UTILITIES_NATIVE=/tmp/spf-utility-native
+          export SPF_SOURCE=/tmp/spf-audit-latest SPF_VERSION=v1.52.2
+          cd /tmp/spf-audit-latest
+          luajit -joff "$EUI_TEST_ROOT/tests/shortestpath_mixed_audit.lua"
+      - name: Stage installable files
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile("EUIAddonSkins.zip") as z: z.extractall("/tmp/spf-audit-install")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: package
+        with:
+          name: SPF-final-audit-test-${{ github.sha }}
+          path: /tmp/spf-audit-install
+          retention-days: 14
+          if-no-files-found: error
+  performance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y luajit
+          python3 scripts/fetch_shortestpath_audit_source.py
+      - name: Matched cross-module five-trial measurements
+        run: python3 scripts/benchmark_shortestpath_integration.py
+      - name: Nearby Services small, large-pool, hidden and retained-state measurements
+        run: python3 scripts/benchmark_shortestpath_nearby_release.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SPF-final-audit-measurements-${{ github.sha }}
+          path: |
+            shortestpath-cross-module-benchmarks.json
+            shortestpath-nearby-release-audit.json
+          retention-days: 14
+          if-no-files-found: error
+  verify_uploaded:
+    needs: verify
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+          python3 scripts/package.py
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.verify.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/spf-audit-downloaded
+          merge-multiple: true
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          root=Path("/tmp/spf-audit-downloaded")
+          with ZipFile("EUIAddonSkins.zip") as z:
+              expected=set(z.namelist())
+              actual={p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+              assert expected==actual
+              for name in expected: assert z.read(name)==(root/name).read_bytes(),name
+              print("Verified exact installed files",len(expected),"commit","${{ github.sha }}")
+          PY

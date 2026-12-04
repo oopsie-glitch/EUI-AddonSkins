@@ -240,7 +240,8 @@ local activation=(os.clock()-coldStart)*1000
 if scenario=="boot" then env.SlashCmdList.SHORTESTPATHFOREVER=nativeCommand;callSkin(readyCallback);flushSkin() end
 local firstStart=os.clock()
 if scenario=="map" then nativeCommand(command) else open() end
-if scenario=="map" then assert(env[name].Bg:GetAlpha()==1,"private menu opening intentionally remains native");callSkin(module.refresh) end
+if scenario=="map" then if kind=="stops" then assert(env[name].Bg:GetAlpha()==0,"public subscription completion styles first private Journey Stops opening")
+ else assert(env[name].Bg:GetAlpha()==1,"idle Farming has no safe public completion signal");callSkin(module.refresh) end end
 if scenario=="incomplete" then assert(env[name].Bg:GetAlpha()==1,"protected root skipped");env[name].protected=false;callSkin(module.refresh) end
 local first=(os.clock()-firstStart)*1000
 local window=assert(env[name])
@@ -273,6 +274,14 @@ if mode~="native" then
   assert(scroll.ScrollBar.Back.regions[1]:GetAlpha()==0,"arrow artwork only suppressed")
  else assert(scroll.ScrollBar.Back.regions[1]:GetAlpha()==1,"incompatible optional bar remains native") end
  assert(window.CloseButton.scripts.OnClick,"native close action")
+end
+if scenario=="subscribe" then
+ assert(kind=="stops")
+ local api=env.ShortestPathForever.API
+ local before=count.objects;local fonts=count.fontWrites;local hooks=count.hooks;local walks=count.walks;local writes=count.cosmeticWrites
+ for i=1,2000 do local unsubscribe=api.Subscribe(function() end);assert(type(unsubscribe)=="function","native unsubscribe return preserved");unsubscribe() end
+ assert(count.objects==before and count.fontWrites==fonts and count.hooks==hooks and count.walks==walks and count.cosmeticWrites==writes,"warm subscribe observer adds no traversal, objects, writes or hooks")
+ print("PASS bounded public subscription observer");return
 end
 if scenario=="warmcombat" then
  combat=true
@@ -338,7 +347,15 @@ if scenario=="combined" then
  local farm=assert(loadfile(source.."/UI/Farming.lua"));setfenv(farm,env);farm("ShortestPathForever",native)
  env.SlashCmdList.SHORTESTPATHFOREVER("farm")
  assert(env.ShortestPathForeverFarming.Bg:GetAlpha()==0 and window.Bg:GetAlpha()==0,"both independently owned windows styled")
- assert(count.hooks==3 and count.scriptHooks==(os.getenv("SPF_UTILITIES_SKIN") and 6 or 4),"single command hook plus per-window bounded hooks")
+ assert(count.hooks==4 and count.scriptHooks==4,"one public subscription observer plus existing bounded command/list hooks")
+end
+if os.getenv("SPF_AUDIT_CAPTURE")=="1" then
+ return {kind=kind,env=env,counts=count,module=module,open=open,close=function() window:Hide() end,
+ refresh=function() if kind=="farm" then c.find("All"):Click() else row(1):Click() end end,
+ theme=function(i) themeState=i%2;for _,fn in ipairs(looks) do callSkin(fn) end end,
+ opacity=function(i) callSkin(module.settingsAppearance.set,"opacity",i%101) end,
+ combat=function(v) combat=v;if not v then fire("PLAYER_REGEN_ENABLED") end end,
+ disable=function(v) enabled=not v end,clean=c.clean}
 end
 if scenario~="early" then print("PASS utility source lifecycle",kind,scenario,mode);return end
 local function reopen() window:Hide();open() end

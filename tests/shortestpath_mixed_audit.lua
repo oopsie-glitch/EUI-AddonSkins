@@ -65,7 +65,7 @@ if samples[5]-samples[1]>=16 then
  actions[6]=function(i)stops.close();farming.close();nearby.close();stops.open();farming.open();nearby.open();tracker.collapse(true);tracker.collapse(false)end
  actions[7]=function(i)tracker.opacity(i);compass.module.settingsAppearance.set("opacity",i%101);stops.opacity(i);farming.opacity(i)end
  actions[8]=function(i)for _,ctx in ipairs(modules)do ctx.combat(true);ctx.theme(i);ctx.combat(false)end end
- for index,fn in ipairs(actions)do collectgarbage("collect");local a=collectgarbage("count");for i=1,1000 do fn(i)end;collectgarbage("collect");print("MIXED_ISOLATED",index,collectgarbage("count")-a)end
+ for index,fn in ipairs(actions)do collectgarbage("collect");local a=collectgarbage("count");for i=1,1000 do fn(i);if stops.clean then stops.clean()end;if farming.clean then farming.clean()end end;collectgarbage("collect");print("MIXED_ISOLATED",index,collectgarbage("count")-a)end
 end
 assert(samples[5]-samples[1]<16,"mixed retained-state growth: "..(samples[5]-samples[1]))
 tracker.module.settingsAppearance.set("opacity",25)

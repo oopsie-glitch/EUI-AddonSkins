@@ -21,6 +21,16 @@ jobs:
           python3 scripts/package.py
       - name: Fetch exact historical and current sources privately
         run: python3 scripts/fetch_shortestpath_audit_source.py
+      - name: Coordinated five-module stress in one Lua VM
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE" SPF_INTEGRATION_AUDIT=1
+          export FOREVER_CORE=/tmp/spf-audit-core-latest
+          export SPF_TRACKER_SOURCE=/tmp/spf-audit-latest SPF_TRACKER_CORE=/tmp/spf-audit-core-latest SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          export SPF_COMPASS_SOURCE=/tmp/spf-audit-latest SPF_COMPASS_NATIVE=/tmp/spf-compass-native
+          export SPF_UTILITIES_SOURCE=/tmp/spf-audit-latest SPF_UTILITIES_NATIVE=/tmp/spf-utility-native
+          export SPF_SOURCE=/tmp/spf-audit-latest SPF_VERSION=v1.52.2
+          cd /tmp/spf-audit-latest
+          luajit -joff "$EUI_TEST_ROOT/tests/shortestpath_mixed_audit.lua"
       - name: Latest native functional suites
         run: |
           cd /tmp/spf-audit-latest
@@ -71,16 +81,6 @@ jobs:
           assert r.returncode!=0 and "first private Journey Stops opening" in r.stderr,r.stderr[-2500:]
           print("Confirmed approved head fails automatic first private Journey Stops discovery; candidate passes above")
           PY
-      - name: Coordinated five-module stress in one Lua VM
-        run: |
-          export EUI_TEST_ROOT="$GITHUB_WORKSPACE" SPF_INTEGRATION_AUDIT=1
-          export FOREVER_CORE=/tmp/spf-audit-core-latest
-          export SPF_TRACKER_SOURCE=/tmp/spf-audit-latest SPF_TRACKER_CORE=/tmp/spf-audit-core-latest SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
-          export SPF_COMPASS_SOURCE=/tmp/spf-audit-latest SPF_COMPASS_NATIVE=/tmp/spf-compass-native
-          export SPF_UTILITIES_SOURCE=/tmp/spf-audit-latest SPF_UTILITIES_NATIVE=/tmp/spf-utility-native
-          export SPF_SOURCE=/tmp/spf-audit-latest SPF_VERSION=v1.52.2
-          cd /tmp/spf-audit-latest
-          luajit -joff "$EUI_TEST_ROOT/tests/shortestpath_mixed_audit.lua"
       - name: Stage installable files
         run: |
           python3 - <<'PY'

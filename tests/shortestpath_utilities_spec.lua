@@ -388,6 +388,10 @@ for _,item in ipairs({{"reopen",reopen},{"refresh",refresh},{"states",states},{"
  if os.getenv("SPF_UTILITIES_BENCH") then result[item[1]]=measure(item[2],1000)
  else for i=1,20 do item[2](i) end end
 end
+if kind=="stops" and os.getenv("SPF_UTILITIES_BENCH") then
+ local api=assert(env.ShortestPathForever.API)
+ result.subscribe=measure(function() local unsubscribe=api.Subscribe(function() end);unsubscribe() end,1000)
+end
 assert(count.objects==baseline.objects and count.hooks==baseline.hooks and count.scriptHooks==baseline.scriptHooks,"warm object/hook growth")
 local walks=count.walks
 for i=1,1000 do refresh();states();paint() end

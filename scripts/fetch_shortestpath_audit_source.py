@@ -21,6 +21,13 @@ for name in ("ShortestPathForever","ShortestPathForeverTracker","ShortestPathFor
     (baseline/(name+".lua")).write_bytes(data)
     if name!="ShortestPathForeverUtilities":
         assert Path(file).read_bytes()==data,"approved runtime changed unexpectedly: "+name
+    else:
+        candidate=Path(file).read_text()
+        start=candidate.index('            local api=_G.ShortestPathForever and _G.ShortestPathForever.API')
+        end=candidate.index('            Discover()',start)
+        candidate=candidate[:start]+candidate[end:]
+        candidate=candidate.replace('local bound, queued, recovering, apiBound = false,false,false,false','local bound, queued, recovering = false,false,false')
+        assert candidate==data.decode(),"non-discovery utility runtime changed"
     print("Approved runtime baseline",name,hashlib.sha256(data).hexdigest())
 journey=(spf/"UI/JourneyStops.lua").read_text()
 assert 'controller:Attach(refresh)' in journey and journey.index('controller:Attach(refresh)')>journey.index('window:SetScript("OnShow"')

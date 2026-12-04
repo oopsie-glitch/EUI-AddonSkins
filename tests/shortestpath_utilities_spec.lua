@@ -129,6 +129,7 @@ make=function(kind,name,parent,template)
   f.layoutType=template
   f.NineSlice=make("Frame",nil,f);f.NineSlice:CreateTexture():SetAtlas("portrait-frame")
   f.Bg=f:CreateTexture();f.Bg:SetAtlas("portrait-background")
+  f.FunctionalOverlay=f:CreateTexture();f.FunctionalOverlay:SetAtlas("functional-state-overlay")
   f.TopTileStreaks=f:CreateTexture();f.TopTileStreaks:SetAtlas("portrait-title")
   f.PortraitContainer=make("Frame",nil,f);f.PortraitContainer.CircleMask=region("MaskTexture",f.PortraitContainer)
   local p=f.PortraitContainer:CreateTexture();p.masks={f.PortraitContainer.CircleMask}
@@ -139,8 +140,9 @@ make=function(kind,name,parent,template)
   f.SetPortraitTextureSizeAndOffset=env.PortraitFrameMixin.SetPortraitTextureSizeAndOffset
   f.CloseButton=make("Button",nil,f);f.CloseButton:SetScript("OnClick",function() f:Hide() end)
  elseif template=="InsetFrameTemplate" then
+  f.layoutType=template
   f.NineSlice=make("Frame",nil,f);f.NineSlice:CreateTexture():SetAtlas("inset-border")
-  f:CreateTexture():SetAtlas("inset-background")
+  f.Bg=f:CreateTexture();f.Bg:SetAtlas("inset-background")
  elseif template=="ScrollFrameTemplate" then
   local bar=make("EventFrame",nil,f);f.ScrollBar=bar
   bar.Track=make("Frame",nil,bar);bar.Track.Thumb=make("EventButton",nil,bar.Track)
@@ -178,7 +180,7 @@ env.canaccessvalue=function(v) return v~="secret" end
 env.InCombatLockdown=function() return combat end
 env.C_AddOns=env.C_AddOns or {}
 env.C_AddOns.GetAddOnMetadata=function() return scenario=="future" and "99.0.0" or "1.52.0" end
-env.EUIAddonSkinsDB={}
+env.EUIAddonSkinsDB=scenario=="saved" and {shortestPathUtilities={opacity=35}} or {}
 env.SlashCmdList={};env.SLASH_SHORTESTPATHFOREVER1="/path"
 native.core=native.core or {};native.core.Report={Command=function() return false end}
 local settings=read(source.."/UI/Settings.lua")
@@ -254,6 +256,7 @@ if scenario=="retail" or scenario=="disabled" then
 end
 if mode~="native" then
  assert(window.Bg:GetAlpha()==0 and window.NineSlice:GetAlpha()==0,"owned decorative art suppressed")
+ assert(window.FunctionalOverlay:GetAlpha()==1,"unrelated functional artwork preserved")
  local p=window:GetPortrait()
  assert(p.width==40 and p.height==40 and #p.masks==0,"square contained portrait")
  local anchor=p.points[#p.points]
@@ -271,7 +274,7 @@ if scenario=="warmcombat" then
  combat=true
  if kind=="farm" then c.grow(4);window:Hide();open() else c.waypoint(.504);c.find("Add map waypoint"):Click() end
  assert(row(1),"native row constructed during combat")
- if kind=="farm" then assert(row(1).normal.texture~="solid" or #body.kids>2)
+ if kind=="farm" then assert(#body.kids==4 and row(4).normal.texture~="solid","new combat checks initially native")
  else assert(row(1).Left:GetAlpha()==1,"combat-acquired row initially stays native") end
  combat=false;fire("PLAYER_REGEN_ENABLED")
  for _,b in ipairs(body.kids) do
@@ -319,7 +322,7 @@ if mode~="native" then
  local before=count.cosmeticWrites
  callSkin(module.refresh)
  assert(count.cosmeticWrites==before,"same theme manual refresh is write-idempotent")
- local stored=module.settingsAppearance.get("opacity");assert(stored==100)
+ local stored=module.settingsAppearance.get("opacity");assert(stored==(scenario=="saved" and 35 or 100),"default or saved opacity preserved")
  callSkin(module.settingsAppearance.set,"opacity",25);assert(env.EUIAddonSkinsDB.shortestPathUtilities.opacity==25)
  callSkin(module.settingsAppearance.set,"opacity",100)
 end

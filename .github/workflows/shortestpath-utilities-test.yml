@@ -38,7 +38,7 @@ jobs:
               export FOREVER_CORE="/tmp/spf-utility-core-$core"
               cd "$SPF_UTILITIES_SOURCE"
               for kind in stops farm; do
-                for scenario in early late map boot combat warmcombat incomplete optional future disabled retail; do
+                for scenario in early late map boot combat warmcombat incomplete optional saved future disabled retail; do
                   SPF_UTILITIES_CASE="$scenario" SPF_UTILITIES_KIND="$kind" luajit "$EUI_TEST_ROOT/tests/shortestpath_utilities_spec.lua"
                 done
               done

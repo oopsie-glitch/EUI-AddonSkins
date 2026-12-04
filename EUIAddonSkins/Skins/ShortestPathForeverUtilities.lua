@@ -12,7 +12,7 @@ local function DefineSkin()
         }
         local events=CreateFrame("Frame")
         local font=ns.CreateFontOverride()
-        local bound, queued = false,false
+        local bound, queued, recovering = false,false,false
         local Discover, Bind
         local function Secret(v)
             return (canaccessvalue and not canaccessvalue(v)) or (issecretvalue and issecretvalue(v))
@@ -30,7 +30,8 @@ local function DefineSkin()
         local function Ready()
             if not ns.IsEnabled(module) then return false end
             if InCombatLockdown and InCombatLockdown() then
-                events:RegisterEvent("PLAYER_REGEN_ENABLED");return false
+                if not recovering then recovering=true;events:RegisterEvent("PLAYER_REGEN_ENABLED") end
+                return false
             end
             return true
         end
@@ -205,7 +206,7 @@ local function DefineSkin()
             local inset,scroll,list,found,buttons=nil,nil,nil,0,{}
             for _,child in ipairs({root:GetChildren()}) do
                 if Allowed(child,"Button",root) and child.Left and child.Center and child.Right then buttons[#buttons+1]=child end
-                if Allowed(child,"Frame",root) then
+                if Allowed(child,"Frame",root) and child.layoutType=="InsetFrameTemplate" then
                     local count=child:GetNumChildren()
                     if Number(count) and count<=16 then
                         for _,candidate in ipairs({child:GetChildren()}) do
@@ -220,13 +221,14 @@ local function DefineSkin()
             if found~=1 or #buttons<c.buttons then return end
             c.root,c.title,c.inset,c.scroll,c.list=root,title,inset,scroll,list
             c.pieces,c.rows,c.dirty={},setmetatable({},{__mode="k"}),true
-            HideArt(root)
+            -- Only the verified template surfaces; preserve unrelated functional overlays.
+            for _,key in ipairs({"Bg","TopTileStreaks"}) do if Allowed(root[key],"Texture",root) then root[key]:SetAlpha(0) end end
             if Allowed(root.NineSlice,"Frame",root) then S.FadeNineSlice(root.NineSlice) end
             Fill(c,root,"window",1,"BACKGROUND",-8)
             local header=Fill(c,root,"header",1,"BACKGROUND",-7)
             header:ClearAllPoints();header:SetPoint("TOPLEFT",root,"TOPLEFT");header:SetPoint("TOPRIGHT",root,"TOPRIGHT");header:SetHeight(26)
             Edges(c,root,true)
-            HideArt(inset)
+            if Allowed(inset.Bg,"Texture",inset) then inset.Bg:SetAlpha(0) end
             if Allowed(inset.NineSlice,"Frame",inset) then S.FadeNineSlice(inset.NineSlice) end
             Fill(c,inset,"list",1,"BACKGROUND",-6);Edges(c,inset)
             local portrait=root:GetPortrait()
@@ -265,6 +267,7 @@ local function DefineSkin()
         events:RegisterEvent("PLAYER_ENTERING_WORLD")
         events:SetScript("OnEvent",function(_,event)
             events:UnregisterEvent(event)
+            if event=="PLAYER_REGEN_ENABLED" then recovering=false end
             Bind()
             -- A known list may acquire rows while cosmetics are deferred in combat.
             if event=="PLAYER_REGEN_ENABLED" then

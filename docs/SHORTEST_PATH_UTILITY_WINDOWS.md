@@ -23,7 +23,9 @@ The private constructors have no supported universal completion signal. The addo
 
 **First map/context-menu opening limitation:** if that private opening happens after activation but before the window has been bound through a public command, it remains native. Use `/path stops`, `/path farm`, the two Skin Options Open actions, or `/euiskins refresh` once. Already constructed windows can bind at activation. Subsequent opening paths complete native OnShow through the bound list-height callback. This is intentionally partial first-show coverage, not an assertion that an arbitrary map event proves completion.
 
-One PLAYER_ENTERING_WORLD subscription and one Core OnReady → After(0) completion boundary handle startup publication of the native command. The callback never retries itself. Combat defers to a consumed PLAYER_REGEN_ENABLED event. Native gameplay timers remain upstream-owned.
+Only named Bg/TopTileStreaks and verified NineSlice ornament regions are suppressed; unrelated functional overlays and gamepad hints are preserved.
+
+One PLAYER_ENTERING_WORLD subscription and one Core OnReady → After(0) completion boundary handle startup publication of the native command. The callback never retries itself. Combat defers to one coalesced, consumed PLAYER_REGEN_ENABLED subscription; recovery explicitly discovers rows acquired while a known window was already bound. Native gameplay timers remain upstream-owned.
 
 ## Cosmetic scope
 

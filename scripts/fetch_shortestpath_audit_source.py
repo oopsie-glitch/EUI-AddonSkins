@@ -35,3 +35,30 @@ assert "local function Subscribe(callback)" in hub and "subscription.callback = 
 tracker=(spf/"UI/Tracker.lua").read_text()
 assert tracker.index("SetLineMark(line, RowMark(row))")>tracker.index("block:AddObjective(row.key")
 print("Latest SPF 1.52.2 / Core 1.18.2 reviewed contracts confirmed")
+
+# Confirm current published packages match the reviewed source plus the exact official host wrapper.
+from zipfile import ZipFile
+from io import BytesIO
+import ast
+for folder,version,path,files in (
+ ("ShortestPathForever","v1.52.2",spf,("UI/ServicesPanel.lua","UI/Tracker.lua","UI/Compass.lua","UI/JourneyStops.lua","UI/Farming.lua","UI/Arrow.lua")),
+ ("ForeverCore","v1.18.2",core,("UI/TrackerSection.lua","UI/TrackerHost.lua","Core/APIKit.lua"))):
+    with urlopen(f"https://github.com/cjber/{'shortest-path-forever' if folder=='ShortestPathForever' else 'forever-core'}/releases/download/{version}/{folder}-{version}-forever.zip",timeout=120) as r:
+        packed=r.read()
+    constants={}
+    embed=path/"tools/forever_tools/embed.py"
+    if embed.is_file():
+        for node in ast.parse(embed.read_text()).body:
+            if isinstance(node,ast.Assign) and len(node.targets)==1 and isinstance(node.targets[0],ast.Name) and node.targets[0].id in ("HEADER","FOOTER"):
+                constants[node.targets[0].id]=ast.literal_eval(node.value)
+    normalize=lambda x:x.replace(b"\r\n",b"\n")
+    with ZipFile(BytesIO(packed)) as z:
+        toc=z.read(folder+"/"+folder+".toc").decode()
+        assert "## Version: "+version in toc or "## Version: "+version.removeprefix("v") in toc
+        for file in files:
+            actual=normalize(z.read(folder+"/"+file));reviewed=normalize((path/file).read_bytes())
+            expected=reviewed
+            if actual!=reviewed and set(constants)=={"HEADER","FOOTER"}:
+                expected=constants["HEADER"]+reviewed+constants["FOOTER"]
+            assert actual==expected,"packaged source differs from reviewed body/wrapper: "+folder+"/"+file
+    print("Verified published package",folder,version,hashlib.sha256(packed).hexdigest())

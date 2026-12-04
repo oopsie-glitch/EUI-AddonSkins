@@ -11,7 +11,7 @@ for kind in ("stops","farm"):
                      FOREVER_CORE="/tmp/spf-utility-core-181",SPF_UTILITIES_NATIVE="/tmp/spf-utility-native",
                      SPF_UTILITIES_MODE="native" if mode=="native" else "skin",
                      SPF_UTILITIES_KIND=kind,SPF_UTILITIES_CASE="early",SPF_UTILITIES_BENCH="1")
-            if mode=="before": env["SPF_UTILITIES_SKIN"]="/tmp/spf-utility-before.lua"
+            if mode=="before": env.update(SPF_UTILITIES_SKIN="/tmp/spf-utility-before.lua",SPF_UTILITIES_HISTORIC="1")
             run=subprocess.run(["luajit",str(root/"tests/shortestpath_utilities_spec.lua")],
                 cwd=env["SPF_UTILITIES_SOURCE"],env=env,capture_output=True,text=True)
             assert run.returncode==0,run.stderr[-3000:]+run.stdout[-1500:]

@@ -167,7 +167,7 @@ jobs:
           print("Approved Nearby Services runtime byte-for-byte unchanged")
           PY
       - name: Five-trial Journey Tracker source-backed performance and resource audit
-        run: SPF_BENCH_BASELINE=/tmp/spf-edge-approved.lua EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua python3 scripts/benchmark_shortestpath_tracker.py
+        run: SPF_CHROME_CANONICAL_ATLAS=1 SPF_BENCH_BASELINE=/tmp/spf-edge-approved.lua EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua python3 scripts/benchmark_shortestpath_tracker.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: SPF-JourneyTracker-audit-${{ github.sha }}

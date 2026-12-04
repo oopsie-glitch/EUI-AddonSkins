@@ -18,7 +18,7 @@ env._G=env
 local case=os.getenv("SPF_COMPASS_CASE") or "early"
 local mode=os.getenv("SPF_COMPASS_MODE") or "skin"
 local combat,enabled=false,true
-local counts={fonts=0,tints=0,backgrounds=0,timers=0,settings=0,subscription=0,looks=0}
+local counts={fonts=0,tints=0,backgrounds=0,lines=0,chromePoints=0,timers=0,settings=0,subscription=0,looks=0}
 local frames,timers,looks,settings={}, {}, {}, {}
 local registered=false
 local accent={0.1,0.65,0.8}
@@ -70,9 +70,21 @@ function methods:CreateFontString(name,layer,font)
     frames[#frames+1]=object
     return object
 end
+local nativePoint=methods.SetPoint
+function methods:SetPoint(point,owner,relative,x,y)
+    if self.sublevel==-2 or (owner and owner.sublevel==-2) then
+        self.chromePoints=self.chromePoints or {}
+        self.chromePoints[point]={owner=owner,relative=relative,x=x,y=y}
+        counts.chromePoints=counts.chromePoints+1
+    end
+    return nativePoint(self,point,owner,relative,x,y)
+end
 local originalColor=methods.SetColorTexture
 function methods:SetColorTexture(...)
     if self.sublevel==-2 then assert(not combat);counts.backgrounds=counts.backgrounds+1 end
+    if self.chromePoints and self.chromePoints.TOPLEFT and self.chromePoints.TOPLEFT.owner.sublevel==-2 then
+        assert(not combat);counts.lines=counts.lines+1
+    end
     return originalColor(self,...)
 end
 local create=env.CreateFrame
@@ -117,7 +129,7 @@ local S={GetFont=function() return "EUI.ttf","OUTLINE" end,GetAccentColor=functi
  GetPanelColor=function() return 0.07,0.075,0.08 end,
  OnLooksChanged=function(fn) counts.looks=counts.looks+1;looks[#looks+1]=fn end}
 local function loadSkin()
-    setfenv(assert(loadfile(rootPath.."/EUIAddonSkins/Skins/ShortestPathForeverCompass.lua")),env)("EUIAddonSkins",ns)
+    setfenv(assert(loadfile(os.getenv("SPF_COMPASS_SKIN") or rootPath.."/EUIAddonSkins/Skins/ShortestPathForeverCompass.lua")),env)("EUIAddonSkins",ns)
     if available() then install(S,module) end
 end
 local function event(name)
@@ -125,7 +137,7 @@ local function event(name)
         if object.events[name] and object.scripts.OnEvent then object.scripts.OnEvent(object,name) end
     end
 end
-local function snapshot() return {objects=c.calls.objects,fonts=counts.fonts,tints=counts.tints,backgrounds=counts.backgrounds,settings=counts.settings,subscription=counts.subscription,timers=counts.timers} end
+local function snapshot() return {objects=c.calls.objects,fonts=counts.fonts,tints=counts.tints,backgrounds=counts.backgrounds,lines=counts.lines,chromePoints=counts.chromePoints,settings=counts.settings,subscription=counts.subscription,timers=counts.timers} end
 local function same(a,b) for k,v in pairs(a) do assert(v==b[k],"resource/write drift: "..k) end end
 local function fill()
     for _,object in ipairs(frames) do if object.sublevel==-2 then return object end end
@@ -180,6 +192,35 @@ if mode=="skin" then
         registered=true;native.RefreshCompass();signal();flush()
     end
     assert(fill(),"completed compass discovered")
+    if not os.getenv("SPF_COMPASS_BASELINE") and not os.getenv("SPF_COMPASS_BENCH") then
+        local bg=fill()
+        assert(bg.chromePoints and bg.chromePoints.TOPLEFT and bg.chromePoints.TOPRIGHT,"compact compass anchors")
+        local left,right=bg.chromePoints.TOPLEFT,bg.chromePoints.TOPRIGHT
+        assert(left.owner==c.root() and right.owner==c.root() and left.x==30 and right.x==-30 and left.y==-2 and right.y==-2)
+        assert(c.root():GetWidth()-left.x+right.x==300 and bg:GetHeight()==34,"300x34 heading-only backdrop")
+        -- For every heading, the live native tick positions enclose the static cosmetic panel.
+        local oldFace=c.root().rawFacing or 0
+        for i=0,359 do
+            c.face(i*math.pi/180);native.RefreshCompass()
+            local lo,hi=math.huge,-math.huge
+            for _,tick in ipairs(c.root().ticks) do
+                if not tick.hidden and tick.alpha and tick.alpha>0 then lo=math.min(lo,tick.atX);hi=math.max(hi,tick.atX) end
+            end
+            assert(lo<=-150+0.001 and hi>=150-0.001,"panel must stay inside the visible tick span")
+        end
+        c.face(oldFace);native.RefreshCompass()
+        for _,scale in ipairs({.7,1,1.3,1.8}) do
+            native.SetCompassScale(scale*100)
+            assert(bg:GetHeight()==34 and left.x==30 and right.x==-30 and c.root():GetWidth()==360,"parent scaling preserves UI-unit bounds")
+        end
+        native.SetCompassScale(100)
+        local found
+        for _,region in ipairs(frames) do
+            if region.chromePoints and region.chromePoints.TOPLEFT and region.chromePoints.TOPLEFT.owner==bg then found=region end
+        end
+        assert(found and found:GetHeight()==1 and found.layer=="OVERLAY" and found.color[2]==accent[2],"live accent line at background top")
+        c.chromeLine=found
+    end
     local expected=case=="saved" and .35 or 0
     assert(fill().color[4]==expected,"independent default/saved background")
     assert(c.root().ticks[1].label.face=="EUI.ttf" and c.root().ticks[1].label.tint[2]==accent[2])
@@ -203,7 +244,7 @@ same(beforeWarm,snapshot()) -- no skin processing, writes or discovery listeners
 local markerColor=root.Center.color
 if mode=="skin" then
     local nativeBg=native.db.compassBackground
-    for _,opacity in ipairs({0,25,75,100}) do module.settingsAppearance.set("opacity",opacity);assert(fill().color[4]==opacity/100) end
+    for _,opacity in ipairs({0,25,50,75,100}) do module.settingsAppearance.set("opacity",opacity);assert(fill().color[4]==opacity/100) end
     assert(native.db.compassBackground==nativeBg,"never write SPF preferences")
     native.SetCompassBackground(40);assert(root.Backdrop.color[4]==.4 and fill().color[4]==1)
     native.SetCompassBackground(0)
@@ -228,7 +269,9 @@ if mode=="skin" then
     accent={.2,.3,.4};looks[1]();same(before,snapshot())
     combat=false;event("PLAYER_REGEN_ENABLED")
     assert(root.ticks[1].label.tint[1]==.2)
+    if c.chromeLine then assert(c.chromeLine.color[1]==.2 and not c.chromeLine.hidden) end
     module.settingsAppearance.set("enabled",false)
+    if c.chromeLine then assert(c.chromeLine.hidden,"accent hides on component disable") end
     assert(fill().hidden and root.ticks[1].label.face=="native.ttf" and root.ticks[1].label.tint[2]==.82)
     module.settingsAppearance.set("enabled",true)
     local stable=snapshot()

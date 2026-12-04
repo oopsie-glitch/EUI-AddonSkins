@@ -7,7 +7,7 @@ local function DefineSkin()
         return not (issecretvalue and issecretvalue(build)) and type(build) == "number"
             and build >= 16000 and build < 20000
     end, function(S, module)
-        local root, fill, texts
+        local root, fill, line, texts
         local active, pending, subscribed = false, false, false
         local handles, unsubscribe = {}, nil
         local last = {}
@@ -73,7 +73,7 @@ local function DefineSkin()
             return Close(t[1],r) and Close(t[2],g) and Close(t[3],b) and Close(t[4],a)
         end
         local function Restore()
-            if fill then fill:Hide() end
+            if fill then fill:Hide(); line:Hide() end
             if active and root == _G[NAME] and Allowed(root,"Frame",UIParent) then
                 for _, state in ipairs(texts or {}) do
                     local text = state.text
@@ -115,8 +115,28 @@ local function DefineSkin()
                 AddText(root.Distance,false); AddText(root.Time,false)
             end
             if not fill then
+                local width, tickHeight = root:GetWidth(), root.ticks[1]:GetHeight()
+                local labelHeight = 0
+                for _, state in ipairs(texts) do
+                    if state.accent then
+                        local _, size = state.text:GetFont()
+                        if Number(size) and size > labelHeight then labelHeight = size end
+                    end
+                end
+                if not Number(width) or width <= 0 or not Number(tickHeight) or tickHeight <= 0 or labelHeight <= 0 then return end
+                -- Render spaces 24 ticks around 2pi over a pi-wide ribbon: one pitch is width/12.
+                -- Trim a pitch at either end; the inner span stays inside the outer visible ticks while turning.
+                local inset = width * 2 / #root.ticks
                 fill = root:CreateTexture(nil,"BACKGROUND",nil,-2)
-                fill:SetAllPoints(root) -- below SPF's independently controlled Backdrop (-1)
+                fill:SetPoint("TOPLEFT",root,"TOPLEFT",inset,-2)
+                fill:SetPoint("TOPRIGHT",root,"TOPRIGHT",-inset,-2)
+                -- Native ticks start at -6, major letters sit 4 below them; retain 2 units of lower air.
+                -- Frame only the heading ribbon, not the independently moving markers/readouts below it.
+                fill:SetHeight(10 + tickHeight + labelHeight)
+                line = root:CreateTexture(nil,"OVERLAY")
+                line:SetPoint("TOPLEFT",fill,"TOPLEFT",0,0)
+                line:SetPoint("TOPRIGHT",fill,"TOPRIGHT",0,0)
+                line:SetHeight(1)
             end
             local r,g,b = S.GetPanelColor()
             local opacity = Read("opacity") / 100
@@ -125,6 +145,10 @@ local function DefineSkin()
                 last.r,last.g,last.b,last.opacity = r,g,b,opacity
             end
             local ar,ag,ab = S.GetAccentColor()
+            if Number(ar) and Number(ag) and Number(ab) and (last.ar ~= ar or last.ag ~= ag or last.ab ~= ab) then
+                line:SetColorTexture(ar,ag,ab,1)
+                last.ar,last.ag,last.ab = ar,ag,ab
+            end
             local target, outline = S.GetFont()
             if not Secret(target) and not Secret(outline) and type(target) == "string" then
                 for _, state in ipairs(texts) do
@@ -144,7 +168,7 @@ local function DefineSkin()
                     end
                 end
             end
-            if not active then fill:Show() end
+            if not active then fill:Show(); line:Show() end
             active=true
         end
         local function Arm()

@@ -21,6 +21,20 @@ jobs:
           python3 scripts/package.py
       - name: Fetch exact upstream sources privately and verify approved modules unchanged
         run: python3 scripts/fetch_shortestpath_compass_source.py
+      - name: Prior backdrop fails the new compact bounds regression
+        run: |
+          python3 - <<'PY'
+          import os,subprocess
+          from pathlib import Path
+          from urllib.request import urlopen
+          source=Path("/tmp/spf-compass-wide.lua")
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/e6d9f89fde73cf82580987e840efadd900605eb4/EUIAddonSkins/Skins/ShortestPathForeverCompass.lua",timeout=40) as r:
+              source.write_bytes(r.read())
+          env=dict(os.environ,EUI_TEST_ROOT=str(Path.cwd()),SPF_COMPASS_SOURCE="/tmp/spf-compass-157",FOREVER_CORE="/tmp/spf-compass-core-180",SPF_COMPASS_NATIVE="/tmp/spf-compass-native",SPF_COMPASS_SKIN=str(source))
+          result=subprocess.run(["luajit",str(Path.cwd()/"tests/shortestpath_compass_spec.lua")],cwd=env["SPF_COMPASS_SOURCE"],env=env,capture_output=True,text=True)
+          assert result.returncode!=0 and "compact compass anchors" in result.stderr,result.stderr[-2000:]
+          print("Confirmed prior full-frame backdrop fails compact bounds regression")
+          PY
       - name: Native compass, arrow and settings regressions
         run: |
           for version in 154 155 157; do

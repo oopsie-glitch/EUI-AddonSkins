@@ -58,7 +58,8 @@ for batch=1,5 do
  local after=snap()
  for _,key in ipairs({"objects","hooks","events"})do assert(after[key]==before[key],"mixed resource growth: "..key)end
 end
-assert(samples[5]-samples[1]<16,"mixed retained-state growth")
+print("MIXED_MEMORY_SAMPLES",table.concat(samples,","))
+assert(samples[5]-samples[1]<16,"mixed retained-state growth: "..(samples[5]-samples[1]))
 tracker.module.settingsAppearance.set("opacity",25)
 compass.module.settingsAppearance.set("opacity",50)
 stops.module.settingsAppearance.set("opacity",75)

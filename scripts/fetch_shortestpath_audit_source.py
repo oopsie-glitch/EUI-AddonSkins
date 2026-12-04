@@ -58,7 +58,19 @@ for folder,version,path,files in (
         for file in files:
             actual=normalize(z.read(folder+"/"+file));reviewed=normalize((path/file).read_bytes())
             expected=reviewed
-            if actual!=reviewed and set(constants)=={"HEADER","FOOTER"}:
+            if actual!=reviewed and folder=="ShortestPathForever" and set(constants)=={"HEADER","FOOTER"}:
                 expected=constants["HEADER"]+reviewed+constants["FOOTER"]
+            elif actual!=reviewed and folder=="ForeverCore":
+                producer=(path/"tools/build_embedded_core.py").read_text()
+                assert 'b"local _, host = ...\\nhost.ForeverCoreCopy:Define(function(...)\\n" + data + b"\\nend)\\n"' in producer
+                expected=b"local _, host = ...\nhost.ForeverCoreCopy:Define(function(...)\n"+reviewed+b"\nend)\n"
+            if actual!=expected:
+                print("Package transform diagnostic",folder,file,"bytes",len(actual),len(reviewed),"body_offset",actual.find(reviewed),"constants",sorted(constants))
+                # Print only structural prefix/suffix lengths, never upstream source.
+                before=0
+                while before<min(len(actual),len(reviewed)) and actual[before]==reviewed[before]: before+=1
+                suffix=0
+                while suffix<min(len(actual),len(reviewed))-before and actual[-suffix-1]==reviewed[-suffix-1]: suffix+=1
+                print("Common prefix/suffix byte counts",before,suffix)
             assert actual==expected,"packaged source differs from reviewed body/wrapper: "+folder+"/"+file
     print("Verified published package",folder,version,hashlib.sha256(packed).hexdigest())

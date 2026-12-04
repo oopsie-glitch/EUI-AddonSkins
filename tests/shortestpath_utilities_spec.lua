@@ -15,12 +15,14 @@ local at=assert(s:find(boundary,1,true),"native fixture boundary changed")
 local tail=kind=="farm" and [[
 return {env=env,native=ns,frames=frames,find=find,flush=flushFrame,tickers=tickers,
  combat=function(v) combat=v end, state=function(v) state=v end,
+ profile=function() return {timers=#timers,tickers=#tickers,snapshots=#snapshots,jobs=#jobs,starts=#starts} end,
  sourceState=function(v) sourceState=v end,
  clean=function() snapshots={};jobs={};starts={};for i=#tickers-1,1,-1 do table.remove(tickers,i) end end,
  grow=function(n) herb={};for i=1,n do herb[i]={nodeID=i,title="Herb "..i,uiMapID=10,x=.1,y=.2} end end}
 ]] or [[
 return {env=env,native=ns,frames=frames,find=find,flush=flush,waypoint=waypoint,
  combat=function(v) combat=v end,
+ profile=function() return {timers=#timers,frames=#frames} end,
  controller=function() return ns.JourneyStopsEditor.Current() end}
 ]]
 local c=assert(loadstring(s:sub(1,at-1)..tail,"@native-utility-fixture"))()
@@ -355,7 +357,7 @@ if os.getenv("SPF_AUDIT_CAPTURE")=="1" then
  theme=function(i) themeState=i%2;for _,fn in ipairs(looks) do callSkin(fn) end end,
  opacity=function(i) callSkin(module.settingsAppearance.set,"opacity",i%101) end,
  combat=function(v) combat=v;if not v then fire("PLAYER_REGEN_ENABLED") end end,
- disable=function(v) enabled=not v end,clean=c.clean}
+ disable=function(v) enabled=not v end,clean=c.clean,profile=c.profile}
 end
 if scenario~="early" then print("PASS utility source lifecycle",kind,scenario,mode);return end
 local function reopen() window:Hide();open() end

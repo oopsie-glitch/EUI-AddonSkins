@@ -55,6 +55,7 @@ local samples={0,0,0,0,0}
 for batch=1,5 do
  for i=1,500 do cycle(i)end
  collectgarbage("collect");samples[batch]=collectgarbage("count")-mem
+ for index,ctx in ipairs(modules) do if ctx.profile then for key,n in pairs(ctx.profile()) do print("MIXED_CONTAINER",batch,index,key,n) end end end
  local after=snap()
  for _,key in ipairs({"objects","hooks","events"})do assert(after[key]==before[key],"mixed resource growth: "..key)end
 end

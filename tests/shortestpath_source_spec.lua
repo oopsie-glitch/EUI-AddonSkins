@@ -33,6 +33,11 @@ if os.getenv("SPF_AUDIT_CAPTURE")=="1" then
  theme=function(i) C.accent[2]=i%2==0 and .6 or .7;C.looks();settle() end,
  combat=function(v) C.combat=v;if not v then C.Fire("PLAYER_REGEN_ENABLED");C.Flush() end end,
  disable=function(v) C.enabled=not v;C.looks();settle() end,
+ profile=function()
+ local points=0
+ for _,f in ipairs(created) do points=points+#(f.points or {});for _,r in ipairs(f.regions or {}) do points=points+#(r.points or {}) end end
+ return {tabShownCalls=#ns.tabShownCalls,points=points,tickers=#tickers,queue=#C.queue}
+ end,
  counts=function() return {objects=#created+(C.textureObjects or 0)+(C.fontObjects or 0),hooks=C.hooks,events=C.skinFrames or 0,writes=C.colorWrites+C.fontWrites} end}
 end
 if os.getenv("SPF_FINAL_AUDIT")=="1" then

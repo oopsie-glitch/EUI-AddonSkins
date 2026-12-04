@@ -42,7 +42,7 @@ for component in ("tracker","compass","stops","farm"):
     metric=parse_kv(text,"TRACKER_BENCH ")
    elif component=="compass":
     text=run("tests/shortestpath_compass_spec.lua",{"SPF_COMPASS_MODE":"native" if native else "skin",
-     "SPF_COMPASS_CASE":"early","SPF_COMPASS_SKIN":"/tmp/spf-audit-approved/ShortestPathForeverCompass.lua"},"/tmp/spf-audit-latest")
+     "SPF_COMPASS_CASE":"early","SPF_COMPASS_BENCH":"1","SPF_COMPASS_SKIN":"/tmp/spf-audit-approved/ShortestPathForeverCompass.lua"},"/tmp/spf-audit-latest")
     metric=parse_kv(text,"METRIC ")
    else:
     extra={"SPF_UTILITIES_KIND":component,"SPF_UTILITIES_MODE":"native" if native else "skin",

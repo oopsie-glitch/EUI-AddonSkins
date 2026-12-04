@@ -114,7 +114,7 @@ make=function(kind,name,parent,template)
  local f=originalFactory(kind,name,parent,template)
  f.kids,f.regions,f.events,f.masks={},{},{},{}
  setmetatable(f,{__index=methods})
- local point=region -- anchor replacement models native SetPoint, not the upstream append-only spy.
+ -- Anchor replacement models native SetPoint, not the upstream append-only spy.
  function f:SetPoint(...) local p={...};for i,old in ipairs(self.points) do if old[1]==p[1] then self.points[i]=p;return end end;self.points[#self.points+1]=p end
  count.objects=count.objects+1;objects[#objects+1]=f
  if parent and parent.kids then parent.kids[#parent.kids+1]=f end
@@ -285,12 +285,14 @@ else
  c.find("Down"):Click();assert(controller.stops[2].x==.503)
  c.find("Remove"):Click();assert(#controller.stops==1)
  c.find("Clear"):Click();assert(#controller.stops==0)
- for i=1,64 do c.waypoint(.50+i*.00001);if i==1 then c.find("Add map waypoint"):Click() end end
+ for i=1,64 do c.waypoint(.50+i*.002);if i==1 then c.find("Add map waypoint"):Click() end end
  c.flush()
- assert(#controller.stops==64)
+ assert(#controller.stops==64,"native source must build 64 distinct stops: "..#controller.stops)
 end
 if mode~="native" then
  for _,b in ipairs(body.kids) do
+  local label=kind=="farm" and b.Label or b.label
+  assert(label.face==nil and label.tint==nil,"native row fonts and semantic colors remain native")
   if kind=="farm" then
    assert(b.normal.texture=="solid" and b.normal.layer[1]=="BACKGROUND","visible compact check surface")
    assert(b.checkedArt.texture=="Interface\\Buttons\\UI-CheckBox-Check","native check art")

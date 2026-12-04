@@ -47,7 +47,7 @@ EllesmereUI skins for World of Warcraft addons.
 - RCLootCouncil
 - RestedXP Guides
 - Scrap
-- Shortest Path Forever (Nearby Services and optional Journey Tracker; WoW Forever)
+- Shortest Path Forever (Nearby Services, optional Journey Tracker and experimental Compass; WoW Forever)
 - SimulationCraft
 - Spy
 - Talent Loadout Manager

@@ -660,3 +660,12 @@ trackerOpacity.enabled = function() return trackerEnabled.get() == true end
 ns.RegisterSettingsProvider("ShortestPathForeverTracker", {label="SPF Journey Tracker",
     ready=function(module) return module.settingsAppearance ~= nil end,
     options={trackerEnabled, trackerOpacity}})
+
+-- Compass preferences never write SPF's independent compass settings.
+local compassEnabled = Appearance("toggle", "enabled", "Skin Compass", "EUI typography and cardinal accents only. Direction Arrow remains native.")
+local compassOpacity = Appearance("slider", "opacity", "Background Opacity", "Independent EUI compass fill; 0% by default. SPF's native background remains independent.")
+compassOpacity.dependsOn = "enabled"
+compassOpacity.enabled = function() return compassEnabled.get() == true end
+ns.RegisterSettingsProvider("ShortestPathForeverCompass", {label="SPF Compass",
+    ready=function(module) return module.settingsAppearance ~= nil end,
+    options={compassEnabled, compassOpacity}})

@@ -533,6 +533,23 @@ assert(not Controls("Slider")[1].enabled,"tracker opacity follows enable state")
 trackerModule.settingsAppearance.set("enabled",true)
 trackerModule.settingsAppearance.set("opacity",100)
 assert(Controls("Slider")[1].enabled and Controls("Slider")[1]:GetValue()==100)
+
+ns.skinCatalogByID.ShortestPathForeverCompass={targets={"ShortestPathForever"}}
+local compassValues={enabled=true,opacity=0}
+local compassModule={id="ShortestPathForeverCompass",active=true,settingsAppearance={
+    get=function(key)return compassValues[key] end,
+    set=function(key,value)compassValues[key]=value;ns.SettingsPreferenceChanged("ShortestPathForeverCompass",key) end,
+}}
+table.insert(ns.modules,compassModule)
+ns.SettingsAvailabilityChanged("ShortestPathForeverCompass")
+assert(ns.OpenAddonSettings("ShortestPathForeverCompass"))
+Click("SPF Compass")
+assert(#Controls("CheckButton")==1 and #Controls("Slider")==1 and Controls("Slider")[1]:GetValue()==0)
+Controls("Slider")[1]:SetValue(35);assert(compassValues.opacity==35 and trackerValues.opacity==100)
+compassModule.settingsAppearance.set("enabled",false)
+assert(not Controls("Slider")[1].enabled)
+compassModule.settingsAppearance.set("enabled",true)
+assert(Controls("Slider")[1].enabled and Controls("Slider")[1]:GetValue()==35)
 app.opened:Hide()
 local legacy=Setup(false,true,nil)
 SlashCmdList.EUIDETAILS()

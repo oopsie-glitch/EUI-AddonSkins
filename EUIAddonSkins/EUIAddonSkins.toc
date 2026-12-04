@@ -64,6 +64,7 @@ Skins\RCLootCouncil.lua
 Skins\RXPGuides.lua
 Skins\Scrap.lua
 Skins\ShortestPathForever.lua
+Skins\ShortestPathForeverCompass.lua
 Skins\ShortestPathForeverTracker.lua
 Skins\Simulationcraft.lua
 Skins\Spy.lua

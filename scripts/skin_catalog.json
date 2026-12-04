@@ -312,6 +312,13 @@
     ]
   ],
   [
+    "ShortestPathForeverCompass",
+    "Shortest Path Forever - Compass",
+    [
+      "ShortestPathForever"
+    ]
+  ],
+  [
     "ShortestPathForeverTracker",
     "Shortest Path Forever - Journey Tracker",
     [

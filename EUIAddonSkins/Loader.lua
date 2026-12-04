@@ -46,6 +46,7 @@ ns.skinCatalog = {
     {id = "RXPGuides", label = "RestedXP Guides", targets = {"RXPGuides"}},
     {id = "Scrap", label = "Scrap", targets = {"Scrap", "Scrap_Merchant", "Scrap_Config"}},
     {id = "ShortestPathForever", label = "Shortest Path Forever - Nearby Services", targets = {"ShortestPathForever"}},
+    {id = "ShortestPathForeverCompass", label = "Shortest Path Forever - Compass", targets = {"ShortestPathForever"}},
     {id = "ShortestPathForeverTracker", label = "Shortest Path Forever - Journey Tracker", targets = {"ShortestPathForever"}},
     {id = "Simulationcraft", label = "SimulationCraft", targets = {"Simulationcraft"}},
     {id = "Spy", label = "Spy", targets = {"Spy"}},

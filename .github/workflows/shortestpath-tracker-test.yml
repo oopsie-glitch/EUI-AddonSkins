@@ -92,6 +92,34 @@ jobs:
       - name: Rounded native colour channels remain idempotent
         run: |
           EUI_TEST_ROOT="$GITHUB_WORKSPACE" SPF_TRACKER_SOURCE=/tmp/spf-tracker-155 SPF_TRACKER_CORE=/tmp/spf-tracker-core-179 SPF_TRACKER_NATIVE=/tmp/spf-tracker-native EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua SPF_CHROME_ROUND_COLORS=1 luajit tests/shortestpath_tracker_chrome_spec.lua
+      - name: Canonical header atlases and cosmetic right padding
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          export EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from pathlib import Path
+          import os,subprocess
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/093332045d06d230497e457eb9733905091557b7/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua",timeout=40) as r:
+              Path("/tmp/spf-edge-approved.lua").write_bytes(r.read())
+          env=dict(os.environ,SPF_TRACKER_SOURCE="/tmp/spf-tracker-155",SPF_TRACKER_CORE="/tmp/spf-tracker-core-179")
+          for test,extra,message in (
+              ("tests/shortestpath_tracker_chrome_spec.lua",dict(SPF_CHROME_SKIN="/tmp/spf-edge-approved.lua",SPF_CHROME_CANONICAL_ATLAS="1"),"current EUI accent"),
+              ("tests/shortestpath_tracker_edge_spec.lua",dict(SPF_EDGE_SKIN="/tmp/spf-edge-approved.lua"),"visual right padding"),
+          ):
+              r=subprocess.run(["luajit",test],env=dict(env,**extra),capture_output=True,text=True)
+              assert r.returncode!=0 and message in r.stderr,r.stderr[-2000:]
+              print("Confirmed approved baseline fails",message)
+          PY
+          for version in 154 155; do
+            for core in 178 179; do
+              export SPF_TRACKER_SOURCE="/tmp/spf-tracker-$version"
+              export SPF_TRACKER_CORE="/tmp/spf-tracker-core-$core"
+              SPF_CHROME_CANONICAL_ATLAS=1 luajit tests/shortestpath_tracker_chrome_spec.lua
+              luajit tests/shortestpath_tracker_edge_spec.lua
+            done
+          done
       - name: Optional cosmetic component ownership guards
         run: |
           export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
@@ -139,7 +167,7 @@ jobs:
           print("Approved Nearby Services runtime byte-for-byte unchanged")
           PY
       - name: Five-trial Journey Tracker source-backed performance and resource audit
-        run: SPF_BENCH_BASELINE=/tmp/spf-chrome-approved.lua EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua python3 scripts/benchmark_shortestpath_tracker.py
+        run: SPF_BENCH_BASELINE=/tmp/spf-edge-approved.lua EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua python3 scripts/benchmark_shortestpath_tracker.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: SPF-JourneyTracker-audit-${{ github.sha }}

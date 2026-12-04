@@ -53,3 +53,11 @@ for target,repo,pin,name in (
         data=response.read()
     (native/target).write_bytes(data)
     print("Cosmetic contract source",target,pin,hashlib.sha256(data).hexdigest())
+
+# EUI records the canonical mixed-case minimize atlases from its own in-game inspection.
+with urlopen("https://raw.githubusercontent.com/EllesmereGaming/EllesmereUI/026ded5196656833c4ab88798e39c2cb37303fab/EllesmereUIQuestTracker/EllesmereUIQuestTracker_Skin.lua",timeout=40) as response:
+    data=response.read()
+assert b"UI-QuestTrackerButton-Secondary-Collapse" in data
+assert b"UI-QuestTrackerButton-Secondary-Expand" in data
+(native/"EUI-Tracker.lua").write_bytes(data)
+print("Canonical header atlas source",hashlib.sha256(data).hexdigest())

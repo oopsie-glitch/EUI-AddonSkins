@@ -46,6 +46,15 @@ function H.new(mode,skinPath)
         end
         return value
     end
+    local canonicalNames
+    if os.getenv("SPF_CHROME_CANONICAL_ATLAS")=="1"then
+        canonicalNames={
+            ["ui-questtrackerbutton-secondary-collapse"]="UI-QuestTrackerButton-Secondary-Collapse",
+            ["ui-questtrackerbutton-secondary-collapse-pressed"]="UI-QuestTrackerButton-Secondary-Collapse-Pressed",
+            ["ui-questtrackerbutton-secondary-expand"]="UI-QuestTrackerButton-Secondary-Expand",
+            ["ui-questtrackerbutton-secondary-expand-pressed"]="UI-QuestTrackerButton-Secondary-Expand-Pressed",
+            ["ui-questtrackerbutton-yellow-highlight"]="UI-QuestTrackerButton-Yellow-Highlight"}
+    end
     local object
     object=function(kind,parent,role)
         local f={kind=kind,parent=parent,role=role,scripts={},events={},points={},shown=true,text="",size=12,face="native",flags="",height=0}
@@ -133,7 +142,7 @@ function H.new(mode,skinPath)
         function f:SetShown(v)self.shown=v end
         function f:IsShown()return self.shown end
         function f:SetAtlas(a)self.atlas,self.path=a,nil;C.textureWrites=C.textureWrites+1 end
-        function f:GetAtlas()return self.atlas end
+        function f:GetAtlas()return canonicalNames and(canonicalNames[self.atlas]or self.atlas)or self.atlas end
         function f:SetTexture(p)self.path,self.atlas=p,nil;C.textureWrites=C.textureWrites+1 end
         function f:GetTexture()return self.path end
         function f:SetColorTexture(...)self.color={...};C.textureWrites=C.textureWrites+1 end
@@ -151,9 +160,11 @@ function H.new(mode,skinPath)
             mix(f,env.ObjectiveTrackerModuleMixin)
             f.Header=object("Frame",f);f.Header.height=25
             f.Header.Text=object("FontString",f.Header,"headerText");f.Header.Text.size=14
+            f.Header.Text:SetPoint("LEFT",f.Header,"LEFT",7,0)
             f.Header.Background=object("Texture",f.Header);f.Header.Background.atlas="UI-QuestTracker-Secondary-Objective-Header"
             f.Header.MinimizeButton=object("Button",f.Header)
             local button=f.Header.MinimizeButton
+            button:SetSize(16,16);button:SetPoint("RIGHT",f.Header,"RIGHT",1,0)
             button.normal=object("Texture",button,"buttonArt");button.normal.atlas="ui-questtrackerbutton-secondary-collapse"
             button.pushed=object("Texture",button,"buttonArt");button.pushed.atlas="ui-questtrackerbutton-secondary-collapse-pressed"
             button.highlight=object("Texture",button,"buttonArt");button.highlight.atlas="ui-questtrackerbutton-yellow-highlight"

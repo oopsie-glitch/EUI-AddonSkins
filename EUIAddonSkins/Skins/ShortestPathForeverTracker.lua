@@ -2,6 +2,8 @@ local _, ns = ...
 local ID = "ShortestPathForeverTracker"
 local NAME = "ShortestPathForeverObjectiveTracker"
 local LINE = "ShortestPathForeverTrackerLineTemplate"
+-- Native title inset (7) plus the minimize button's right overhang (1); cosmetic UI units only.
+local RIGHT_AIR = 8
 
 local function DefineSkin()
     ns.RegisterModule(ID, "Shortest Path Forever - Journey Tracker", function()
@@ -158,8 +160,9 @@ local function DefineSkin()
                     for _, getter in ipairs({"GetNormalTexture","GetPushedTexture","GetHighlightTexture"}) do
                         local region = button[getter] and button[getter](button)
                         local atlas = Allowed(region, "Texture") and region.GetAtlas and region:GetAtlas()
-                        if Secret(atlas) or type(atlas) ~= "string" or
-                            not (atlas:match("^ui%-questtrackerbutton%-secondary%-collapse")
+                        if Secret(atlas) or type(atlas) ~= "string" then return end
+                        atlas = atlas:lower() -- GetAtlas may report canonical mixed-case names.
+                        if not (atlas:match("^ui%-questtrackerbutton%-secondary%-collapse")
                                 or atlas:match("^ui%-questtrackerbutton%-secondary%-expand")
                                 or atlas == "ui-questtrackerbutton-yellow-highlight")
                             or region:GetParent() ~= button then return end
@@ -252,11 +255,11 @@ local function DefineSkin()
                 -- Native layout measures wrapped rows and caps the visible viewport. Extend only our fill.
                 fill = root:CreateTexture(nil, "BACKGROUND", nil, -8)
                 fill:SetPoint("TOPLEFT", header, "TOPLEFT", 0, 0)
-                fill:SetPoint("TOPRIGHT", header, "TOPRIGHT", 0, 0)
-                fill:SetPoint("BOTTOM", root.scrollFrame, "BOTTOM", 0, -10)
+                fill:SetPoint("TOPRIGHT", header, "TOPRIGHT", RIGHT_AIR, 0)
+                fill:SetPoint("BOTTOM", root.scrollFrame, "BOTTOM", RIGHT_AIR / 2, -10)
                 accent = header:CreateTexture(nil, "OVERLAY")
                 accent:SetPoint("TOPLEFT", header, "TOPLEFT", 0, 0)
-                accent:SetPoint("TOPRIGHT", header, "TOPRIGHT", 0, 0)
+                accent:SetPoint("TOPRIGHT", header, "TOPRIGHT", RIGHT_AIR, 0)
                 accent:SetHeight(1)
             end
             if not active then

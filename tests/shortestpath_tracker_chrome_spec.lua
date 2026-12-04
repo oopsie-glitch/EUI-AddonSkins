@@ -53,8 +53,8 @@ local count=C.buttonColors
 for i=1,1000 do
     t.collapse(i%2==0)
     local expected=i%2==0 and "expand"or"collapse"
-    assert(button.normal:GetAtlas()=="ui-questtrackerbutton-secondary-"..expected)
-    assert(button.pushed:GetAtlas()=="ui-questtrackerbutton-secondary-"..expected.."-pressed")
+    assert(button.normal:GetAtlas():lower()=="ui-questtrackerbutton-secondary-"..expected)
+    assert(button.pushed:GetAtlas():lower()=="ui-questtrackerbutton-secondary-"..expected.."-pressed")
     buttons(.3,.7,.5)
 end
 assert(C.buttonColors==count and button.scripts.OnClick==click,"native atlas transitions preserve tint and click handler without styling hook")

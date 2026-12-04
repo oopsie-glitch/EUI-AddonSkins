@@ -143,6 +143,8 @@ assert(painted(),"completed attachment discovered on first supported path")
 local fill=f.textures[1];local stripe=f.Header.textures[1]
 assert(fill.layer=="BACKGROUND" and fill.sublevel==-8 and fill.color[4]==(scenario=="savedopacity" and .43 or 0),"default or saved tracker opacity")
 assert(fill.points[3][2]==f.scrollFrame and fill.points[3][5]==-10,"fill follows measured native viewport with ten units of visual-only tail room")
+assert(fill.points[2][4]==8 and fill.points[3][4]==4 and stripe.points[2][4]==8,
+    "only owned artwork extends right; bottom centre remains consistent with native left edge")
 assert(not env.EUIAddonSkinsDB.shortestPathTracker or scenario=="savedopacity","reading defaults never initializes preferences")
 if scenario=="savedopacity" then assert(env.EUIAddonSkinsDB.shortestPathTracker.opacity==43,"saved opacity survives fresh load without migration") end
 assert(stripe.height==1 and stripe.color[2]==.6)

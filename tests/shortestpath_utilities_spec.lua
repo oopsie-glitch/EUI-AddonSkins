@@ -352,7 +352,8 @@ if scenario=="combined" then
  assert(count.hooks==4 and count.scriptHooks==4,"one public subscription observer plus existing bounded command/list hooks")
 end
 if os.getenv("SPF_AUDIT_CAPTURE")=="1" then
- return {kind=kind,env=env,counts=count,module=module,open=open,close=function() window:Hide() end,
+ return {kind=kind,env=env,counts=count,module=module,
+ eventCount=function()local n=0;for _,f in ipairs(objects)do for _ in pairs(f.events or {})do n=n+1 end end;return n end,open=open,close=function() window:Hide() end,
  refresh=function() if kind=="farm" then c.find("All"):Click() else row(1):Click() end end,
  theme=function(i) themeState=i%2;for _,fn in ipairs(looks) do callSkin(fn) end end,
  opacity=function(i) callSkin(module.settingsAppearance.set,"opacity",i%101) end,

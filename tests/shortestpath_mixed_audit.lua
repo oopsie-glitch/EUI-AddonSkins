@@ -18,7 +18,7 @@ local modules={tracker,compass,nearby,stops,farming}
 local function normalize(ctx)
  if ctx==tracker then return {objects=ctx.C.frames+ctx.C.textures+ctx.C.fontstrings,hooks=ctx.C.hooks,events=ctx.C.events} end
  if type(ctx.counts)=="function" then return ctx.counts() end
- return {objects=ctx.counts.objects,hooks=ctx.counts.hooks+ctx.counts.scriptHooks,events=0}
+ return {objects=ctx.counts.objects,hooks=ctx.counts.hooks+ctx.counts.scriptHooks,events=ctx.eventCount and ctx.eventCount()or 0}
 end
 local function snap()
  local total={objects=0,hooks=0,events=0}

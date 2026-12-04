@@ -40,7 +40,10 @@ if os.getenv("SPF_AUDIT_CAPTURE")=="1" then
  end,
  -- Native test spy, not addon state: Shortlist appends a record on every ranked reopen.
  clean=function() shortlisted={} end,
- counts=function() return {objects=#created+(C.textureObjects or 0)+(C.fontObjects or 0),hooks=C.hooks,events=C.skinFrames or 0,writes=C.colorWrites+C.fontWrites} end}
+ counts=function()
+ local events=0;for _,f in ipairs(C.namedEvents or {})do for _ in pairs(f.events)do events=events+1 end end
+ return {objects=#created+(C.textureObjects or 0)+(C.fontObjects or 0),hooks=C.hooks,events=events,writes=C.colorWrites+C.fontWrites}
+ end}
 end
 if os.getenv("SPF_FINAL_AUDIT")=="1" then
     dofile(os.getenv("EUI_TEST_ROOT").."/tests/shortestpath_final_audit.lua")(

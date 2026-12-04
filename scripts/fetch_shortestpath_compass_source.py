@@ -23,11 +23,13 @@ SPF = {
     "154": "e21632b6b49b11a9af7219be7c782bf7142ba6ff",
     "155": "776994e32e6f4b6a675af5eff6562ff627e45325",
     "157": "4bd043e3c126b6eada4a315dfb64f62d64e3ea2d",
+    "1520": "f36fc142058217321748b85bc080b9ec02e7ee25",
 }
 CORE = {
     "178": "9b00dd312003bd2cef967599e9f04bb7651a26af",
     "179": "1e8bf0634a2fc2b0eaae811688090b45372175d4",
     "180": "4333f0b1edfbca83463f7c7c4494f1199845a61d",
+    "181": "c2eccb31142f6c3ebee44626ca7f2cbd36c9e2ea",
 }
 for label,pin in SPF.items():
     p=archive("cjber/shortest-path-forever",pin,f"/tmp/spf-compass-{label}")

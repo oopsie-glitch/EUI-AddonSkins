@@ -37,18 +37,18 @@ jobs:
           PY
       - name: Native compass, arrow and settings regressions
         run: |
-          for version in 154 155 157; do
+          for version in 154 155 157 1520; do
             cd "/tmp/spf-compass-$version"
-            FOREVER_CORE=/tmp/spf-compass-core-179 luajit tests/compass_spec.lua
-            FOREVER_CORE=/tmp/spf-compass-core-179 luajit tests/arrow_spec.lua
+            FOREVER_CORE=/tmp/spf-compass-core-181 luajit tests/compass_spec.lua
+            FOREVER_CORE=/tmp/spf-compass-core-181 luajit tests/arrow_spec.lua
           done
       - name: Owned lifecycle, rendering, discovery cleanup and combat across supported sources
         run: |
           export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
           export SPF_COMPASS_NATIVE=/tmp/spf-compass-native
-          for version in 154 155 157; do
+          for version in 154 155 157 1520; do
             export SPF_COMPASS_SOURCE="/tmp/spf-compass-$version"
-            for core in 178 179 180; do
+            for core in 178 179 180 181; do
               export FOREVER_CORE="/tmp/spf-compass-core-$core"
               cd "$SPF_COMPASS_SOURCE"
               for scenario in early late worldlate nativeoff combat incomplete optional protected saved future disabled retail; do

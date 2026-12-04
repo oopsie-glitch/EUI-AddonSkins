@@ -11,8 +11,8 @@ for label in ("native","approved","refined"):
     mode="native" if label=="native" else "skin"
     samples=[]
     for trial in range(5):
-        env=dict(os.environ,EUI_TEST_ROOT=str(root),SPF_COMPASS_SOURCE="/tmp/spf-compass-157",
-                 FOREVER_CORE="/tmp/spf-compass-core-180",SPF_COMPASS_NATIVE="/tmp/spf-compass-native",
+        env=dict(os.environ,EUI_TEST_ROOT=str(root),SPF_COMPASS_SOURCE="/tmp/spf-compass-1520",
+                 FOREVER_CORE="/tmp/spf-compass-core-181",SPF_COMPASS_NATIVE="/tmp/spf-compass-native",
                  SPF_COMPASS_MODE=mode,SPF_COMPASS_CASE="early",SPF_COMPASS_BENCH="1")
         if label=="approved": env.update(SPF_COMPASS_BASELINE="1",SPF_COMPASS_SKIN=str(baseline))
         run=subprocess.run(["luajit",str(root/"tests/shortestpath_compass_spec.lua")],

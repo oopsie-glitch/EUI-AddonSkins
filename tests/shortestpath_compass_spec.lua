@@ -44,6 +44,7 @@ function methods:GetObjectType() return self.kind end
 function methods:GetParent() return self.parent end
 function methods:IsForbidden() return self.forbidden or false end
 function methods:IsProtected() return self.protected or false end
+function methods:SetHeight(value) self.height=value end
 function methods:GetScript(name) return self.scripts[name] end
 function methods:UnregisterEvent(name) self.events[name]=nil end
 function methods:GetFont() return self.face or "native.ttf",self.size or 14,self.flags or "" end

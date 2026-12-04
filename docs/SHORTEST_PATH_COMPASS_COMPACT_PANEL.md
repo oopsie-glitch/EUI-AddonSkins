@@ -44,3 +44,7 @@ The dedicated workflow compares native, the approved wide-panel adapter and the 
 Install the test build and /reload. Review opacity 0/25/50/75%, turning, heading-only and guided modes, native compass scaling, accent/theme changes, arrival and combat. With SPF's own background opacity nonzero, its unchanged wider native fill may also be visible; use its own setting to distinguish the two layers. No automatic native preference change is made.
 
 Confirm the compact ribbon and thin line are visually balanced at the user's UI scale, and that native markers and readouts outside the ribbon remain legible. Hosted tests verify source geometry/state, not actual glyph rasterization, GPU rendering, FPS or live taint safety. Await screenshots; no merge, tag or publication.
+
+## New release recheck
+
+SPF 1.52.0 tag resolves to f36fc142058217321748b85bc080b9ec02e7ee25; ForeverCore 1.18.1 to c2eccb31142f6c3ebee44626ca7f2cbd36c9e2ea. Compass.lua and APIKit.lua are byte-identical to the preceding verified releases. Compass settings retain the same public callbacks. Loader.OnReady adds an optional folder parameter; the existing one-argument call remains supported. The source matrix now includes these releases (four SPF × four Core revisions), and initial measurements use the latest pair. No runtime version gate or discovery change is needed.

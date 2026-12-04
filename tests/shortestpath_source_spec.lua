@@ -36,8 +36,10 @@ if os.getenv("SPF_AUDIT_CAPTURE")=="1" then
  profile=function()
  local points=0
  for _,f in ipairs(created) do points=points+#(f.points or {});for _,r in ipairs(f.regions or {}) do points=points+#(r.points or {}) end end
- return {tabShownCalls=#ns.tabShownCalls,points=points,tickers=#tickers,queue=#C.queue}
+ return {shortlistHistory=#shortlisted,tabShownCalls=#ns.tabShownCalls,points=points,tickers=#tickers,queue=#C.queue}
  end,
+ -- Native test spy, not addon state: Shortlist appends a record on every ranked reopen.
+ clean=function() shortlisted={} end,
  counts=function() return {objects=#created+(C.textureObjects or 0)+(C.fontObjects or 0),hooks=C.hooks,events=C.skinFrames or 0,writes=C.colorWrites+C.fontWrites} end}
 end
 if os.getenv("SPF_FINAL_AUDIT")=="1" then

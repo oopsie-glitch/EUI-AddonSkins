@@ -45,7 +45,7 @@ local function cycle(i)
   tracker.theme(i);compass.theme(i);nearby.theme(i);stops.theme(i);farming.theme(i)
   tracker.combat(false);compass.combat(false);nearby.combat(false);stops.combat(false);farming.combat(false)
  end
- if stops.clean then stops.clean() end;if farming.clean then farming.clean() end
+ if stops.clean then stops.clean() end;if farming.clean then farming.clean() end;if nearby.clean then nearby.clean() end
 end
 for i=1,200 do cycle(i)end
 local before=snap()
@@ -60,16 +60,6 @@ for batch=1,5 do
  for _,key in ipairs({"objects","hooks","events"})do assert(after[key]==before[key],"mixed resource growth: "..key)end
 end
 print("MIXED_MEMORY_SAMPLES",table.concat(samples,","))
-if samples[5]-samples[1]>=16 then
- local actions={function(i)tracker.replace(i%2==0 and 8 or 12,true);tracker.tick(i);tracker.overlap()end,function(i)compass.tick(i);if i%10==0 then compass.theme(i/10)end end,function(i)nearby.refresh();if i%10==0 then nearby.theme(i/10)end end,function(i)stops.refresh();if i%10==0 then stops.theme(i/10)end;if stops.clean then stops.clean()end end,function(i)farming.refresh();if i%10==0 then farming.theme(i/10)end;if farming.clean then farming.clean()end end}
- actions[6]=function(i)stops.close();stops.open()end
- actions[9]=function(i)farming.close();farming.open()end
- actions[10]=function(i)nearby.close();nearby.open()end
- actions[11]=function(i)tracker.collapse(true);tracker.collapse(false)end
- actions[7]=function(i)tracker.opacity(i);compass.module.settingsAppearance.set("opacity",i%101);stops.opacity(i);farming.opacity(i)end
- actions[8]=function(i)for _,ctx in ipairs(modules)do ctx.combat(true);ctx.theme(i);ctx.combat(false)end end
- for index,fn in ipairs(actions)do collectgarbage("collect");local a=collectgarbage("count");for i=1,1000 do fn(i);if stops.clean then stops.clean()end;if farming.clean then farming.clean()end end;collectgarbage("collect");print("MIXED_ISOLATED",index,collectgarbage("count")-a)end
-end
 assert(samples[5]-samples[1]<16,"mixed retained-state growth: "..(samples[5]-samples[1]))
 tracker.module.settingsAppearance.set("opacity",25)
 compass.module.settingsAppearance.set("opacity",50)

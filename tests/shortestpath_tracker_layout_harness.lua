@@ -40,6 +40,12 @@ function H.new(mode,skinPath)
         for c in s:gmatch(".")do w=w+(c==" " and 3.5 or c:match("[il',%.:]") and 3.5 or 7)end
         return w
     end
+    local function channel(value)
+        if os.getenv("SPF_CHROME_ROUND_COLORS")=="1"then
+            return ({[.3]=.30000001192092896,[.7]=.69999998807907104,[.2]=.20000000298023224,[.8]=.80000001192092896})[value]or value
+        end
+        return value
+    end
     local object
     object=function(kind,parent,role)
         local f={kind=kind,parent=parent,role=role,scripts={},events={},points={},shown=true,text="",size=12,face="native",flags="",height=0}
@@ -108,8 +114,8 @@ function H.new(mode,skinPath)
         function f:GetText()return self.text end
         function f:SetMaxLines(n)self.maxLines=n end
         function f:SetTextColor(r,g,b,a)self.color={r,g,b,a or 1};if self.role=="headerText"then C.headerColors=C.headerColors+1 end end
-        function f:GetTextColor()if self.color then return unpack(self.color)end;return 1,.8,0,1 end
-        function f:GetVertexColor()if self.vertex then return unpack(self.vertex)end;return 1,1,1,1 end
+        function f:GetTextColor()local c=self.color or {1,.8,0,1};return channel(c[1]),channel(c[2]),channel(c[3]),channel(c[4])end
+        function f:GetVertexColor()local c=self.vertex or {1,1,1,1};return channel(c[1]),channel(c[2]),channel(c[3]),channel(c[4])end
         function f:SetVertexColor(...)self.vertex={...};C.textureWrites=C.textureWrites+1;if self.role=="buttonArt"then C.buttonColors=C.buttonColors+1 end end
         function f:IsDesaturated()return self.desaturated or false end
         function f:SetDesaturated(v)self.desaturated=v;C.textureWrites=C.textureWrites+1 end

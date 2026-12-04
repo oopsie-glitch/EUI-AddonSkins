@@ -120,7 +120,9 @@ local function DefineSkin()
             local cr,cg,cb,ca
             if text then cr,cg,cb,ca = region:GetTextColor() else cr,cg,cb,ca = region:GetVertexColor() end
             if Secret(cr) or Secret(cg) or Secret(cb) or Secret(ca) then return end
-            if cr ~= r or cg ~= g or cb ~= b or ca ~= a then
+            -- Native colour channels can round through single precision.
+            if math.abs(cr-r) > 0.000001 or math.abs(cg-g) > 0.000001
+                or math.abs(cb-b) > 0.000001 or math.abs(ca-a) > 0.000001 then
                 if text then region:SetTextColor(r,g,b,a) else region:SetVertexColor(r,g,b,a) end
             end
         end

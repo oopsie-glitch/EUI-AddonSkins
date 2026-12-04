@@ -77,12 +77,21 @@ jobs:
           r=subprocess.run(["luajit","tests/shortestpath_tracker_chrome_spec.lua"],env=env,capture_output=True,text=True)
           assert r.returncode!=0 and "current EUI accent" in r.stderr,r.stderr[-2000:]
           print("Confirmed approved candidate fails new header accent regression")
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/2c515e5218c24c9587ba5b7b008858b1890d4389/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua",timeout=40) as r:
+              Path("/tmp/spf-chrome-unrounded.lua").write_bytes(r.read())
+          env.update(SPF_CHROME_SKIN="/tmp/spf-chrome-unrounded.lua",SPF_CHROME_ROUND_COLORS="1")
+          r=subprocess.run(["luajit","tests/shortestpath_tracker_chrome_spec.lua"],env=env,capture_output=True,text=True)
+          assert r.returncode!=0 and "unchanged explicit refresh" in r.stderr,r.stderr[-2000:]
+          print("Confirmed exact colour comparison fails native precision round-trip regression")
           PY
           for version in 154 155; do
             for core in 178 179; do
               SPF_TRACKER_SOURCE="/tmp/spf-tracker-$version" SPF_TRACKER_CORE="/tmp/spf-tracker-core-$core" luajit tests/shortestpath_tracker_chrome_spec.lua
             done
           done
+      - name: Rounded native colour channels remain idempotent
+        run: |
+          EUI_TEST_ROOT="$GITHUB_WORKSPACE" SPF_TRACKER_SOURCE=/tmp/spf-tracker-155 SPF_TRACKER_CORE=/tmp/spf-tracker-core-179 SPF_TRACKER_NATIVE=/tmp/spf-tracker-native EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua SPF_CHROME_ROUND_COLORS=1 luajit tests/shortestpath_tracker_chrome_spec.lua
       - name: Optional cosmetic component ownership guards
         run: |
           export EUI_TEST_ROOT="$GITHUB_WORKSPACE"

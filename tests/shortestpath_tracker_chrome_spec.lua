@@ -7,7 +7,7 @@ local text,button,bar=root.Header.Text,root.Header.MinimizeButton,root.scrollBar
 local function rgb(region,r,g,b,vertex)
     local cr,cg,cb
     if vertex then cr,cg,cb=region:GetVertexColor()else cr,cg,cb=region:GetTextColor()end
-    assert(cr==r and cg==g and cb==b,"current EUI accent on header/owned icon")
+    assert(math.abs(cr-r)<.000001 and math.abs(cg-g)<.000001 and math.abs(cb-b)<.000001,"current EUI accent on header/owned icon")
 end
 rgb(text,.3,.7,.5)
 local case=os.getenv("SPF_CHROME_CASE")

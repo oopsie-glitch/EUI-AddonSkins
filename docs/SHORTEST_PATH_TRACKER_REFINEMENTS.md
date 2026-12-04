@@ -1,6 +1,6 @@
 # Journey Tracker final visual refinements
 
-Draft PR #114. Approved baseline: `b29f081670b13b8a88d70d0ca7949d98afd98c85`. Measured runtime: `2c515e5218c24c9587ba5b7b008858b1890d4389`. The follow-up expands tests and records this report without changing runtime.
+Draft PR #114. Approved baseline: `b29f081670b13b8a88d70d0ca7949d98afd98c85`. Measured runtime: `2c515e5218c24c9587ba5b7b008858b1890d4389`. The initial follow-up expanded tests/documentation. A final refinement adds a one-millionth color-channel comparison tolerance so native single-precision round trips cannot cause redundant writes; intended colors and all geometry are unchanged.
 
 ## Ownership and lifecycle
 
@@ -65,6 +65,7 @@ Four SPF/Core combinations execute actual SPF construction, Core section code, n
 
 Regressions prove:
 - Approved candidate fails the new header-accent assertion; refinement passes.
+- The first refinement's exact comparisons fail a modeled native single-precision round-trip/unchanged-refresh test. The final precision guard passes, preventing needless writes without a setter hook or per-tick cache.
 - Same 4-unit/.3 grip as Nearby; native track/arrow/thumb artwork remains hidden after hover/pressed/disabled atlas writes.
 - Native header click collapses/expands; both native atlas states retain accent without re-color hooks.
 - Header content/font/size/anchors, native controls/scripts and mouse targets remain owned by native code.

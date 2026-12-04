@@ -48,3 +48,5 @@ Confirm the compact ribbon and thin line are visually balanced at the user's UI 
 ## New release recheck
 
 SPF 1.52.0 tag resolves to f36fc142058217321748b85bc080b9ec02e7ee25; ForeverCore 1.18.1 to c2eccb31142f6c3ebee44626ca7f2cbd36c9e2ea. Compass.lua and APIKit.lua are byte-identical to the preceding verified releases. Compass settings retain the same public callbacks. Loader.OnReady adds an optional folder parameter; the existing one-argument call remains supported. The source matrix now includes these releases (four SPF × four Core revisions), and initial measurements use the latest pair. No runtime version gate or discovery change is needed.
+
+Retention-only checks disable/flush LuaJIT after CPU/theme timing, then warm and repeat the same native refresh batch before/after collection. Earlier source runs showed a 7.48 KiB compiler-trace allocation despite fixed UI resources; compiler cache growth is not attributed to the skin. Timing still uses LuaJIT for native, approved and refined comparisons; retained-Lua results explicitly exclude that compiler cache.

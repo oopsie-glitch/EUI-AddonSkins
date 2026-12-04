@@ -278,7 +278,8 @@ if mode=="skin" then
     assert(fill().hidden and root.ticks[1].label.face=="native.ttf" and root.ticks[1].label.tint[2]==.82)
     module.settingsAppearance.set("enabled",true)
     local stable=snapshot()
-    -- Warm and measure the SAME loop function: a different loop site compiles a fresh LuaJIT trace.
+    -- CPU timings above use LuaJIT. Isolate retained Lua state from its nondeterministic trace cache here.
+    if jit then jit.off();jit.flush() end
     local function nativeBatch() for _=1,5000 do native.RefreshCompass() end end
     nativeBatch();nativeBatch()
     collectgarbage("collect");local mem=collectgarbage("count")

@@ -30,7 +30,8 @@ local function DefineSkin()
         end
         local function Read(key)
             local db = EUIAddonSkinsDB and EUIAddonSkinsDB.shortestPathCompass
-            local value = type(db) == "table" and db[key]
+            local value
+            if type(db) == "table" then value = db[key] end
             if key == "enabled" then return value ~= false end
             if not Number(value) then return 0 end
             return math.max(0, math.min(100, value))

@@ -5,12 +5,13 @@ function H.new(mode,skinPath)
     local source=assert(os.getenv("SPF_TRACKER_SOURCE"))
     local core=assert(os.getenv("SPF_TRACKER_CORE"))
     local native=assert(os.getenv("SPF_TRACKER_NATIVE"))
-    local C={frames=0,textures=0,fontstrings=0,hooks=0,callbacks=0,skinCallbacks=0,fontWrites=0,textureWrites=0,
+    local C={headerColors=0,buttonColors=0,scrollHelperCalls=0,frames=0,textures=0,fontstrings=0,hooks=0,callbacks=0,skinCallbacks=0,fontWrites=0,textureWrites=0,
         layoutCalls=0,metrics=0,lineHeightWrites=0,blockHeightWrites=0,events=0}
     local env=setmetatable({},{__index=_G});env._G=env
     local function mix(t,...)for i=1,select("#",...)do for k,v in pairs(select(i,...) or {})do t[k]=v end end;return t end
     env.table=setmetatable({wipe=function(t)for k in pairs(t)do t[k]=nil end end},{__index=table})
     env.Mixin=mix;env.CreateFromMixins=function(...)return mix({},...)end
+    env.GenerateClosure=function(fn,self)return function(...)return fn(self,...)end end
     env.EnumUtil={MakeEnum=function(...)local t={};for i=1,select("#",...)do t[select(i,...)]=i end;return t end}
     env.ObjectiveTrackerSlidingMixin={EndSlide=function()end}
     env.OBJECTIVE_DASH_STYLE_SHOW=1;env.OBJECTIVE_DASH_STYLE_HIDE=2;env.OBJECTIVE_DASH_STYLE_HIDE_AND_COLLAPSE=3
@@ -42,6 +43,7 @@ function H.new(mode,skinPath)
     local object
     object=function(kind,parent,role)
         local f={kind=kind,parent=parent,role=role,scripts={},events={},points={},shown=true,text="",size=12,face="native",flags="",height=0}
+        if parent and (kind=="FontString"or kind=="Texture")then parent.regions=parent.regions or {};table.insert(parent.regions,f)end
         if kind=="FontString"then C.fontstrings=C.fontstrings+1 elseif kind=="Texture"then C.textures=C.textures+1 else C.frames=C.frames+1 end
         function f:GetObjectType()return self.kind end
         function f:IsProtected()return self.protected or false end
@@ -105,7 +107,15 @@ function H.new(mode,skinPath)
         function f:SetText(s)self.text=s or ""end
         function f:GetText()return self.text end
         function f:SetMaxLines(n)self.maxLines=n end
-        function f:SetTextColor(r,g,b)self.color={r,g,b}end
+        function f:SetTextColor(r,g,b,a)self.color={r,g,b,a or 1};if self.role=="headerText"then C.headerColors=C.headerColors+1 end end
+        function f:GetTextColor()if self.color then return unpack(self.color)end;return 1,.8,0,1 end
+        function f:GetVertexColor()if self.vertex then return unpack(self.vertex)end;return 1,1,1,1 end
+        function f:SetVertexColor(...)self.vertex={...};C.textureWrites=C.textureWrites+1;if self.role=="buttonArt"then C.buttonColors=C.buttonColors+1 end end
+        function f:IsDesaturated()return self.desaturated or false end
+        function f:SetDesaturated(v)self.desaturated=v;C.textureWrites=C.textureWrites+1 end
+        function f:GetAlpha()return self.alpha or 1 end
+        function f:SetAlpha(a)self.alpha=a;C.textureWrites=C.textureWrites+1 end
+        function f:GetRegions()return unpack(self.regions or {})end
         function f:GetFont()return self.face,self.size,self.flags end
         function f:SetFont(face,size,flags)self.face,self.size,self.flags=face,size,flags;C.fontWrites=C.fontWrites+1 end
         function f:SetScript(k,fn)self.scripts[k]=fn end
@@ -134,9 +144,18 @@ function H.new(mode,skinPath)
         if template=="ObjectiveTrackerModuleTemplate"then
             mix(f,env.ObjectiveTrackerModuleMixin)
             f.Header=object("Frame",f);f.Header.height=25
-            f.Header.Text=object("FontString",f.Header);f.Header.Text.size=14
+            f.Header.Text=object("FontString",f.Header,"headerText");f.Header.Text.size=14
             f.Header.Background=object("Texture",f.Header);f.Header.Background.atlas="UI-QuestTracker-Secondary-Objective-Header"
             f.Header.MinimizeButton=object("Button",f.Header)
+            local button=f.Header.MinimizeButton
+            button.normal=object("Texture",button,"buttonArt");button.normal.atlas="ui-questtrackerbutton-secondary-collapse"
+            button.pushed=object("Texture",button,"buttonArt");button.pushed.atlas="ui-questtrackerbutton-secondary-collapse-pressed"
+            button.highlight=object("Texture",button,"buttonArt");button.highlight.atlas="ui-questtrackerbutton-yellow-highlight"
+            function button:GetNormalTexture()return self.normal end
+            function button:GetPushedTexture()return self.pushed end
+            function button:GetHighlightTexture()return self.highlight end
+            mix(f.Header,env.ObjectiveTrackerModuleHeaderMixin)
+            f.Header:OnLoad()
             f.Header.PlayAddAnimation=no
             f.ContentsFrame=object("Frame",f);f.ContentsFrame.width=width-18
             f.ContentsFrame:SetPoint("TOPLEFT",f.Header,"BOTTOMLEFT",0,0)
@@ -145,7 +164,7 @@ function H.new(mode,skinPath)
             for _,k in ipairs({"UpdateCachedOrderList","CheckCachedBlocks","MarkTimerBarsUnused","MarkProgressBarsUnused",
                 "MarkRightEdgeFramesUnused","ClearFanfares","RemoveBlockFromCache","OnFreeBlock"})do f[k]=no end
             function f:CanFitBlock()return true end -- actual core allows all rows in a scrollable section
-            function f:IsCollapsed()return collapsed end
+            function f:IsCollapsed()return self.isCollapsed==true end
             local updateHeight=f.UpdateHeight
             function f:UpdateHeight()
                 updateHeight(self)
@@ -183,11 +202,60 @@ function H.new(mode,skinPath)
         t[k]=function(...)local result=original(...);C.callbacks=C.callbacks+1;fn(...);return result end
     end
     env.GameTooltip={Hide=no}
+    env.PlaySound=no;env.SOUNDKIT={IG_MAINMENU_OPTION_CHECKBOX_ON=1}
+    env.ButtonStateBehaviorMixin={}
+    env.TextureKitConstants={UseAtlasSize=true}
+    local nativeFile=io.open(native.."/Minimal.lua")
+    if nativeFile then nativeFile:close();loadIn(native.."/Minimal.lua")end
+    local function scrollbar(owner)
+        local bar=object("EventFrame",owner);bar:SetWidth(8)
+        bar.Track=object("Frame",bar);bar.Back=object("EventButton",bar);bar.Forward=object("EventButton",bar)
+        bar.Track.Thumb=object("EventButton",bar.Track);local thumb=bar.Track.Thumb
+        for _,k in ipairs({"Begin","Middle","End"})do
+            bar.Track[k]=object("Texture",bar.Track);bar.Track[k].atlas="minimal-scrollbar-track-"..k:lower()
+            thumb[k]=object("Texture",thumb);thumb[k].atlas="minimal-scrollbar-small-thumb-"..k:lower()
+        end
+        for _,k in ipairs({"Back","Forward"})do bar[k].Texture=object("Texture",bar[k]);bar[k].Texture.atlas="minimal-scrollbar-arrow-top"end
+        if env.MinimalScrollBarThumbScriptsMixin then
+            mix(thumb,env.MinimalScrollBarThumbScriptsMixin)
+            for _,k in ipairs({"Begin","Middle","End"})do
+                thumb["up"..k.."Texture"]="minimal-scrollbar-small-thumb-"..k:lower()
+                thumb["over"..k.."Texture"]="minimal-scrollbar-small-thumb-"..k:lower().."-over"
+                thumb["down"..k.."Texture"]="minimal-scrollbar-small-thumb-"..k:lower().."-down"
+            end
+            function thumb:IsEnabled()return not self.disabled end
+            for _,k in ipairs({"Back","Forward"})do
+                local step=bar[k];mix(step,env.MinimalScrollBarStepperScriptsMixin)
+                step.normalTexture="minimal-scrollbar-arrow-top";step.overTexture="minimal-scrollbar-arrow-top-over";step.downTexture="minimal-scrollbar-arrow-top-down"
+                function step:IsEnabled()return not self.disabled end
+            end
+        end
+        return bar
+    end
+    local ffd=setmetatable({},{__mode="k"})
+    local WSkin={}
+    local function SolidTex(f,layer,r,g,b,a)local t=f:CreateTexture(nil,layer);t:SetColorTexture(r,g,b,a);return t end
+    local scrollPath=os.getenv("EUI_SCROLL_SOURCE")
+    if scrollPath then
+        local file=assert(io.open(scrollPath));local code=file:read("*a");file:close()
+        local body=assert(code:match("(function WSkin.ScrollBar%(sb, keepSteppers%).-\nend)"),"actual EUI ScrollBar body")
+        local e={WSkin=WSkin,GetFFD=function(f)ffd[f]=ffd[f]or{};return ffd[f]end,
+            SolidTex=SolidTex,FadeRegions=function(f)for _,r in ipairs({f:GetRegions()})do r:SetAlpha(0)end end}
+        setmetatable(e,{__index=_G});setfenv(assert(loadstring(body)),e)()
+    else
+        function WSkin.ScrollBar(bar)
+            if bar:IsForbidden()or ffd[bar]then return end;ffd[bar]=true
+            for _,f in ipairs({bar.Back,bar.Forward,bar.Track,bar.Track.Thumb})do for _,r in ipairs({f:GetRegions()})do r:SetAlpha(0)end end
+            local thumb=bar.Track.Thumb;local t=SolidTex(thumb,"ARTWORK",1,1,1,.3)
+            t:SetPoint("TOP",thumb,"TOP",0,0);t:SetPoint("BOTTOM",thumb,"BOTTOM",0,0);t:SetWidth(4)
+        end
+    end
     local host={}
     function host.Attach(f,_,contract)
         if combat then return end
         if host.IsAttached(f)then return end
         f.parentContainer=parent;f:SetParent(parent);f.scrollFrame=object("Frame",f);f.trackerScrollable=true
+        f.scrollBar=scrollbar(f)
         f.trackerClick=contract and contract.click;f.trackerMenu=contract and contract.menu
         f:MarkDirty()
     end
@@ -203,6 +271,7 @@ function H.new(mode,skinPath)
         assert(available());module={};install({
             GetPanelColor=function()if palette then return .14,.15,.16,1 end;return .1,.12,.13,1 end,
             GetAccentColor=function()if palette then return .7,.3,.2 end;return .3,.7,.5 end,
+            ScrollBar=function(bar)C.scrollHelperCalls=C.scrollHelperCalls+1;return WSkin.ScrollBar(bar)end,
             GetFont=function()return "eui",""end,OnLooksChanged=function(fn)looks[#looks+1]=fn end},module)
     end
     loadIn(rootPath.."/EUIAddonSkins/Widgets.lua","EUIAddonSkins",skinNS)
@@ -264,7 +333,7 @@ function H.new(mode,skinPath)
         spf.RefreshTracker();flush()
     end
     function out.header(i)root:SetHeader("Journey "..i.." · 400 yd")end
-    function out.collapse(value)collapsed=value;root:MarkDirty();flush()end
+    function out.collapse(value)collapsed=value;root:SetCollapsed(value);flush()end
     function out.theme(i)palette=i%2==0;for _,fn in ipairs(looks)do fn()end end
     function out.opacity(i)if module then module.settingsAppearance.set("opacity",({0,25,75,100})[i%4+1])end end
     function out.resize(w)width=w;root.ContentsFrame.width=w-18;root:MarkDirty();flush()end

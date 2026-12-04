@@ -41,3 +41,15 @@ for target,name in (("Module.lua","Blizzard_ObjectiveTrackerModule.lua"),("Block
         data=response.read()
     (native/target).write_bytes(data)
     print("Native layout pin b401e0332adfbf0460d319b06d8ea29279a941f1",name,hashlib.sha256(data).hexdigest())
+
+# Cosmetic contracts: native state writes and the public EUI scrollbar helper, test-only.
+for target,repo,pin,name in (
+    ("Minimal.lua","Gethe/wow-ui-source","b401e0332adfbf0460d319b06d8ea29279a941f1","Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/MinimalScrollBar.lua"),
+    ("Minimal.xml","Gethe/wow-ui-source","b401e0332adfbf0460d319b06d8ea29279a941f1","Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/MinimalScrollBar.xml"),
+    ("Header.xml","Gethe/wow-ui-source","b401e0332adfbf0460d319b06d8ea29279a941f1","Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTrackerModule.xml"),
+    ("EUI.lua","EllesmereGaming/EllesmereUI","026ded5196656833c4ab88798e39c2cb37303fab","EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua"),
+):
+    with urlopen(f"https://raw.githubusercontent.com/{repo}/{pin}/{name}",timeout=40) as response:
+        data=response.read()
+    (native/target).write_bytes(data)
+    print("Cosmetic contract source",target,pin,hashlib.sha256(data).hexdigest())

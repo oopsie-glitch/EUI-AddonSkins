@@ -3,8 +3,9 @@ import json,os,statistics,subprocess
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 env=dict(os.environ,EUI_TEST_ROOT=str(root),SPF_TRACKER_SOURCE="/tmp/spf-tracker-155",SPF_TRACKER_CORE="/tmp/spf-tracker-core-179",SPF_TRACKER_NATIVE="/tmp/spf-tracker-native")
+baseline=os.getenv("SPF_BENCH_BASELINE","/tmp/spf-layout-approved.lua")
 all_trials={}
-for name,mode,skin in (("native","native","/tmp/spf-layout-approved.lua"),("approved","baseline","/tmp/spf-layout-approved.lua"),("corrected","candidate",str(root/"EUIAddonSkins/Skins/ShortestPathForeverTracker.lua"))):
+for name,mode,skin in (("native","native",baseline),("approved","baseline",baseline),("corrected","candidate",str(root/"EUIAddonSkins/Skins/ShortestPathForeverTracker.lua"))):
     trials=[]
     for trial in range(5):
         e=dict(env,SPF_BENCH_MODE=mode,SPF_LAYOUT_SKIN=skin)

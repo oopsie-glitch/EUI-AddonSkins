@@ -20,6 +20,7 @@ local function DefineSkin()
         local events = CreateFrame("Frame")
         local Refresh
         local layoutBound, layoutWarned = false, false
+        local scrollChrome, headerColor, buttonColors
         local function Secret(value)
             return (canaccessvalue and not canaccessvalue(value)) or (issecretvalue and issecretvalue(value))
         end
@@ -115,11 +116,123 @@ local function DefineSkin()
             -- Coalesces with initial attachment; an already visible section needs one native rebuild.
             root:MarkDirty()
         end
+        local function SameColor(region, r, g, b, a, text)
+            local cr,cg,cb,ca
+            if text then cr,cg,cb,ca = region:GetTextColor() else cr,cg,cb,ca = region:GetVertexColor() end
+            if Secret(cr) or Secret(cg) or Secret(cb) or Secret(ca) then return end
+            if cr ~= r or cg ~= g or cb ~= b or ca ~= a then
+                if text then region:SetTextColor(r,g,b,a) else region:SetVertexColor(r,g,b,a) end
+            end
+        end
+        local function CaptureColor(region, text)
+            if not Allowed(region, text and "FontString" or "Texture") then return end
+            local r,g,b,a
+            if text then
+                if not region.GetTextColor or not region.SetTextColor then return end
+                r,g,b,a = region:GetTextColor()
+            else
+                if not region.GetVertexColor or not region.SetVertexColor or not region.IsDesaturated
+                    or not region.SetDesaturated then return end
+                r,g,b,a = region:GetVertexColor()
+            end
+            if Secret(r) or Secret(g) or Secret(b) or Secret(a) then return end
+            local desaturated = false
+            if not text then desaturated = region:IsDesaturated() end
+            if Secret(desaturated) then return end
+            return {region=region,r=r,g=g,b=b,a=a,desaturated=desaturated}
+        end
+        local function HeaderColors(r,g,b, restore)
+            if not headerColor and not restore then headerColor = CaptureColor(header.Text, true) end
+            if headerColor and headerColor.region == header.Text then
+                local c = headerColor
+                SameColor(c.region, restore and c.r or r, restore and c.g or g,
+                    restore and c.b or b, c.a, true)
+            end
+            if buttonColors == nil and not restore then
+                buttonColors = false
+                local button = header.MinimizeButton
+                if Allowed(button, "Button") and button:GetParent() == header then
+                    local colors = {}
+                    for _, getter in ipairs({"GetNormalTexture","GetPushedTexture","GetHighlightTexture"}) do
+                        local region = button[getter] and button[getter](button)
+                        local atlas = Allowed(region, "Texture") and region.GetAtlas and region:GetAtlas()
+                        if Secret(atlas) or type(atlas) ~= "string" or
+                            not (atlas:match("^ui%-questtrackerbutton%-secondary%-collapse")
+                                or atlas:match("^ui%-questtrackerbutton%-secondary%-expand")
+                                or atlas == "ui-questtrackerbutton-yellow-highlight")
+                            or region:GetParent() ~= button then return end
+                        local color = CaptureColor(region)
+                        if not color then return end
+                        colors[#colors+1] = color
+                    end
+                    buttonColors = colors
+                end
+            end
+            if buttonColors then
+                local button = header.MinimizeButton
+                for _, c in ipairs(buttonColors) do
+                    local region = c.region
+                    if Allowed(region, "Texture") and Allowed(button, "Button") and button:GetParent() == header
+                        and region:GetParent() == button then
+                        local desaturated = region:IsDesaturated()
+                        local target = true
+                        if restore then target = c.desaturated end
+                        if not Secret(desaturated) and desaturated ~= target then region:SetDesaturated(target) end
+                        SameColor(region, restore and c.r or r, restore and c.g or g, restore and c.b or b, c.a)
+                    end
+                end
+            end
+        end
+        local function Alpha(region, value)
+            if not Allowed(region, "Texture") or not region.GetAlpha then return end
+            local alpha = region:GetAlpha()
+            if not Secret(alpha) and alpha ~= value then region:SetAlpha(value) end
+        end
+        local function ScrollChrome(restore)
+            if scrollChrome == nil and not restore and type(S.ScrollBar) == "function" then
+                -- Core creates this MinimalScrollBar only for this section at completed attachment.
+                scrollChrome = false
+                local bar = root.scrollBar
+                if not (Allowed(bar, "Frame") or Allowed(bar, "EventFrame")) or bar:GetParent() ~= root then return end
+                local track, back, forward = bar.Track, bar.Back, bar.Forward
+                local thumb = track and track.Thumb
+                if not Allowed(track, "Frame") or track:GetParent() ~= bar
+                    or not (Allowed(back, "Button") or Allowed(back, "EventButton")) or back:GetParent() ~= bar
+                    or not (Allowed(forward, "Button") or Allowed(forward, "EventButton")) or forward:GetParent() ~= bar
+                    or not (Allowed(thumb, "Button") or Allowed(thumb, "EventButton")) or thumb:GetParent() ~= track then return end
+                local saved, added = {}, {}
+                for _, host in ipairs({track,back,forward,thumb}) do
+                    for _, region in ipairs({host:GetRegions()}) do
+                        if not Allowed(region, "Texture") or region:GetParent() ~= host
+                            or not region.GetAlpha or not region.GetAtlas then return end
+                        local atlas, alpha = region:GetAtlas(), region:GetAlpha()
+                        if Secret(atlas) or Secret(alpha) or type(atlas) ~= "string"
+                            or not atlas:match("^!?minimal%-scrollbar%-") then return end
+                        saved[region] = alpha
+                    end
+                end
+                S.ScrollBar(bar) -- Same helper as Nearby Services: 4px white/.3 grip, hidden track/arrow art.
+                for _, region in ipairs({thumb:GetRegions()}) do
+                    if saved[region] == nil and Allowed(region, "Texture") and region:GetParent() == thumb then
+                        local alpha = region:GetAlpha()
+                        if not Secret(alpha) then added[region] = alpha end
+                    end
+                end
+                if next(added) then scrollChrome = {bar=bar,saved=saved,added=added}
+                else for region,alpha in pairs(saved) do Alpha(region,alpha) end end
+            end
+            if scrollChrome and root.scrollBar == scrollChrome.bar and scrollChrome.bar:GetParent() == root then
+                for region,alpha in pairs(scrollChrome.saved) do Alpha(region, restore and alpha or 0) end
+                for region,alpha in pairs(scrollChrome.added) do Alpha(region, restore and 0 or alpha) end
+            end
+        end
         local function Restore()
             if not active or not Allowed(root, "Frame") then return end
             if fill then fill:Hide(); accent:Hide() end
             if Owns() then
                 Font()
+                HeaderColors(nil,nil,nil,true)
+                ScrollChrome(true)
                 if nativeArt and nativeArt:GetParent() == header then
                     nativeArt:SetAtlas(artAtlas)
                 end
@@ -166,6 +279,8 @@ local function DefineSkin()
                 accent:SetColorTexture(ar,ag,ab,1)
                 last.ar,last.ag,last.ab = ar,ag,ab
             end
+            HeaderColors(ar,ag,ab)
+            ScrollChrome()
             local face, flags = S.GetFont()
             Font(face, flags)
             if not active then fill:Show(); accent:Show() end

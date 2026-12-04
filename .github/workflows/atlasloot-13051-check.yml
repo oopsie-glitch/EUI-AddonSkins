@@ -1,0 +1,15 @@
+name: AtlasLoot 13051 compatibility
+on:
+  push:
+    branches: [skin/atlasloot-13051-compat]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 scripts/inspect_atlasloot_13051.py

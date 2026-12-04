@@ -69,6 +69,7 @@ N = necessary identity/API/client/mode guard; R = replaceable version gate corre
 | [RXPGuides.lua](../EUIAddonSkins/Skins/RXPGuides.lua) | RXP.LoadActiveTheme API; scoped app IDs, theme/owned UI callbacks. | N |
 | [Scrap.lua](../EUIAddonSkins/Skins/Scrap.lua) | Scrap namespace; optional Sushi-3.2 and CustomTutorials-2.1 API identities. | N |
 | [ShortestPathForever.lua](../EUIAddonSkins/Skins/ShortestPathForever.lua) | Forever client family; replace exact 1.51.4 gate with verified parent, atlas, object methods and independent component structures. | R → N |
+| [ShortestPathForeverCompass.lua](../EUIAddonSkins/Skins/ShortestPathForeverCompass.lua) | Forever client family; complete owned named compass and child contract; supported native settings/public API discovery; no numeric addon version restriction. Anonymous Direction Arrow remains native. | N |
 | [ShortestPathForeverTracker.lua](../EUIAddonSkins/Skins/ShortestPathForeverTracker.lua) | Forever client family; public host Attach/IsAttached; exact SPF section and line template; owned header/viewport. No addon version restriction; incompatible tracker remains native. | N |
 | [Simulationcraft.lua](../EUIAddonSkins/Skins/Simulationcraft.lua) | AceAddon Simulationcraft and GetMainFrame API. | N |
 | [Spy.lua](../EUIAddonSkins/Skins/Spy.lua) | Spy.CreateMainWindow API; owner-scoped Ace registry and dialogs. | N |
@@ -104,3 +105,5 @@ Coverage includes future v99.0.0 with unchanged UI, root ownership/surface rejec
 Five fresh LuaJIT states per configuration, JIT disabled, compare native, approved pre-fix f543129 and corrected skin using identical fixtures and workloads. Both skinned configurations keep the full approved checkbox, chrome, restoration and action assertions enabled; the historical visual-assertion bypass is not used for this comparison. Results are reported in PR #114 and CI output; no host timing is an in-game performance claim. Full package validation covers Retail/Forever manifests and all existing registered suites; it does not prove all third-party combinations in a client.
 
 In-game review: both SPF releases; existing approved appearance; first open and late map load; gamepad map closed/open behavior; checkboxes/search/scrolling; theme/opacity; reload/combat; missing optional components should retain native behavior. Keep unrelated draft PRs and upstream repositories unchanged.
+
+Compass extension: the current catalog contains 53 factories. The historical audit baseline above is retained; the added compass uses capability and ownership checks, not release-number acceptance gates.

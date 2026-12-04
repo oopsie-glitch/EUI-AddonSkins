@@ -19,5 +19,5 @@ assert 'if surfaces ~= 1 then Notice(); return end' in skin
 assert 'if list and type(content.SetHeight) == "function"' in skin
 assert 'if search then SearchChrome(search) end' in skin
 assert 'local function Child(f, region, kind)' in skin
-assert len(catalog)==52
+assert len(catalog)==53
 print("Compatibility inventory checked:",len(catalog),"factories;",len(runtime),"runtime Lua files; no numeric addon metadata acceptance gates")

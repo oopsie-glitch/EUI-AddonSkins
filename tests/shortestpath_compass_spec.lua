@@ -93,7 +93,7 @@ env.Settings={}
 local settingsSource=read(assert(os.getenv("SPF_COMPASS_NATIVE")).."/Settings.lua")
 local settingFunction=assert(settingsSource:match("(function Settings.SetOnValueChangedCallback%([^\n]+\n.-\nend)"))
 setfenv(assert(loadstring(settingFunction)),env)()
-env.Settings.GetSetting=function() return registered and {} end
+env.Settings.GetSetting=function() return registered and {GetValue=function() return native.db.compass end} end
 local function signal()
     for _,entry in ipairs(settings.ShortestPathForever_compass or {}) do
         if entry.live then entry.fn(entry.owner,{},true) end
@@ -130,6 +130,7 @@ local function same(a,b) for k,v in pairs(a) do assert(v==b[k],"resource/write d
 local function fill()
     for _,object in ipairs(frames) do if object.sublevel==-2 then return object end end
 end
+if case=="nativeoff" then native.db.compass=false end
 if case=="late" or case=="protected" or case=="optional" then native.RefreshCompass() end
 if case=="protected" then c.root().protected=true end
 if case=="optional" then c.root().Time.kind="foreign" end
@@ -143,7 +144,17 @@ if case=="disabled" then flush();assert(not fill() and counts.settings==0 and co
 if mode=="skin" then
     flush()
     if case=="protected" then assert(not fill());print("PASS protected compass kept native");return end
-    if case=="worldlate" then
+    if case=="nativeoff" then
+        registered=true;ready();flush()
+        assert(counts.settings==5 and counts.subscription==0 and not fill())
+        local count=counts.timers
+        for _=1,1000 do revision=revision+1;hub.Queue() end
+        assert(counts.timers==count,"native compass off must not add journey dispatches")
+        native.db.compass=true;signal();flush()
+        assert(counts.subscription==1)
+        native.RefreshCompass();revision=revision+1;hub.Queue();flush()
+        assert(fill() and counts.settings==0 and counts.subscription==0)
+    elseif case=="worldlate" then
         registered=true
         event("PLAYER_ENTERING_WORLD") -- ours may run before native heading-only construction
         native.RefreshCompass()

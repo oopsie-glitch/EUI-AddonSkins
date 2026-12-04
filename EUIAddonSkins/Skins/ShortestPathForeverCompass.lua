@@ -157,9 +157,14 @@ local function DefineSkin()
             end
             local api = _G.ShortestPathForever and _G.ShortestPathForever.API
             -- SPF's settings are registered by ns.Init after its saved variables and modules are ready.
-            if not subscribed and type(api) == "table" and type(api.Subscribe) == "function"
-                and Settings and type(Settings.GetSetting) == "function"
-                and Settings.GetSetting("ShortestPathForever_compass") then
+            local setting = Settings and type(Settings.GetSetting) == "function"
+                and Settings.GetSetting("ShortestPathForever_compass")
+            local shown = setting and type(setting.GetValue) == "function" and setting:GetValue()
+            local watchJourney = not Secret(shown) and shown == true
+            if not watchJourney and unsubscribe then
+                unsubscribe(); unsubscribe, subscribed = nil, false
+            end
+            if watchJourney and not subscribed and type(api) == "table" and type(api.Subscribe) == "function" then
                 unsubscribe = api.Subscribe(Queue)
                 subscribed = true
             end

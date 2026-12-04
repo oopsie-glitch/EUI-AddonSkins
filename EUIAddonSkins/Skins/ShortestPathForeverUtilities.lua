@@ -263,7 +263,14 @@ local function DefineSkin()
             C_Timer.After(0,function() queued=false;Bind() end)
         end
         events:RegisterEvent("PLAYER_ENTERING_WORLD")
-        events:SetScript("OnEvent",function(_,event) events:UnregisterEvent(event);Bind() end)
+        events:SetScript("OnEvent",function(_,event)
+            events:UnregisterEvent(event)
+            Bind()
+            -- A known list may acquire rows while cosmetics are deferred in combat.
+            if event=="PLAYER_REGEN_ENABLED" then
+                for _,c in ipairs(contexts) do if c.root and Owns(c) then Rows(c,false) end end
+            end
+        end)
         local loader=_G.ForeverCoreLoader
         if loader and type(loader.OnReady)=="function" then loader.OnReady(QueueBind) end
         module.refresh=function()

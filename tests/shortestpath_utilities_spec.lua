@@ -267,6 +267,19 @@ if mode~="native" then
  else assert(scroll.ScrollBar.Back.regions[1]:GetAlpha()==1,"incompatible optional bar remains native") end
  assert(window.CloseButton.scripts.OnClick,"native close action")
 end
+if scenario=="warmcombat" then
+ combat=true
+ if kind=="farm" then c.grow(4);window:Hide();open() else c.waypoint(.504);c.find("Add map waypoint"):Click() end
+ assert(row(1),"native row constructed during combat")
+ if kind=="farm" then assert(row(1).normal.texture~="solid" or #body.kids>2)
+ else assert(row(1).Left:GetAlpha()==1,"combat-acquired row initially stays native") end
+ combat=false;fire("PLAYER_REGEN_ENABLED")
+ for _,b in ipairs(body.kids) do
+  if kind=="farm" then assert(b.normal.texture=="solid","combat-acquired check styled on recovery")
+  else assert(b.Left:GetAlpha()==0,"combat-acquired stop styled on recovery") end
+ end
+ print("PASS warm combat utility acquisition",kind);return
+end
 -- Use native handlers, controller and asynchronous native ordering jobs.
 if kind=="farm" then
  local firstRow=row(1);local glyph=firstRow.checkedArt.texture

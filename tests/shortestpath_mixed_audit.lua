@@ -60,6 +60,10 @@ for batch=1,5 do
  for _,key in ipairs({"objects","hooks","events"})do assert(after[key]==before[key],"mixed resource growth: "..key)end
 end
 print("MIXED_MEMORY_SAMPLES",table.concat(samples,","))
+if samples[5]-samples[1]>=16 then
+ local actions={function(i)tracker.replace(i%2==0 and 8 or 12,true);tracker.tick(i);tracker.overlap()end,function(i)compass.tick(i);if i%10==0 then compass.theme(i/10)end end,function(i)nearby.refresh();if i%10==0 then nearby.theme(i/10)end end,function(i)stops.refresh();if i%10==0 then stops.theme(i/10)end;stops.clean()end,function(i)farming.refresh();if i%10==0 then farming.theme(i/10)end;farming.clean()end}
+ for index,fn in ipairs(actions)do collectgarbage("collect");local a=collectgarbage("count");for i=1,1000 do fn(i)end;collectgarbage("collect");print("MIXED_ISOLATED",index,collectgarbage("count")-a)end
+end
 assert(samples[5]-samples[1]<16,"mixed retained-state growth: "..(samples[5]-samples[1]))
 tracker.module.settingsAppearance.set("opacity",25)
 compass.module.settingsAppearance.set("opacity",50)

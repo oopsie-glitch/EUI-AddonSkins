@@ -55,11 +55,11 @@ The dedicated Actions job runs:
 - Native upstream Journey Stops/Farming UI suites for each SPF fixture.
 - Actual upstream builder, command and row/action paths against all 16 SPF/Core combinations, with simultaneous windows, early/late/manual discovery, boot, combat deferral, protected roots, incompatible optional bars, future metadata, disabled and Retail cases.
 - Final native slice alpha, checkbox art/state, contained portrait, root dimensions, list growth/reuse, owned scrollbar and native actions.
-- Five independent interleaved LuaJIT-interpreter trials comparing native, first passing candidate and final activation, first opening, 1,000 reopenings, list refreshes, action-state cycles, theme/opacity requests and Farming status cycles.
+- Five independent interleaved LuaJIT-interpreter trials comparing native, first passing candidate and final activation, first opening, 1,000 reopenings, list refreshes, action-state cycles, alternating real theme/accent and opacity changes and Farming status cycles.
 - Warm object/hook growth and retained-state checks. The upstream fixture's assertion-log arrays are cleared before retained-memory sampling; client anchor doubles replace matching anchors as the native API does.
 - Full package regression suite, catalog/TOC validation, installation ZIP and independent downloaded-artifact byte verification.
 
-Hosted template objects and protected/secret flags are doubles, not captured client rendering. Native ScrollFrameTemplate C internals, actual drag/wheel feel, exact font metrics, live combat/taint and coexisting map addons require WoW verification. CPU/churn includes instrumentation; it is a controlled comparison, not live FPS or an in-game allocation measurement. Baseline native provider doubles allocate their own diagnostic records. No claimed performance approval before measurements complete.
+Hosted template objects and protected/secret flags are doubles, not captured client rendering. Native ScrollFrameTemplate C internals, actual drag/wheel feel, exact font metrics, live combat/taint and coexisting map addons require WoW verification. All source combinations retain functional and warm resource assertions; full timing workloads run in the dedicated five-trial latest-source comparison. CPU/churn includes instrumentation; it is a controlled comparison, not live FPS or an in-game allocation measurement. Baseline native provider doubles allocate their own diagnostic records. No claimed performance approval before measurements complete.
 
 ## In-game review
 

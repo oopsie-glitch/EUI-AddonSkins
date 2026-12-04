@@ -199,7 +199,9 @@ local cache=setmetatable({},{__mode="k"})
 local function GetFFD(f) cache[f]=cache[f] or {};return cache[f] end
 local function FadeRegions(f) for _,t in ipairs(f.regions) do if t.kind=="Texture" then t:SetAlpha(0) end end end
 local function SolidTex(f,layer,...) local t=f:CreateTexture(nil,layer);t:SetColorTexture(...);return t end
-local S={GetPanelColor=function() return .07,.075,.08,.92 end,GetAccentColor=function() return .15,.6,.7 end,GetFont=function() return "eui.ttf","OUTLINE" end,
+local themeState=0
+local S={GetPanelColor=function() if themeState==0 then return .07,.075,.08,.92 else return .095,.1,.11,.92 end end,
+ GetAccentColor=function() if themeState==0 then return .15,.6,.7 else return .7,.3,.2 end end,GetFont=function() return "eui.ttf","OUTLINE" end,
  FadeNineSlice=function(f) f:SetAlpha(0) end,OnLooksChanged=function(fn) looks[#looks+1]=fn end}
 ns.S=S
 local engine=read(nativePath.."/WindowEngine.lua")
@@ -345,6 +347,7 @@ local function states()
  for _,f in ipairs(c.frames) do if f.template=="SharedButtonSmallTemplate" then f:SetEnabled(false);f:SetEnabled(true) end end
 end
 local function theme()
+ themeState=1-themeState
  if mode~="native" then for _,fn in ipairs(looks) do callSkin(fn) end end
 end
 local function opacity(i) if mode~="native" then callSkin(module.settingsAppearance.set,"opacity",({0,25,75,100})[i%4+1]) end end
@@ -362,7 +365,10 @@ end
 for i=1,100 do reopen();refresh();states();theme();opacity(i);paint() end
 local baseline={};for k,v in pairs(count) do baseline[k]=v end
 local result={mode=mode,kind=kind,activation_ms=activation,first_ms=first}
-for _,item in ipairs({{"reopen",reopen},{"refresh",refresh},{"states",states},{"theme",theme},{"opacity",opacity},{"native_paint",paint}}) do result[item[1]]=measure(item[2],1000) end
+for _,item in ipairs({{"reopen",reopen},{"refresh",refresh},{"states",states},{"theme",theme},{"opacity",opacity},{"native_paint",paint}}) do
+ if os.getenv("SPF_UTILITIES_BENCH") then result[item[1]]=measure(item[2],1000)
+ else for i=1,20 do item[2](i) end end
+end
 assert(count.objects==baseline.objects and count.hooks==baseline.hooks and count.scriptHooks==baseline.scriptHooks,"warm object/hook growth")
 local walks=count.walks
 for i=1,1000 do refresh();states();paint() end
@@ -371,15 +377,17 @@ if mode~="native" then
  local writes=count.cosmeticWrites;for i=1,1000 do paint();states() end
  assert(count.cosmeticWrites==writes,"native enabled/status changes must do no skin writes")
  window:Hide();local hiddenWrites=count.cosmeticWrites
- for i=1,1000 do theme() end
+ for i=1,1001 do theme() end
  assert(count.cosmeticWrites==hiddenWrites,"hidden theme updates must defer paints")
  open()
+ local ar,ag,ab=S.GetAccentColor();local tr,tg,tb=window:GetTitleText():GetTextColor()
+ assert(tr==ar and tg==ag and tb==ab,"hidden theme color applied on next completed refresh")
  enabled=false;local w=count.cosmeticWrites;for i=1,100 do reopen();refresh();theme() end;assert(count.cosmeticWrites==w,"reload-bound disabled callbacks must be inert")
  enabled=true
 end
 -- Disable/flush JIT only for stable retained-state comparison; CPU benchmarks above retain normal JIT.
 if jit then jit.off();jit.flush() end
-local function stress() for i=1,500 do reopen();refresh();states();theme();opacity(i);paint() end end
+local function stress() for i=1,(os.getenv("SPF_UTILITIES_BENCH") and 500 or 50) do reopen();refresh();states();theme();opacity(i);paint() end end
 stress();if c.clean then c.clean() end;collectgarbage("collect");local retained=collectgarbage("count")
 stress();if c.clean then c.clean() end;collectgarbage("collect");local growth=collectgarbage("count")-retained
 assert(growth<12,"unbounded retained growth: "..growth)

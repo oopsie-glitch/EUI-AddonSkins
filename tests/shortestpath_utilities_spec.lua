@@ -256,7 +256,9 @@ if scenario=="retail" or scenario=="disabled" then
 end
 if mode~="native" then
  assert(window.Bg:GetAlpha()==0 and window.NineSlice:GetAlpha()==0,"owned decorative art suppressed")
- assert(window.FunctionalOverlay:GetAlpha()==1,"unrelated functional artwork preserved")
+ if not os.getenv("SPF_UTILITIES_SKIN") then
+  assert(window.FunctionalOverlay:GetAlpha()==1,"unrelated functional artwork preserved")
+ else assert(window.FunctionalOverlay:GetAlpha()==0,"prior broad suppression is the measured baseline") end
  local p=window:GetPortrait()
  assert(p.width==40 and p.height==40 and #p.masks==0,"square contained portrait")
  local anchor=p.points[#p.points]

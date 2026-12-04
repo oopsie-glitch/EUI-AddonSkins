@@ -38,7 +38,7 @@ for label,pin in SPF.items():
     assert compass.index('frame:SetScript("OnHide", OnHide)')>compass.index('frame.Time = frame:CreateFontString')
     assert "API.Subscribe = hub.Subscribe" in api
     assert 'CreateFrame("Frame", nil, UIParent)' in arrow
-    assert 'local frame' in arrow and 'SecureActionButtonTemplate' in arrow
+    assert 'local frame' in arrow and 'ns.CastButton.Apply(castPrompt' in arrow
     print("Verified named compass / anonymous arrow ownership",label,hashlib.sha256(compass.encode()).hexdigest())
 for label,pin in CORE.items():
     p=archive("cjber/forever-core",pin,f"/tmp/spf-compass-core-{label}")

@@ -12,7 +12,7 @@ local function measure(name,n,fn)
     fn(0);collectgarbage("collect");local before=snap();local start=os.clock()
     for i=1,n do fn(i)end
     local ms=(os.clock()-start)*1000;local after=snap();local out={ms=ms,iterations=n}
-    for _,k in ipairs({"callbacks","layoutCalls","fontWrites","textureWrites","metrics","lineHeightWrites","blockHeightWrites","frames","textures","fontstrings","hooks"})do out[k]=after[k]-before[k]end
+    for _,k in ipairs({"headerColors","buttonColors","scrollHelperCalls","callbacks","layoutCalls","fontWrites","textureWrites","metrics","lineHeightWrites","blockHeightWrites","frames","textures","fontstrings","hooks"})do out[k]=after[k]-before[k]end
     emit(name,out)
 end
 emit("cold",{activation_ms=t.activation,first_ms=t.first})

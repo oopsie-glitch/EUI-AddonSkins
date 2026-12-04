@@ -256,6 +256,11 @@ function H.new(mode,skinPath)
         if host.IsAttached(f)then return end
         f.parentContainer=parent;f:SetParent(parent);f.scrollFrame=object("Frame",f);f.trackerScrollable=true
         f.scrollBar=scrollbar(f)
+        local chromeCase=os.getenv("SPF_CHROME_CASE")
+        if chromeCase=="foreignbar"then f.scrollBar:SetParent(parent)
+        elseif chromeCase=="protectedbar"then f.scrollBar.protected=true
+        elseif chromeCase=="unknownart"then f.scrollBar.Track.Begin.atlas="foreign-art"
+        elseif chromeCase=="buttonart"then f.Header.MinimizeButton.normal.atlas="foreign-art"end
         f.trackerClick=contract and contract.click;f.trackerMenu=contract and contract.menu
         f:MarkDirty()
     end

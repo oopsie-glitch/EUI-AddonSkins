@@ -83,6 +83,16 @@ jobs:
               SPF_TRACKER_SOURCE="/tmp/spf-tracker-$version" SPF_TRACKER_CORE="/tmp/spf-tracker-core-$core" luajit tests/shortestpath_tracker_chrome_spec.lua
             done
           done
+      - name: Optional cosmetic component ownership guards
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_TRACKER_SOURCE=/tmp/spf-tracker-155
+          export SPF_TRACKER_CORE=/tmp/spf-tracker-core-179
+          export SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          export EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua
+          for case in foreignbar protectedbar unknownart buttonart; do
+            SPF_CHROME_CASE="$case" luajit tests/shortestpath_tracker_chrome_spec.lua
+          done
       - name: Actual SPF initializer and core section across supported releases
         run: |
           export EUI_TEST_ROOT="$GITHUB_WORKSPACE"

@@ -10,6 +10,18 @@ local function rgb(region,r,g,b,vertex)
     assert(cr==r and cg==g and cb==b,"current EUI accent on header/owned icon")
 end
 rgb(text,.3,.7,.5)
+local case=os.getenv("SPF_CHROME_CASE")
+if case then
+    if case=="buttonart"then
+        assert(C.scrollHelperCalls==1 and not button.normal:IsDesaturated(),"incompatible icon stays native independently")
+        rgb(button.normal,1,1,1,true)
+    else
+        assert(C.scrollHelperCalls==0,"foreign/protected/unrecognized scrollbar is left native")
+        assert(bar.Track.Begin:GetAlpha()==1 and bar.Back.Texture:GetAlpha()==1,"no partial suppression on rejected component")
+    end
+    print("PASS: optional cosmetic ownership guard "..case)
+    return
+end
 local function buttons(r,g,b)
     for _,region in ipairs({button:GetNormalTexture(),button:GetPushedTexture(),button:GetHighlightTexture()})do
         rgb(region,r,g,b,true);assert(region:IsDesaturated(),"native coloured atlas desaturated before accent tint")
@@ -28,6 +40,10 @@ for _,host in ipairs({bar.Track,bar.Back,bar.Forward})do
     assert(host:IsShown(),"native arrow/track controls remain available")
 end
 local click=button.scripts.OnClick
+t.collapse(false);click();t.flush();assert(root:IsCollapsed(),"native header click collapses")
+click();t.flush();assert(not root:IsCollapsed(),"native header click expands")
+local warmWrites=C.textureWrites
+t.module.refresh();t.module.refresh();assert(C.textureWrites==warmWrites,"unchanged explicit refresh adds no cosmetic writes")
 local callbacks,fonts,paints,headerColors,iconColors,helper=C.callbacks,C.fontWrites,C.textureWrites,C.headerColors,C.buttonColors,C.scrollHelperCalls
 for i=1,1000 do t.header(i);t.tick(2)end
 assert(C.callbacks==callbacks and C.fontWrites==fonts and C.textureWrites==paints

@@ -63,6 +63,10 @@ Skins\RareScanner.lua
 Skins\RCLootCouncil.lua
 Skins\RXPGuides.lua
 Skins\Scrap.lua
+Skins\ShortestPathForever.lua
+Skins\ShortestPathForeverCompass.lua
+Skins\ShortestPathForeverTracker.lua
+Skins\ShortestPathForeverUtilities.lua
 Skins\Simulationcraft.lua
 Skins\Spy.lua
 Skins\TalentLoadoutManager.lua

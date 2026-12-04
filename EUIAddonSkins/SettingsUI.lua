@@ -651,3 +651,35 @@ login:SetScript("OnEvent", function(self)
     self:UnregisterEvent("PLAYER_LOGIN")
     RegisterCanvas()
 end)
+
+-- Independent SPF tracker cosmetics; Nearby Services has no dependency on these preferences.
+local trackerEnabled = Appearance("toggle", "enabled", "Skin Journey Tracker", "Styles only SPF's tracker section. Native journeys and Nearby Services are unchanged.")
+local trackerOpacity = Appearance("slider", "opacity", "Background Opacity", "Changes only the Journey Tracker background. Text and icons keep their native opacity.")
+trackerOpacity.dependsOn = "enabled"
+trackerOpacity.enabled = function() return trackerEnabled.get() == true end
+ns.RegisterSettingsProvider("ShortestPathForeverTracker", {label="SPF Journey Tracker",
+    ready=function(module) return module.settingsAppearance ~= nil end,
+    options={trackerEnabled, trackerOpacity}})
+
+-- Compass preferences never write SPF's independent compass settings.
+local compassEnabled = Appearance("toggle", "enabled", "Skin Compass", "EUI typography and cardinal accents only. Direction Arrow remains native.")
+local compassOpacity = Appearance("slider", "opacity", "Background Opacity", "Independent EUI compass fill; 0% by default. SPF's native background remains independent.")
+compassOpacity.dependsOn = "enabled"
+compassOpacity.enabled = function() return compassEnabled.get() == true end
+ns.RegisterSettingsProvider("ShortestPathForeverCompass", {label="SPF Compass",
+    ready=function(module) return module.settingsAppearance ~= nil end,
+    options={compassEnabled, compassOpacity}})
+
+-- Source-owned utility windows share only their decorative opacity.
+local utilityOpacity = Appearance("slider", "opacity", "Window Background Opacity",
+    "Changes Journey Stops and Farming window fills only; native actions, text and selection remain unchanged.")
+local function UtilityOpen(command,label)
+    local option={kind="action",key="open_"..command,label=label,buttonLabel="Open",
+        description="Opens SPF's native window. For a first opening through a map menu, run /euiskins refresh if styling is not yet attached."}
+    option.enabled=function() local h=Handler();return h and h.canOpen() end
+    option.run=function() local h=Handler();if h then h.open(command) end end
+    return option
+end
+ns.RegisterSettingsProvider("ShortestPathForeverUtilities", {label="SPF Utility Windows",
+    ready=function(module) return module.settingsAppearance~=nil end,
+    options={utilityOpacity,UtilityOpen("stops","Open Journey Stops"),UtilityOpen("farm","Open Farming")}})

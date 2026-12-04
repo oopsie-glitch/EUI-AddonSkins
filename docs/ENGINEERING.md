@@ -100,3 +100,16 @@ For each task, record scope, source/client versions, changed callbacks, shared-c
 Keep reports concise: current behaviour, reason, evidence and limitations. Historical alpha narratives belong in history/development. Preserve genuine contributor attribution and required licence notices; omit unrelated comparison-skin names from implementation comments.
 
 Do not use mocks to claim actual rendering, taint safety, native-crash prevention, FPS or long-session memory verification. Where the client is unavailable, finish feasible source/test/package checks and explicitly retain the limitation. Follow [the release procedure](RELEASING.md); ordinary maintenance pushes must never publish a version.
+
+## 8. Upstream update compatibility policy
+
+Compatible upstream updates should continue working automatically. Do not reject an unknown addon release merely because its version was not in a fixture.
+
+- Prefer feature detection, verified frame ownership and structural validation over exact release allowlists. Test pins and archive checksums reproduce evidence; they are not runtime eligibility rules.
+- Verify protected behavior and completed-construction/lifecycle semantics as well as object shape. Similar fields or a named global alone do not prove compatibility.
+- Degrade per component: keep an incompatible optional control native while styling independently verified surfaces. Ambiguity must fail safely, not pick an arbitrary matching frame.
+- Preserve justified client-family, native-mode, API-major identity, collision, security and SavedVariables schema guards. Minimum/maximum addon versions require a documented breaking contract and why feature detection is insufficient.
+- Never add polling, broad hooks, navigation hot-path work or preference restoration to make unknown releases appear compatible.
+- Add source-backed tests for reviewed releases, unchanged future-version metadata, missing/incompatible components, load order, combat, native actions and resource stability. Document lifecycle limitations honestly.
+
+See the [complete update compatibility audit](UPDATE_COMPATIBILITY_AUDIT.md). Reassess a changed contract using actual upstream source; do not silently widen ownership.

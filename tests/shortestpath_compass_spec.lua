@@ -203,6 +203,8 @@ if mode=="skin" then
         local oldFace=c.root().rawFacing or 0
         for i=0,359 do
             c.face(i*math.pi/180);native.RefreshCompass()
+            local update=c.root().scripts.OnUpdate
+            if update then update(c.root(),1) end -- settle native easing, not just its zero-elapsed refresh
             local lo,hi=math.huge,-math.huge
             for _,tick in ipairs(c.root().ticks) do
                 if not tick.hidden and tick.alpha and tick.alpha>0 then lo=math.min(lo,tick.atX);hi=math.max(hi,tick.atX) end

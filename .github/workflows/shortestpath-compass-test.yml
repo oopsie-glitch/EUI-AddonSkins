@@ -37,7 +37,7 @@ jobs:
             for core in 178 179 180; do
               export FOREVER_CORE="/tmp/spf-compass-core-$core"
               cd "$SPF_COMPASS_SOURCE"
-              for scenario in early late combat incomplete optional protected saved future disabled retail; do
+              for scenario in early late worldlate combat incomplete optional protected saved future disabled retail; do
                 SPF_COMPASS_CASE="$scenario" luajit "$EUI_TEST_ROOT/tests/shortestpath_compass_spec.lua"
               done
             done

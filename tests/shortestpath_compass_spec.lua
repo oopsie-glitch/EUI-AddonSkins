@@ -143,7 +143,13 @@ if case=="disabled" then flush();assert(not fill() and counts.settings==0 and co
 if mode=="skin" then
     flush()
     if case=="protected" then assert(not fill());print("PASS protected compass kept native");return end
-    if case=="early" or case=="combat" or case=="incomplete" then
+    if case=="worldlate" then
+        registered=true
+        event("PLAYER_ENTERING_WORLD") -- ours may run before native heading-only construction
+        native.RefreshCompass()
+        flush()
+        assert(fill() and counts.settings==0 and counts.subscription==0,"completed login-event boundary")
+    elseif case=="early" or case=="combat" or case=="incomplete" then
         assert(counts.settings==5 and counts.subscription==0 and not fill(),"bounded pre-ready listeners")
         if case=="incomplete" then env.ShortestPathForeverCompass={};signal();flush();assert(not fill()) end
         registered=true;ready();flush()

@@ -184,7 +184,7 @@ local function DefineSkin()
         end
         events:SetScript("OnEvent",function(_,event)
             events:UnregisterEvent(event)
-            Discover()
+            if event == "PLAYER_ENTERING_WORLD" then Queue() else Discover() end
         end)
         events:RegisterEvent("PLAYER_ENTERING_WORLD") -- one startup boundary, not a discovery loop
         module.refresh=Discover

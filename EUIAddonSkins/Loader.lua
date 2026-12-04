@@ -48,6 +48,7 @@ ns.skinCatalog = {
     {id = "ShortestPathForever", label = "Shortest Path Forever - Nearby Services", targets = {"ShortestPathForever"}},
     {id = "ShortestPathForeverCompass", label = "Shortest Path Forever - Compass", targets = {"ShortestPathForever"}},
     {id = "ShortestPathForeverTracker", label = "Shortest Path Forever - Journey Tracker", targets = {"ShortestPathForever"}},
+    {id = "ShortestPathForeverUtilities", label = "Shortest Path Forever - Journey Stops and Farming", targets = {"ShortestPathForever"}},
     {id = "Simulationcraft", label = "SimulationCraft", targets = {"Simulationcraft"}},
     {id = "Spy", label = "Spy", targets = {"Spy"}},
     {id = "TalentLoadoutManager", label = "Talent Loadout Manager", targets = {"TalentLoadoutManager"}},

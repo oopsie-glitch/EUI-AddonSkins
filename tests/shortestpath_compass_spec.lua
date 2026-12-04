@@ -221,10 +221,11 @@ if mode=="skin" then
     assert(fill().hidden and root.ticks[1].label.face=="native.ttf" and root.ticks[1].label.tint[2]==.82)
     module.settingsAppearance.set("enabled",true)
     local stable=snapshot()
-    -- Warm the post-arrival/re-enable native branch before measuring retention (including LuaJIT traces).
-    for _=1,10000 do native.RefreshCompass() end
+    -- Warm and measure the SAME loop function: a different loop site compiles a fresh LuaJIT trace.
+    local function nativeBatch() for _=1,5000 do native.RefreshCompass() end end
+    nativeBatch();nativeBatch()
     collectgarbage("collect");local mem=collectgarbage("count")
-    for _=1,5000 do native.RefreshCompass() end
+    nativeBatch()
     collectgarbage("collect");local retained=collectgarbage("count")-mem
     same(stable,snapshot())
     assert(retained<4,"retained memory is bounded: "..retained.." KiB")

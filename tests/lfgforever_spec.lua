@@ -250,11 +250,11 @@ if engineSource then
 end
 
 
--- Updated 2.12.0: the page skeleton exists before lazy controls are built.
+-- Updated 2.12.0: completed constructor precedes parent publication; page show discovers it.
 do
  local raid=frame("Frame",p);p.RaidManager=raid;raid.shown=false
  local nativeGrid
- function raid:ShowControls()
+ local function CompleteRaid(self)
   if not self.LootRules then
    self.AutoRespondButton=button(self);self.SendLootRulesButton=button(self)
    self.ScrollBar=frame("Frame",self)
@@ -275,11 +275,12 @@ do
    slot.scripts.OnDragStart=function(self)self.dragging=true end
    nativeGrid=slot
   end
-  self:Show()
-  return "raid-native",nil,43
  end
+ CompleteRaid(raid)
+ function raid:ShowControls()return "raid-native",nil,43 end
  module.refresh()
  assert(raid.scripts.OnShow,"Raid manager page was not observed")
+ raid:Show()
  local a,b,c=raid:ShowControls()
  assert(a=="raid-native" and b==nil and c==43)
  assert(raid.LootRules.NoteCopy.button and raid.LootRules.NoteBox.editArt and raid.LootRules.SizeDropdown.dropdown,

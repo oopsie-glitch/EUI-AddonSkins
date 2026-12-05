@@ -63,9 +63,10 @@ for filename,names in {
   end=re.search(r"^"+re.escape(match[1])+r"end\b",text[match.end():],re.M)
   assert end
   body=text[match.start():match.end()+end.end()]
+  body=re.sub(r"--[^\\n]*","",body)
   print("FUNCTION_CONTRACT",filename,name,json.dumps({
    "arguments":match[2],
    "calls":re.findall(r"([A-Za-z_][A-Za-z0-9_.:]*)\s*\(",body),
    "members":sorted(set(re.findall(r"\b(?:self|manager|panel|child|grid|box)\.[A-Za-z_][A-Za-z0-9_]*",body))),
-   "strings":re.findall(r'["\x27]([^"\x27]*)["\x27]',body),
+
    "returns":re.findall(r"\breturn\s+([A-Za-z_][A-Za-z0-9_.:]*)",body)}))

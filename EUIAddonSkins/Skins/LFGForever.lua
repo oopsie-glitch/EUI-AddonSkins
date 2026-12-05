@@ -258,10 +258,6 @@ local function DefineSkin()
                             if Ready() and root:IsShown() then Walk(panel, true, nil, nil, true) end
                         end
                         H.Script(panel, "OnShow", PageReady)
-                        if key == "RaidManager" then
-                            -- Public instance method completes its lazy controls.
-                            H.Hook(panel, "ShowControls", PageReady)
-                        end
                     end
                 end
             end

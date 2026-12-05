@@ -301,9 +301,10 @@ local function ResetModernChecks(r, button)
     for _, native in ipairs(row) do
         if r.alpha[native] ~= nil and native:GetAlpha() == 0 then native:SetAlpha(r.alpha[native]) end
         r.alpha[native] = nil
-        for _, map in ipairs({r.markers, r.markerBoxes}) do
-            if map and map[native] then map[native]:SetAlpha(0); map[native] = nil end
-        end
+        local marker = r.markers and r.markers[native]
+        if marker then marker:SetAlpha(0); r.markers[native] = nil end
+        local box = r.markerBoxes and r.markerBoxes[native]
+        if box then box:SetAlpha(0); r.markerBoxes[native] = nil end
         if r.markerModes then r.markerModes[native] = nil end
         if r.markerColors then r.markerColors[native] = nil end
     end

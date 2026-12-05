@@ -37,3 +37,15 @@ for n in sorted(set(a)|set(b)):
     strings=re.findall(r'["\x27]([^"\x27]*)["\x27]',line)
     lhs=re.match(r"\s*((?:local )?[A-Za-z_][A-Za-z0-9_., ]*(?:\.[A-Za-z0-9_]+)?)\s*=",line)
     print("UI_OP",n,line_no,json.dumps({"calls":methods,"strings":strings,"assignment":lhs.group(1)if lhs else None}))
+
+# Fine-grained ownership and lifecycle metadata; no source text.
+for name in ("raidmanager.lua","raidmanager_grid.lua","raidmanager_config.lua","filterpanel_groupclasses.lua"):
+ text=b["LFGForever/core/"+name].decode("utf-8-sig")
+ scope=""
+ for no,line in enumerate(text.splitlines(),1):
+  fn=re.search(r"(?:local )?function\s+([A-Za-z0-9_.:]+)",line)
+  if fn:scope=fn.group(1)
+  members=re.findall(r"([A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*)\s*=\s*([A-Za-z_][A-Za-z0-9_.:]*)(?:\(|\s|$)",line)
+  calls=re.findall(r"([A-Za-z_][A-Za-z0-9_.:]*)\s*\(",line)
+  if members or any(k in line for k in ("OnShow","OnHide","OnInitializedFrame","OnEnter","OnLeave","ShowControls","CreateRaidManager","GenerateMenu","SetupMenu","SetInitializer","SetResponder","SetSelectionIgnored","SetRadio","SetIsSelected","AddInitializer","CreateCheckbox","CreateButton","SetScrollMode","EventRegistry","GetFontString")):
+   print("CONTRACT",name,no,json.dumps({"scope":scope,"members":members,"calls":calls,"strings":re.findall(r'["\x27]([^"\x27]*)["\x27]',line)}))

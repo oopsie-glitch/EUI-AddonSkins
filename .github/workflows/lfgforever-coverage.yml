@@ -18,3 +18,5 @@ jobs:
         run: python3 scripts/test_lfgforever_coverage.py
       - name: Complete regressions and package validation
         run: python3 scripts/package.py
+      - name: Five-trial native / released / candidate comparison
+        run: python3 benchmarks/run_lfgforever_coverage.py

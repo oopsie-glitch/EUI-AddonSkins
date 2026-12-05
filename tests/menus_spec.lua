@@ -497,6 +497,69 @@ assert(#errors==0,table.concat(errors,'\n'))
 print('BENCH KiwiFarm 100 repeated opens: full-window refreshes=0; new layers=0; duplicate hooks=0 (mock)')
 print('PASS: KiwiFarm repeat opens/submenus/owner recreation, native actions/returns/colours, disable/combat, bounded layers/hooks')
 
+
+-- Opted-in compositor checkbox cosmetics use AttachTexture and public resetters.
+do
+ local compare=LFG_CHECK_COMPARE==true
+ local options={modernChecks=true,compactChecks=true}
+ local own=frame();local menu=frame("Frame");menu.shown=true;menu.owner=own
+ function menu:GetOwnerRegion()return self.owner end
+ function menu:AttachTexture()local r=region();self.regions[#self.regions+1]=r;return r end
+ local row=frame("Button",nil,menu)
+ local desc={initializers={},resetters={},selected=true,enabled=true}
+ function desc:IsCheckbox()return true end
+ function desc:IsEnabled()return self.enabled end
+ function desc:AddInitializer(fn)self.initializers[#self.initializers+1]=fn end
+ function desc:AddResetter(fn)self.resetters[#self.resetters+1]=fn end
+ function menu:EnumerateElementDescriptions(fn)fn(1,desc)end
+ function row:GetElementDescription()return desc end
+ local native1,native2=region(),region();local classIcon=region()
+ row.leftTexture1,row.leftTexture2=native1,native2
+ local pool,used={},0
+ function row:AttachTexture()
+  used=used+1;pool[used]=pool[used]or region();return pool[used]
+ end
+ function row:CreateTexture()error("raw compositor region creation forbidden")end
+ row.action=function()return "native-pick",nil,71 end
+ ns.BindPopupList(S,module,own,menu,options)
+ if not compare then
+ assert(native1.alpha==0 and native2.alpha==0,"opted-in menu checkbox was not replaced")
+ assert(#pool==4 and #desc.resetters==1 and #desc.initializers==1)
+ assert(pool[3].color[1]==accent,"selected marker lost the theme accent")
+ end
+ local a,b,c=row.action();assert(a=="native-pick"and b==nil and c==71)
+ collectgarbage("collect");local heap=collectgarbage("count")
+ collectgarbage("stop");local started=os.clock()
+ for i=1,1000 do
+  for _,fn in ipairs(desc.resetters)do fn(row)end
+  assert(native1.alpha==.8 and native2.alpha==.8,"resetter failed to restore native checkbox")
+  used=0;desc.selected=i%2==0;row.leftTexture2=desc.selected and native2 or nil
+  for _,fn in ipairs(desc.initializers)do fn(row,desc,menu)end
+  ns.RefreshPopupMenusNow()
+  assert(native1.alpha==(compare and .8 or 0) and #pool==(compare and 0 or 4),"checkbox reacquisition grew art or lost styling")
+ end
+ local elapsed=(os.clock()-started)*1000
+ local churn=collectgarbage("count")-heap;collectgarbage("restart");collectgarbage("collect")
+ LFG_CHECK_RESULT=string.format('{"ms":%.6f,"churn_kib":%.6f,"retained_kib":%.6f,"pool":%d}',elapsed,churn,collectgarbage("count")-heap,#pool)
+ desc.enabled=false
+ for _,fn in ipairs(desc.initializers)do fn(row,desc,menu)end
+ assert(classIcon.alpha==.8,"class icon was altered")
+ menu.owner=unrelated;ns.RefreshPopupMenusNow()
+ assert(native1.alpha==.8,"foreign menu retained checkbox suppression")
+ for _,fn in ipairs(desc.resetters)do fn(row)end
+ for _,fn in ipairs(desc.initializers)do fn(row,desc,menu)end
+ assert(native1.alpha==.8 and #desc.resetters==(compare and 0 or 1),"old initializer modified foreign owner")
+ menu.owner=own;menu.shown=true
+ ns.BindPopupList(S,module,own,menu,options)
+ combat=true;for _,fn in ipairs(desc.resetters)do fn(row)end
+ for _,fn in ipairs(desc.initializers)do fn(row,desc,menu)end
+ assert(native1.alpha==.8,"combat initializer restyled checkbox")
+ combat=false;ns.RefreshPopupMenusNow();assert(native1.alpha==(compare and .8 or 0))
+ module.enabled=false;ns.RefreshPopupMenusNow();assert(native1.alpha==.8)
+ module.enabled=true;menu:Hide()
+ print("PASS: opt-in modern compact checks, native actions/class art, public resetters, foreign reuse, combat/toggle and bounded attachment pool")
+end
+
 -- KiwiFarm's Appearance submenu controls only owned skin backgrounds.
 do
     kiwiModule.enabled = true; combat = false

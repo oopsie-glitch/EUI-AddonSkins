@@ -131,6 +131,8 @@ local function DefineSkin()
             PaintSide(f)
         end
 
+        local pageKeys = {"WhisperLog", "PlayerRatings", "RaidManager"}
+        local menuOptions = {compactChecks = true, modernChecks = true}
         local Walk
         local function Row(f)
             if not Ready() then return end
@@ -157,6 +159,10 @@ local function DefineSkin()
             -- One ancestry check per entry; verify only each direct child edge.
             local kind = f:GetObjectType()
             if kind == "GameTooltip" or kind == "ModelScene" or kind == "PlayerModel" then return end
+            -- The raid grid is a semantic data canvas: class fills, misfits, role
+            -- icons, drag proxy and assignment state remain entirely native.
+            local raid = filter and filter.RaidManager
+            if raid and f == raid.Grid then return end
             -- Stars own their earned/unearned art, hover preview and rating input.
             if f.Unearned and f.Earned or f == root.ResizeButton or f == root.DragBar then return end
             local first = painted[f] ~= generation
@@ -221,7 +227,7 @@ local function DefineSkin()
             if not Owned(owner) or not Ready() then return end
             -- Reuse the collection's reversible compositor/owner handling.
             -- Shared menus, FontObjects and descriptions remain library-owned.
-            if ns.BindPopupList then ns.BindPopupList(S, module, owner, menu) end
+            if ns.BindPopupList then ns.BindPopupList(S, module, owner, menu, menuOptions) end
         end
         local function BindLaunchers()
             H.Hook(_G, "LFGForever_ToggleWindow", Discover)
@@ -243,16 +249,15 @@ local function DefineSkin()
             filter = content.FilterPanel
             Walk(root)
             Font(content.TitleContainer and content.TitleContainer.TitleText or content.TitleText, true)
-            if filter and not navigation[filter] then
-                navigation[filter] = true
-                for _, key in ipairs({"WhisperLog", "PlayerRatings"}) do
+            if filter then
+                for _, key in ipairs(pageKeys) do
                     local panel = filter[key]
-                    if panel then
-                        H.Script(panel, "OnShow", function()
-                            -- Discover late static widgets, but let the native view
-                            -- callbacks own warm rows instead of walking them twice.
-                            if Ready() then Walk(panel, true, nil, nil, true) end
-                        end)
+                    if H.Allowed(panel) and not navigation[panel] then
+                        navigation[panel] = true
+                        local function PageReady()
+                            if Ready() and root:IsShown() then Walk(panel, true, nil, nil, true) end
+                        end
+                        H.Script(panel, "OnShow", PageReady)
                     end
                 end
             end

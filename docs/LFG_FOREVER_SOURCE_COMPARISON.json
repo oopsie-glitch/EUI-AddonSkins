@@ -1,0 +1,449 @@
+{
+  "sources": [
+    {
+      "role": "original",
+      "version": "2.6.0",
+      "url": "https://github.com/user-attachments/files/35919735/LFGForever.zip",
+      "sha256": "68529acce2de99476226522242daacd9d277ffecd5b1a8b2d9c12c99febe6a6e"
+    },
+    {
+      "role": "updated",
+      "version": "2.12.0",
+      "url": "https://github.com/user-attachments/files/35919719/LFGForever.1.zip",
+      "sha256": "d1f22ad464dbb2354321170310bada82de244fec4b1cc95812fc74f1024fa7d8"
+    }
+  ],
+  "files": [
+    {
+      "archive": "original",
+      "path": "LFGForever/Bindings.xml",
+      "sha256": "06c0147487d5d4e27f451cbb3d251cec93fcafc80a3011ba318af604d5aa48f3"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/LFGForever.toc",
+      "sha256": "034c26f4d3d8ab440809d159a9b2a96985ab41aa134e8b63e42b94d1a100ccbc"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/activitynames.lua",
+      "sha256": "e489437a2768ce5d20db37ca85e0e6f71364acb7d7356065af014aba97d7c4b0"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/blizzardlisting.lua",
+      "sha256": "8b1a6c7fa30f4624d1c1853f3560ddb891a5fa8694f7fec51431bc0b4dda855c"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/blizzardtab.lua",
+      "sha256": "689a4774d9243786c9a865ac618c5e2a47f1747309e924ab8b6fab42693135f8"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/db.lua",
+      "sha256": "df4e2fa8e36941bcd08edc38d7e4b77951671ec288f750661b11f683a39a922c"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/filterpanel.lua",
+      "sha256": "4bc070c01965e10ba3896a6bd720e6722e67f9d213140729bf97b74fb7fda858"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/filterpanel_groupclasses.lua",
+      "sha256": "1769e22cb78982cd939a9f086c0a1961f3a23df948b50aa1f28cde382e40fb4a"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/filterpanel_miscellaneous.lua",
+      "sha256": "4449eb25d29b72a14cb1a742c3287e41fe5a6d806055495f213597b435a78ace"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/filterpanel_search.lua",
+      "sha256": "a1709b602c1479d7f10eb9c73a6f3276a2db2691c268e573fc0c36443f0449f6"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/filterpanel_shared.lua",
+      "sha256": "db1cf45e5f462948818c0b8ec106f61d46ac30a18ad0a07a71ff6b67a1771df5"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/listpanel.lua",
+      "sha256": "feae46fd89f453d9fd12b8412684d4ffbc05e38f18940677af42488249e3d0ac"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/locale.lua",
+      "sha256": "20f8dde360e75cdbc6db007fe619347a0064ecfd9e7ddc44fa0ab289ede7a37e"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/main.lua",
+      "sha256": "bafd7ab402ca4a5501dab2c573b084f166abd903565046a4e1056fb9c151e6a3"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/minimap.lua",
+      "sha256": "474d618faea0a85122c7adea2c86609cc4461e14e390a28e1b887ad2fc7de77a"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/playerratings.lua",
+      "sha256": "921cb424cf916484f344fe3d9aea806caea995fa35ce10e9f54dd746e4ac9680"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/playerrow.lua",
+      "sha256": "4e0b0fd4dde0114d438439f3b30f2c90d58f6c05a6798a3bbe5b14b597d6d977"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/rateleavers.lua",
+      "sha256": "9068d1f5ce4957c43e9a908961a1c99c58780bbb824a039c692b028a820ea9bd"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/recentparty.lua",
+      "sha256": "2444dad7a5aa9b360acd498f0a2326ec1b10cc0cb8e01a708508eb75fac820a6"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/relations.lua",
+      "sha256": "73fa640a784b2a40ca2c15b4acd3d6d2c40b0b95f8aa7faa72a80a65d31859b0"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/settings.lua",
+      "sha256": "6609734341709b8d78b8b580c351ed369fe0bac1cd0e1f22fe33d53f8bccabe6"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/settings.xml",
+      "sha256": "1372ebb707d86e3a89bb489db977a386c0d0f2f7bc0704526f8c1782daab058f"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/slash.lua",
+      "sha256": "0517414ded5876f389b05a5398cf2a8f09a8899ffce10062db3ff44e4f723d08"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/talents.lua",
+      "sha256": "7e602609477ffba2cb5f3df3b0088b699f92462432df9f836bc7ec2b38179712"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/whisperlog.lua",
+      "sha256": "66bc7cb34dcd1c87e5a35bc65feb0280e8bbee1176ffb6c50582c426c02445fa"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/wholookup.lua",
+      "sha256": "53aa56628a1006d179eec9141fe3e6c38730a0fefb869bfe17d5290006bc206e"
+    },
+    {
+      "archive": "original",
+      "path": "LFGForever/core/window.lua",
+      "sha256": "fb8f07dd7185f6616c74f43ee4fb645207148afa272e98fda75dcccadf351c2c"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/Bindings.xml",
+      "sha256": "06c0147487d5d4e27f451cbb3d251cec93fcafc80a3011ba318af604d5aa48f3"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/LFGForever.toc",
+      "sha256": "048224e4d8b771eb728cd741cee33be9774032888068fe1cd5e4c6e609291e33"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/activitynames.lua",
+      "sha256": "e489437a2768ce5d20db37ca85e0e6f71364acb7d7356065af014aba97d7c4b0"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/blizzardlisting.lua",
+      "sha256": "8b1a6c7fa30f4624d1c1853f3560ddb891a5fa8694f7fec51431bc0b4dda855c"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/blizzardtab.lua",
+      "sha256": "689a4774d9243786c9a865ac618c5e2a47f1747309e924ab8b6fab42693135f8"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/db.lua",
+      "sha256": "ff6e5371124f85782049e6c8e7e63acb9074a0f52002f1b181f81f6e0d1d517e"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/filterpanel.lua",
+      "sha256": "76476c885bc364d5010caf74317c6bc1c52b3d321c9634d128598823e6f20cf9"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/filterpanel_groupclasses.lua",
+      "sha256": "ca069f5130eef4365925128554f00e6fc29542cd340c0e1f8b7c7b648ad4381a"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/filterpanel_miscellaneous.lua",
+      "sha256": "a8d465f0bfdf4e34e6b8f4c21a73da79641d960e67fc3e3fc941a66453257aa2"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/filterpanel_search.lua",
+      "sha256": "9a2e58f30073634bc512c20e6e38d968c8c66059c32bd9ae99cebf0fee58cacf"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/filterpanel_shared.lua",
+      "sha256": "630eda6eb5b460c5a9e45ee23b98c5d507076de338ee2d96fdd9253e2064deb1"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/gamepadui.lua",
+      "sha256": "b169cff4f6c88017b6525b11a224316a382c1bdeaadb6ae3ecf83ac28e6769b6"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/listpanel.lua",
+      "sha256": "f1a6b852a36272572038d7d034f8348f5117748ab67ee564ef6c03ed0c9947ea"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/locale.lua",
+      "sha256": "5bc24056375c1513f9ff7fd91630fa3ce09611d44c35a78bf86d069dacd2d60d"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/main.lua",
+      "sha256": "d6348015983f2616549e1a3c0a4d2de0d1ae43b6a8ca68cfadce819465cadc71"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/minimap.lua",
+      "sha256": "474d618faea0a85122c7adea2c86609cc4461e14e390a28e1b887ad2fc7de77a"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/playernotes.lua",
+      "sha256": "393d2088815e6197ab95fc3983811fed6f8fc3556f4beb6597c375ac8ba19322"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/playerratings.lua",
+      "sha256": "d38cc734e312f9c31a41e13eaca4ff3c731dc336dd03b3b01cd5f25bb80d1c3c"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/playerrow.lua",
+      "sha256": "6870f1b15973ca1d8b2e97546b6d3ace3bc9104b39dc6b3f8aa933994c9f6f5f"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/raidautorespond.lua",
+      "sha256": "a6069cfc504513eb499b6516af6b16b8687735054bb3aeb51d2f421d4994af53"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/raidlootrules.lua",
+      "sha256": "c7041922023f7c3219ddd63d76e6319dace22455ac5a0b1a95017917f579e246"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/raidmanager.lua",
+      "sha256": "c6cf100147ee7ad318d86f9682c2da8bb4eb832d401745dccdfb5466732592d9"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/raidmanager_cells.lua",
+      "sha256": "56d028e4d73535114d290288f53ac89f576bcc8596628e9f22e99c8ed94cc6aa"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/raidmanager_config.lua",
+      "sha256": "c5b37f54afb8c541592ae32123f6a9ee89a7f1112f7250f0bd4f5bec713af447"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/raidmanager_grid.lua",
+      "sha256": "4f3ad4fb74c3acb8e3edf5c096c50da6b9313e2fd7e60c99d35855f67a3dad4f"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/raidmanager_placement.lua",
+      "sha256": "6dda0220b4bbbd4d61e7d30445d607948f8439605f573d86a00f3facda66318f"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/raidmanager_text.lua",
+      "sha256": "765c5b09a379dc22ac0a5703570e8eb3a23faad7edb37fa99aa93e954ea350b6"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/raidroster.lua",
+      "sha256": "9cc8aa9bc1ed2a63ed4b2e4302e940fc9dce248160e53dafa8d83d1a6810e836"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/rateleavers.lua",
+      "sha256": "9068d1f5ce4957c43e9a908961a1c99c58780bbb824a039c692b028a820ea9bd"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/recentparty.lua",
+      "sha256": "2444dad7a5aa9b360acd498f0a2326ec1b10cc0cb8e01a708508eb75fac820a6"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/relations.lua",
+      "sha256": "73fa640a784b2a40ca2c15b4acd3d6d2c40b0b95f8aa7faa72a80a65d31859b0"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/settings.lua",
+      "sha256": "a8dbc79c66424f993e69b9ddeec9054d6a986e5b67740b639f9292e9876a749b"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/settings.xml",
+      "sha256": "1372ebb707d86e3a89bb489db977a386c0d0f2f7bc0704526f8c1782daab058f"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/slash.lua",
+      "sha256": "0517414ded5876f389b05a5398cf2a8f09a8899ffce10062db3ff44e4f723d08"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/talents.lua",
+      "sha256": "7e602609477ffba2cb5f3df3b0088b699f92462432df9f836bc7ec2b38179712"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/whisperlog.lua",
+      "sha256": "7b3449bb2a10f28955802295bcd1745c57e311d070430328f719adb88c9655aa"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/wholookup.lua",
+      "sha256": "53aa56628a1006d179eec9141fe3e6c38730a0fefb869bfe17d5290006bc206e"
+    },
+    {
+      "archive": "updated",
+      "path": "LFGForever/core/window.lua",
+      "sha256": "203ce7c5ec5f7998a8e76c516744b129c1ddfd3282fe14dacb710197ccd2d15f"
+    }
+  ],
+  "changes": [
+    {
+      "status": "modified",
+      "path": "LFGForever/LFGForever.toc"
+    },
+    {
+      "status": "modified",
+      "path": "LFGForever/core/db.lua"
+    },
+    {
+      "status": "modified",
+      "path": "LFGForever/core/filterpanel.lua"
+    },
+    {
+      "status": "modified",
+      "path": "LFGForever/core/filterpanel_groupclasses.lua"
+    },
+    {
+      "status": "modified",
+      "path": "LFGForever/core/filterpanel_miscellaneous.lua"
+    },
+    {
+      "status": "modified",
+      "path": "LFGForever/core/filterpanel_search.lua"
+    },
+    {
+      "status": "modified",
+      "path": "LFGForever/core/filterpanel_shared.lua"
+    },
+    {
+      "status": "added",
+      "path": "LFGForever/core/gamepadui.lua"
+    },
+    {
+      "status": "modified",
+      "path": "LFGForever/core/listpanel.lua"
+    },
+    {
+      "status": "modified",
+      "path": "LFGForever/core/locale.lua"
+    },
+    {
+      "status": "modified",
+      "path": "LFGForever/core/main.lua"
+    },
+    {
+      "status": "added",
+      "path": "LFGForever/core/playernotes.lua"
+    },
+    {
+      "status": "modified",
+      "path": "LFGForever/core/playerratings.lua"
+    },
+    {
+      "status": "modified",
+      "path": "LFGForever/core/playerrow.lua"
+    },
+    {
+      "status": "added",
+      "path": "LFGForever/core/raidautorespond.lua"
+    },
+    {
+      "status": "added",
+      "path": "LFGForever/core/raidlootrules.lua"
+    },
+    {
+      "status": "added",
+      "path": "LFGForever/core/raidmanager.lua"
+    },
+    {
+      "status": "added",
+      "path": "LFGForever/core/raidmanager_cells.lua"
+    },
+    {
+      "status": "added",
+      "path": "LFGForever/core/raidmanager_config.lua"
+    },
+    {
+      "status": "added",
+      "path": "LFGForever/core/raidmanager_grid.lua"
+    },
+    {
+      "status": "added",
+      "path": "LFGForever/core/raidmanager_placement.lua"
+    },
+    {
+      "status": "added",
+      "path": "LFGForever/core/raidmanager_text.lua"
+    },
+    {
+      "status": "added",
+      "path": "LFGForever/core/raidroster.lua"
+    },
+    {
+      "status": "modified",
+      "path": "LFGForever/core/settings.lua"
+    },
+    {
+      "status": "modified",
+      "path": "LFGForever/core/whisperlog.lua"
+    },
+    {
+      "status": "modified",
+      "path": "LFGForever/core/window.lua"
+    }
+  ]
+}

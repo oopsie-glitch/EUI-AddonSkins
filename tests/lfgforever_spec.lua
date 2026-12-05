@@ -249,6 +249,58 @@ if engineSource then
     end
 end
 
+
+-- Updated 2.12.0: completed constructor precedes parent publication; page show discovers it.
+do
+ local raid=frame("Frame",p);p.RaidManager=raid;raid.shown=false
+ local nativeGrid
+ local function CompleteRaid(self)
+  if not self.LootRules then
+   self.AutoRespondButton=button(self);self.SendLootRulesButton=button(self)
+   self.ScrollBar=frame("Frame",self)
+   self.LootRules=frame("Frame",self)
+   local config=self.LootRules
+   config.SizeDropdown=frame("DropdownButton",config)
+   config.NoteBox=frame("EditBox",config)
+   function config.NoteBox:GetFont()return "native",12,""end
+   function config.NoteBox:GetTextColor()return .1,.7,.3,1 end
+   function config.NoteBox:SetTextColor()end
+   function config.NoteBox:SetFont()end
+   config.NoteCopy=button(config);config.NoteHelp=button(config)
+   for _,key in ipairs({"MsOsCheck","SoftReserveCheck","HardReserveCheck","LootCouncilCheck"})do
+    local check=frame("CheckButton",config);check.Checked=texture();check.value=false
+    check.scripts.OnClick=function(self)self.value=not self.value end
+    config[key]=check
+   end
+   self.Grid=frame("Frame",self)
+   local slot=button(self.Grid)
+   slot.Fill=texture();slot.Misfit=texture();slot.Role=texture();slot.Name=slot.Text
+   slot.Fill:SetColorTexture(.3,.5,.9,1)
+   slot.scripts.OnDragStart=function(self)self.dragging=true end
+   nativeGrid=slot
+  end
+ end
+ CompleteRaid(raid)
+ function raid:ShowControls()return "raid-native",nil,43 end
+ module.refresh()
+ assert(raid.scripts.OnShow,"Raid manager page was not observed")
+ raid:Show()
+ local a,b,c=raid:ShowControls()
+ assert(a=="raid-native" and b==nil and c==43)
+ assert(raid.LootRules.NoteCopy.button and raid.LootRules.NoteBox.editArt and raid.LootRules.SizeDropdown.dropdown,
+  "lazy raid controls missed completed ShowControls")
+ assert(raid.LootRules.MsOsCheck.checkArt and raid.ScrollBar.scrollArt)
+ assert(not nativeGrid.button and nativeGrid.Text.path=="native" and nativeGrid.Fill.color[3]==.9,
+  "semantic raid grid was treated as ordinary controls")
+ local fill=nativeGrid.Fill.color;nativeGrid.scripts.OnDragStart(nativeGrid);assert(nativeGrid.dragging)
+ local frames,textures,hooks=stats.frames,stats.textures,stats.hooks
+ local reads=stats.reads
+ for _=1,1000 do raid:ShowControls()end
+ assert(stats.frames==frames and stats.textures==textures and stats.hooks==hooks,"raid reopen grew resources")
+ assert(nativeGrid.Fill.color==fill and not nativeGrid.button,"raid state art changed")
+ print("LFG_RAID_WARM",stats.reads-reads,"getter traversals / 1000 completed page opens")
+end
+
 p.star.scripts.OnClick(p.star);assert(p.star.rating==3)
 p.dropdown.scripts.OnMouseDown(p.dropdown);assert(p.dropdown.opened)
 p.check.scripts.OnClick(p.check);assert(not p.check.checked)

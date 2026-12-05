@@ -6,7 +6,16 @@ return function(ctx)
  local results={}
  local bench=ATLAS_DECOR_BENCH
  local function resources(created)
-  local n=0;for _,f in ipairs(created)do n=n+#f.regions end;return n
+  local n,fonts,scripts=0,0,0
+  local seen={}
+  local function count(f)
+   if seen[f]then return end;seen[f]=true
+   for _,r in ipairs(f.regions)do if r:GetObjectType()=="FontString"then fonts=fonts+1 else n=n+1 end end
+   for _ in pairs(f.hooks)do scripts=scripts+1 end
+  end
+  for _,f in ipairs(created)do count(f)end
+  for _,f in ipairs(ctx.frames())do count(f)end
+  return n,fonts,scripts
  end
  for _,shape in ipairs({"legacy","raised-empty","raised-nil"}) do
   local api=setmetatable({},{__index=base})
@@ -89,6 +98,7 @@ return function(ctx)
   local nativeChild=make("Frame","AtlasLoot-native-child",fields[1])
   nativeChild:SetBackdrop({bgFile="native-panel",edgeFile="native-edge",edgeSize=8})
   local owner={}
+  local hookStart=ctx.hooks()
   local coldStart=os.clock()
   ctx.module.install(api,owner);ctx.flush()
   local cold=(os.clock()-coldStart)*1000
@@ -125,7 +135,12 @@ return function(ctx)
   for i=1,1000 do fields[1].par.SetSelected();ctx.flush();fields[1].par.Toggle();ctx.flush()end
   local actionsTime=(os.clock()-actionsStart)*1000
   local hookCount=ctx.hooks();local objectCount=#created
-  local regionCount=resources(created)
+  local regionCount,fontCount,scriptCount=resources(created)
+  local eventFrameCount=#ctx.frames()
+  local function stable()
+   local r,f,s=resources(created)
+   assert(r==regionCount and f==fontCount and s==scriptCount and #ctx.frames()==eventFrameCount,"textures/fonts/scripts/event frames grew")
+  end
   collectgarbage("collect");local memory=collectgarbage("count")
   collectgarbage("stop")
   local start=os.clock()
@@ -134,7 +149,7 @@ return function(ctx)
   local churn=collectgarbage("count")-memory
   collectgarbage("restart");collectgarbage("collect")
   local retained=collectgarbage("count")-memory
-  assert(resources(created)==regionCount,"warm textures/FontStrings grew")
+  stable()
   assert(#created==objectCount and ctx.hooks()==hookCount,"warm decoration objects/hooks grew")
   local themeStart=os.clock()
   for i=1,1000 do
@@ -146,8 +161,9 @@ return function(ctx)
    owner.refresh();ctx.flush();assertDecorations()
   end
   local themeTime=(os.clock()-themeStart)*1000
-  assert(#created==objectCount and resources(created)==regionCount and ctx.hooks()==hookCount,"theme resources grew")
-  results[#results+1]=string.format('"%s":{"cold_ms":%.6f,"reopen1000_ms":%.6f,"theme1000_ms":%.6f,"selection_menu1000_ms":%.6f,"churn_kib":%.6f,"retained_kib":%.6f,"frames":%d,"regions":%d,"hooks":%d}',shape,cold,reopen,themeTime,actionsTime,churn,retained,objectCount,regionCount,hookCount)
+  stable()
+  assert(#created==objectCount and ctx.hooks()==hookCount,"theme resources grew")
+  results[#results+1]=string.format('"%s":{"cold_ms":%.6f,"reopen1000_ms":%.6f,"theme1000_ms":%.6f,"selection_menu1000_ms":%.6f,"churn_kib":%.6f,"retained_kib":%.6f,"frames":%d,"textures_total":%d,"fonts_total":%d,"scripts_total":%d,"hooks_added":%d}',shape,cold,reopen,themeTime,actionsTime,churn,retained,objectCount,regionCount,fontCount,scriptCount,hookCount-hookStart)
   local later=make("Button","AtlasLoot-late-native",fields[1])
   later.label=later:CreateFontString(nil,"ARTWORK","GameFontNormal")
   owner.refresh();ctx.flush();assert(later.testDecoration,"Late native control was excluded with decoration")

@@ -2097,7 +2097,7 @@ assert(loadfile('tests/atlasloot_visual_cases.lua'))()({
 assert(loadfile('tests/atlasloot_decorations_cases.lua'))()({
     frame=frame,texture=texture,S=S,ns=ns,flush=flush,module=modules.AtlasLootContinued,
     combat=function(v)combat=v end,hooks=function()return hooksCreated end,
-    scans=function(f)return auditVisits[f]or 0 end,
+    scans=function(f)return auditVisits[f]or 0 end,frames=function()return events end,
 })
 assert(loadfile('tests/atlasloot_mode_cases.lua'))()({
     frame=frame,S=S,flush=flush,install=modules.AtlasLootContinued.install,

@@ -189,6 +189,7 @@ local function DefineSkin()
             local children = virtual and {} or H.Children(f) -- Never walk a retired row pool.
             if first then
                 painted[f] = generation
+                local ownerParent = parent or f:GetParent()
                 if f.NineSlice and S.FadeNineSlice then S.FadeNineSlice(f.NineSlice) end
                 if f == content then
                     soft.Shell(f, {noAccent = true})
@@ -200,13 +201,13 @@ local function DefineSkin()
                     if f.SetBackdrop then f:SetBackdrop(nil) end
                 elseif f == root.CloseButton then
                     S.CloseButton(f)
-                elseif filter and f:GetParent() == filter.TabSystem then
+                elseif filter and ownerParent == filter.TabSystem then
                     if S.Tab then S.Tab(f) end
                     Fade(f.LFGFGlow)
-                elseif f:GetParent() == root and f.Icon and type(f.SetChecked) == "function" then
+                elseif ownerParent == root and f.Icon and type(f.SetChecked) == "function" then
                     Side(f)
-                elseif f:GetParent() and f:GetParent().Header == f
-                    and f:GetParent().Content and f:GetParent().Title then
+                elseif ownerParent and ownerParent.Header == f
+                    and ownerParent.Content and ownerParent.Title then
                     -- Native collapse headers have no plate/border artwork.
                     -- Do not turn them into ordinary boxed action buttons.
                 elseif IsDropdown(f, kind) then
@@ -223,7 +224,7 @@ local function DefineSkin()
                     if label then Button(f)
                     elseif f == root.CompactToggle then -- Keep its native direction/state artwork.
                     elseif f == content.ReportBug or filter and f == filter.SettingsGear then Button(f)
-                    elseif f:GetParent() == root and f.Icon then Button(f) end
+                    elseif ownerParent == root and f.Icon then Button(f) end
                 end
                 if f.ScrollBar and S.ScrollBar then S.ScrollBar(f.ScrollBar) end
                 if f.Header and f.Content and f.Title then Font(f.Title, true) end

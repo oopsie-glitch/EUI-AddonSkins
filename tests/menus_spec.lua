@@ -589,7 +589,9 @@ if not LFG_CHECK_COMPARE then
  function row:CreateTexture()error("compositor CreateTexture lookup/call forbidden")end
  if LFG_NATIVE_VANILLA_CHECKBOX then
   local attach=row.AttachTexture
-  function row:AttachTexture()return region()end
+  function row:AttachTexture()
+   local r=region();function r:SetAtlas(value)self.atlas=value end;return r
+  end
   function row:AttachFontString()
    local text=region("FontString")
    function text:SetTextToFit(value)self.text=value end

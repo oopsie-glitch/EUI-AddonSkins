@@ -21,6 +21,8 @@ jobs:
       - name: Complete regressions and package validation
         run: python3 scripts/package.py
       - name: Five-trial native / released / candidate comparison
+        env:
+          LFG_AUDIT_BASE: 1d59436205e9b13f94bcf404c83b90a18ac34e09
         run: python3 benchmarks/run_lfgforever_coverage.py
       - name: Stage verified installable folder
         run: |

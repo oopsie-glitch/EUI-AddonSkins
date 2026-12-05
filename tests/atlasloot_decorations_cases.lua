@@ -107,10 +107,23 @@ return function(ctx)
    end
   end
   assertDecorations()
+  -- Exercise the adapter's separate synchronous category-menu scan too.
+  local category=make("Frame","AtlasLoot-DropDown-CatFrame-ownership",fields[1])
+  local pooled=make("Button","AtlasLoot-native-pooled-action",category)
+  pooled.label=pooled:CreateFontString(nil,"ARTWORK","GameFontNormal")
+  fields[1].par.Toggle();ctx.flush()
+  assert(pooled.testDecoration,"Pooled native menu control was not styled")
+  if shape~="legacy" and not bench then
+   assert(not pooled.testBackdrop.panel and not pooled.testBackdrop.testPanelFill,
+       "Synchronous menu scan painted EUI decoration")
+  end
   assert(fields[1].label.text=="Crafting"and fields[1].label:GetTextColor()==1)
   assert(fields[1].title:GetTextColor()==1 and fields[1].button:GetParent()==fields[1])
   items.hooks.OnClick(items);ctx.flush();assert(clicked==1,"native button action lost")
   local r=table.pack(gui.Toggle());ctx.flush();assert(r.n==3 and r[1]=="native"and r[2]==nil and r[3]==31)
+  local actionsStart=os.clock()
+  for i=1,1000 do fields[1].par.SetSelected();ctx.flush();fields[1].par.Toggle();ctx.flush()end
+  local actionsTime=(os.clock()-actionsStart)*1000
   local hookCount=ctx.hooks();local objectCount=#created
   local regionCount=resources(created)
   collectgarbage("collect");local memory=collectgarbage("count")
@@ -134,7 +147,7 @@ return function(ctx)
   end
   local themeTime=(os.clock()-themeStart)*1000
   assert(#created==objectCount and resources(created)==regionCount and ctx.hooks()==hookCount,"theme resources grew")
-  results[#results+1]=string.format('"%s":{"cold_ms":%.6f,"reopen1000_ms":%.6f,"theme1000_ms":%.6f,"churn_kib":%.6f,"retained_kib":%.6f,"frames":%d,"regions":%d,"hooks":%d}',shape,cold,reopen,themeTime,churn,retained,objectCount,regionCount,hookCount)
+  results[#results+1]=string.format('"%s":{"cold_ms":%.6f,"reopen1000_ms":%.6f,"theme1000_ms":%.6f,"selection_menu1000_ms":%.6f,"churn_kib":%.6f,"retained_kib":%.6f,"frames":%d,"regions":%d,"hooks":%d}',shape,cold,reopen,themeTime,actionsTime,churn,retained,objectCount,regionCount,hookCount)
   local later=make("Button","AtlasLoot-late-native",fields[1])
   later.label=later:CreateFontString(nil,"ARTWORK","GameFontNormal")
   owner.refresh();ctx.flush();assert(later.testDecoration,"Late native control was excluded with decoration")

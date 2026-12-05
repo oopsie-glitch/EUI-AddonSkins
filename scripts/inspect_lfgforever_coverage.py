@@ -49,3 +49,23 @@ for name in ("raidmanager.lua","raidmanager_grid.lua","raidmanager_config.lua","
   calls=re.findall(r"([A-Za-z_][A-Za-z0-9_.:]*)\s*\(",line)
   if members or any(k in line for k in ("OnShow","OnHide","OnInitializedFrame","OnEnter","OnLeave","ShowControls","CreateRaidManager","GenerateMenu","SetupMenu","SetInitializer","SetResponder","SetSelectionIgnored","SetRadio","SetIsSelected","AddInitializer","CreateCheckbox","CreateButton","SetScrollMode","EventRegistry","GetFontString")):
    print("CONTRACT",name,no,json.dumps({"scope":scope,"members":members,"calls":calls,"strings":re.findall(r'["\x27]([^"\x27]*)["\x27]',line)}))
+
+for filename,names in {
+ "raidmanager.lua":["LFGF.CreateRaidManager","manager:ShowControls"],
+ "raidmanager_grid.lua":["Grid:Box","Grid:Draw","BuildArt"],
+ "filterpanel.lua":["BuildTabs","panel:ShowRaidManagerTab"],
+ "filterpanel_groupclasses.lua":["SetupMenu"],
+}.items():
+ text=b["LFGForever/core/"+filename].decode("utf-8-sig")
+ for name in names:
+  match=re.search(r"^([ \t]*)(?:local )?function "+re.escape(name)+r"\(([^)]*)\)",text,re.M)
+  assert match,(filename,name)
+  end=re.search(r"^"+re.escape(match[1])+r"end\b",text[match.end():],re.M)
+  assert end
+  body=text[match.start():match.end()+end.end()]
+  print("FUNCTION_CONTRACT",filename,name,json.dumps({
+   "arguments":match[2],
+   "calls":re.findall(r"([A-Za-z_][A-Za-z0-9_.:]*)\s*\(",body),
+   "members":sorted(set(re.findall(r"\b(?:self|manager|panel|child|grid|box)\.[A-Za-z_][A-Za-z0-9_]*",body))),
+   "strings":re.findall(r'["\x27]([^"\x27]*)["\x27]',body),
+   "returns":re.findall(r"\breturn\s+([A-Za-z_][A-Za-z0-9_.:]*)",body)}))

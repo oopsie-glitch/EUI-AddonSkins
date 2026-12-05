@@ -474,7 +474,7 @@ local function ModernStyle(f, binding, owner)
                 context.checkResetter = true
                 description:AddResetter(function(button)
                     local current = context.list and records[context.list]
-                    if current then ResetModernChecks(current, button) end
+                    if current then ResetModernRow(current, button) end
                 end)
             end
         end)

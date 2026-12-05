@@ -587,7 +587,18 @@ if not LFG_CHECK_COMPARE then
   used=used+1;pool[used]=pool[used]or region();return pool[used]
  end
  function row:CreateTexture()error("compositor CreateTexture lookup/call forbidden")end
- row.leftTexture1=region()
+ if LFG_NATIVE_VANILLA_CHECKBOX then
+  local attach=row.AttachTexture
+  function row:AttachTexture()return region()end
+  function row:AttachFontString()
+   local text=region("FontString")
+   function text:SetTextToFit(value)self.text=value end
+   return text
+  end
+  LFG_NATIVE_VANILLA_CHECKBOX("English",row,function()return selected end)
+  row.AttachTexture=attach
+  assert(row.leftTexture1 and not row.leftTexture2,"actual Vanilla renderer contract changed")
+ else row.leftTexture1=region()end
  for _,fn in ipairs(entry.initializers)do fn(row,entry,menu)end
  assert(row.leftTexture1.alpha==0 and pool[1].color[1]==accent,"selected Forever mark not lit before first show")
  assert(#pool==2 and #entry.initializers==1 and #entry.resetters==1)
@@ -601,6 +612,16 @@ if not LFG_CHECK_COMPARE then
   assert(#pool==2,"in-place selection change grew attachment pool")
   assert(pool[1].color[1]==(selected and accent or .05),"single-texture selection state incorrect")
  end
+ -- Current overflow rows live behind public viewport containers.
+ menu.children={}
+ menu.ScrollBox={}
+ function menu.ScrollBox:ForEachFrame(fn)
+  fn({GetElementData=function()return row end})
+ end
+ selected=true;ns.RefreshPopupMenusNow()
+ assert(pool[1].color[1]==accent,"current overflow viewport lost selected styling")
+ selected=false;ns.RefreshPopupMenusNow()
+ assert(pool[1].color[1]==.05,"current overflow viewport retained selected styling")
  for _,fn in ipairs(entry.resetters)do fn(row)end
  assert(row.leftTexture1.alpha==.8)
  menu:Hide()

@@ -149,3 +149,39 @@ for name,patterns in {
  code=urllib.request.urlopen("https://raw.githubusercontent.com/Gethe/wow-ui-source/"+client_ref+"/Interface/AddOns/Blizzard_Menu/"+name).read().decode()
  for pattern in patterns:assert pattern in code,(name,pattern)
  print("PUBLIC_COMPOSITOR_CONTRACT",client_ref,name)
+
+# Follow-up: execute the exact client Vanilla checkbox constructor, rather than
+# assuming Mainline's two-texture implementation.
+vanilla=urllib.request.urlopen("https://raw.githubusercontent.com/Gethe/wow-ui-source/"+client_ref+"/Interface/AddOns/Blizzard_Menu/Vanilla/MenuVariants.lua").read().decode()
+assert "frame.leftTexture1 = leftTexture1" in vanilla
+assert "frame.leftTexture2 =" not in vanilla
+run("local MenuVariants={};"+vanilla+"\nLFG_NATIVE_VANILLA_CHECKBOX=MenuVariants.CreateCheckbox; C_Timer={};"+menu_fixture)
+print("SOURCE_VANILLA_CHECKBOX_PASS",client_ref)
+# The previous PR head passes earlier coverage but fails the new runtime and
+# preconstruction ownership regressions. Restore files even on unexpected errors.
+prior_ref="1d59436205e9b13f94bcf404c83b90a18ac34e09"
+for path,code,expected in (
+ (runtime,factory+fixture,"Forever Button-typed dropdown"),
+ (menu,"C_Timer={};"+menu_fixture,"missing pre-construction")):
+ saved=path.read_bytes()
+ try:
+  path.write_bytes(urllib.request.urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/"+prior_ref+"/"+path.as_posix()).read())
+  try:run(code)
+  except RuntimeError as err:
+   assert expected in str(err),str(err)
+   print("EXPECTED_PREVIOUS_PR_FAILURE",path.as_posix(),str(err))
+  else:raise AssertionError("Previous PR unexpectedly passed follow-up regression")
+ finally:path.write_bytes(saved)
+# Source ordering evidence: descriptions registered before OpenMenu, public
+# OnShow emitted before first draw, only then added to manager open-menu list.
+drop=urllib.request.urlopen("https://raw.githubusercontent.com/Gethe/wow-ui-source/"+client_ref+"/Interface/AddOns/Blizzard_Menu/DropdownButton.lua").read().decode()
+assert "function DropdownButtonMixin:RegisterMenu" in drop
+assert "function DropdownButtonMixin:GetMenuDescription" in drop
+native_menu=urllib.request.urlopen("https://raw.githubusercontent.com/Gethe/wow-ui-source/"+client_ref+"/Interface/AddOns/Blizzard_Menu/Menu.lua").read().decode()
+assert 'MenuProxy.OnShow' in native_menu
+assert native_menu.index("securecallfunction(menu.Open,")<native_menu.index("proxy:Show()")
+assert native_menu.index("proxy:Show()")<native_menu.index("self.menus:Insert(menu)")
+listing=urllib.request.urlopen("https://raw.githubusercontent.com/Gethe/wow-ui-source/"+client_ref+"/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Classic/Blizzard_LFGVanilla_Listing.xml").read().decode()
+assert 'name="LFGListingFrame"' in listing
+assert "LFGListingRoleButtonTemplate" in listing
+print("PUBLIC_FIRST_DRAW_AND_NATIVE_LISTING_OWNERSHIP_PASS",client_ref)

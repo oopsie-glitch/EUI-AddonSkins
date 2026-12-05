@@ -30,6 +30,7 @@ for n in sorted(set(a)|set(b)):
  print("DIFF",status,n)
  if n.endswith(".lua"):
   text=b.get(n,b"").decode("utf-8-sig")
+  text=re.sub(r"--[^\n]*","",text)
   funcs=re.findall(r"(?:local\s+)?function\s+([A-Za-z0-9_.:]+)\s*\(([^)]*)\)",text)
   print("FUNCTIONS",n,json.dumps(funcs))
   for line_no,line in enumerate(text.splitlines(),1):
@@ -65,7 +66,7 @@ for filename,names in {
   end=re.search(r"^"+re.escape(match[1])+r"end\b",text[match.end():],re.M)
   assert end
   body=text[match.start():match.end()+end.end()]
-  body=re.sub(r"--[^\\n]*","",body)
+  body=re.sub(r"--[^\n]*","",body)
   print("FUNCTION_CONTRACT",filename,name,json.dumps({
    "arguments":match[2],
    "calls":re.findall(r"([A-Za-z_][A-Za-z0-9_.:]*)\s*\(",body),

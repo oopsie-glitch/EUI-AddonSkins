@@ -1,10 +1,18 @@
 -- LFG Forever 2.6.0 source-shaped UI; no target business logic is replaced.
 do
-local keys={"CreateFrame","InCombatLockdown","hooksecurefunc","geterrorhandler","LFGForeverFrame","LFGForever_ToggleWindow","LFGForever_OnAddonCompartmentClick","LFGForeverMinimapButton","LFGForeverSearchKeyButton","LFGForeverBlizzardTab","SlashCmdList","Menu"}
+local keys={"CreateFrame","InCombatLockdown","hooksecurefunc","geterrorhandler","LFGForeverFrame","LFGForever_ToggleWindow","LFGForever_OnAddonCompartmentClick","LFGForeverMinimapButton","LFGForeverSearchKeyButton","LFGForeverBlizzardTab","SlashCmdList","Menu","EventRegistry"}
 local saved={};for _,k in ipairs(keys)do saved[k]=_G[k]end
 local combat,enabled=false,true
 local stats={frames=0,textures=0,hooks=0,fonts=0,colors=0,reads=0,popup=0}
 local errors,looks,events={},{},{}
+EventRegistry={callbacks={}}
+function EventRegistry:RegisterCallback(event,fn,owner)
+ self.callbacks[event]=self.callbacks[event]or{}
+ self.callbacks[event][owner]=fn
+end
+function EventRegistry:TriggerEvent(event,...)
+ for owner,fn in pairs(self.callbacks[event]or{})do fn(owner,...)end
+end
 local function texture()
     stats.textures=stats.textures+1
     local t={alpha=1,width=14,height=14}
@@ -147,6 +155,7 @@ function manager:GetOpenMenu()self.reads=(self.reads or 0)+1;return self.current
 function manager:OpenMenu(owner)
     local popup=frame("Frame");popup.openOwner=owner
     function popup:GetOwnerRegion()return self.openOwner end
+    EventRegistry:TriggerEvent("MenuProxy.OnShow",popup)
     self.current=popup;return "native-menu"
 end
 manager.OpenContextMenu=manager.OpenMenu
@@ -395,5 +404,51 @@ assert(#errors==0,table.concat(errors,"\n"))
 for _,e in ipairs(events)do assert(not e.callbacks.LFG_LIST_ACTIVE_ENTRY_UPDATE,"idle listing listener was retained")end
 print(("LFG_RESOURCES native_and_skin_frames=%d textures=%d hooks=%d view_callbacks=%d; 100 warm reopens: zero UI allocations/font/color writes; no polling"):format(stats.frames,stats.textures,stats.hooks,callbacks))
 print("PASS: LFG Forever optional lazy activation, three tabs, native actions/returns, semantic stars/icons/colors, virtual rows/replacements, warm reuse, menu ownership, theme, disabled/combat recovery")
+
+-- Live Forever controls expose Button, while retaining the public dropdown API.
+do
+ local dropdown=frame("Button",p);dropdown.Background=texture();dropdown.Arrow=texture()
+ local desc={};local generated=0
+ function dropdown:SetupMenu()end
+ function dropdown:GenerateMenu()generated=generated+1;self:RegisterMenu(desc)end
+ function dropdown:GetMenuDescription()return desc end
+ function dropdown:RegisterMenu(description)desc=description;return "registered",nil,17 end
+ local prepared=0
+ ns.PreparePopupDescription=function(_,m,owner,description,options)
+  assert(owner==dropdown and description==desc and options.modernChecks)
+  prepared=prepared+1
+ end
+ module.refresh()
+ assert(dropdown.dropdown and not dropdown.button,"Forever Button-typed dropdown took the generic button path")
+ local value,empty,count=dropdown:RegisterMenu(desc)
+ assert(value=="registered"and empty==nil and count==17 and prepared>=2)
+ local oldCurrent=manager.current
+ local result=manager:OpenMenu(dropdown)
+ assert(result=="native-menu"and manager.current.eui,"owned menu missed completed first-show boundary")
+ -- The native manager publishes its menu only AFTER OnShow. Styling must not
+ -- depend on that list, an old menu, a delayed callback or a later interaction.
+ manager.current=oldCurrent
+ local first=frame("Frame");first.openOwner=dropdown
+ function first:GetOwnerRegion()return self.openOwner end
+ EventRegistry:TriggerEvent("MenuProxy.OnShow",first)
+ assert(first.eui,"menu still native before first render/manager publication")
+ local section=frame("Frame",p);section.Content=frame("Frame",section);section.Title=label(section)
+ section.Header=button(section);section.Header.Icon=texture()
+ local action=section.Header.scripts.OnClick
+ module.refresh()
+ assert(not section.Header.button,"section collapse header received a boxed button plate")
+ assert(section.Header.scripts.OnClick==action and section.Header.Icon.alpha==1)
+ local foreignListing=frame("Frame")
+ local role=frame("CheckButton",foreignListing);role.Checked=texture()
+ local nativeDropdown=frame("Button",foreignListing);nativeDropdown.SetupMenu=dropdown.SetupMenu
+ nativeDropdown.GenerateMenu=dropdown.GenerateMenu;nativeDropdown.GetMenuDescription=dropdown.GetMenuDescription
+ module.refresh()
+ assert(not role.checkArt and not nativeDropdown.dropdown,"native Blizzard listing page was skinned")
+ local counts={stats.frames,stats.textures,stats.hooks}
+ for _=1,1000 do EventRegistry:TriggerEvent("MenuProxy.OnShow",first)end
+ assert(stats.frames==counts[1]and stats.textures==counts[2]and stats.hooks==counts[3])
+ ns.PreparePopupDescription=nil
+end
+
 for _,k in ipairs(keys)do _G[k]=saved[k]end
 end

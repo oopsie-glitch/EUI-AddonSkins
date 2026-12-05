@@ -560,6 +560,54 @@ do
  print("PASS: opt-in modern compact checks, native actions/class art, public resetters, foreign reuse, combat/toggle and bounded attachment pool")
 end
 
+
+-- The Forever/Vanilla renderer creates one texture, including selected rows.
+-- Prepare descriptions BEFORE native row construction; no first-frame fallback.
+if not LFG_CHECK_COMPARE then
+ local owner=frame();local menu=frame("Frame");menu.shown=false;menu.owner=owner
+ function menu:GetOwnerRegion()return self.owner end
+ function menu:AttachTexture()local r=region();self.regions[#self.regions+1]=r;return r end
+ local selected=true
+ local entry={initializers={},resetters={}}
+ function entry:IsCheckbox()return true end
+ function entry:IsEnabled()return true end
+ function entry:IsSelected()return selected end
+ function entry:AddInitializer(fn)self.initializers[#self.initializers+1]=fn end
+ function entry:AddResetter(fn)self.resetters[#self.resetters+1]=fn end
+ function entry:EnumerateElementDescriptions()return ipairs({})end
+ local root={}
+ function root:EnumerateElementDescriptions()return ipairs({entry})end
+ local options={modernChecks=true,compactChecks=true}
+ assert(ns.PreparePopupDescription,"missing pre-construction description preparation")
+ ns.PreparePopupDescription(S,module,owner,root,options)
+ local row=frame("Button",nil,menu)
+ function row:GetElementDescription()return entry end
+ local pool,used={},0
+ function row:AttachTexture()
+  used=used+1;pool[used]=pool[used]or region();return pool[used]
+ end
+ function row:CreateTexture()error("compositor CreateTexture lookup/call forbidden")end
+ row.leftTexture1=region()
+ for _,fn in ipairs(entry.initializers)do fn(row,entry,menu)end
+ assert(row.leftTexture1.alpha==0 and pool[1].color[1]==accent,"selected Forever mark not lit before first show")
+ assert(#pool==2 and #entry.initializers==1 and #entry.resetters==1)
+ menu.shown=true
+ function menu:EnumerateElementDescriptions(fn)fn(1,entry)end
+ ns.BindPopupList(S,module,owner,menu,options)
+ assert(#pool==2,"first menu show replaced or duplicated prebuilt checkbox art")
+ for i=1,1000 do
+  selected=i%2==0
+  ns.RefreshPopupMenusNow()
+  assert(#pool==2,"in-place selection change grew attachment pool")
+  assert(pool[1].color[1]==(selected and accent or .05),"single-texture selection state incorrect")
+ end
+ for _,fn in ipairs(entry.resetters)do fn(row)end
+ assert(row.leftTexture1.alpha==.8)
+ menu:Hide()
+ assert(#errors==0,table.concat(errors,"\n"))
+ print("PASS: prepared first-draw Forever one-texture checkbox, live selected/unchecked states and bounded state flips")
+end
+
 -- KiwiFarm's Appearance submenu controls only owned skin backgrounds.
 do
     kiwiModule.enabled = true; combat = false

@@ -1,0 +1,108 @@
+"""Exact-source lifecycle execution with isolated UI/service adapters; no live group actions."""
+import ctypes,runpy,re,json,os,urllib.request
+from pathlib import Path
+runpy.run_path("scripts/inspect_lfgforever_coverage.py")
+lua=ctypes.CDLL("liblua5.4.so.0")
+lua.luaL_newstate.restype=ctypes.c_void_p
+lua.luaL_openlibs.argtypes=[ctypes.c_void_p]
+lua.luaL_loadbufferx.argtypes=[ctypes.c_void_p,ctypes.c_char_p,ctypes.c_size_t,ctypes.c_char_p,ctypes.c_char_p]
+lua.lua_pcallk.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_longlong,ctypes.c_void_p]
+lua.lua_tolstring.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.c_void_p];lua.lua_tolstring.restype=ctypes.c_char_p
+lua.lua_close.argtypes=[ctypes.c_void_p]
+def run(code):
+ state=lua.luaL_newstate();lua.luaL_openlibs(state)
+ try:
+  raw=code.encode()
+  rc=lua.luaL_loadbufferx(state,raw,len(raw),b"@lfg-source-lifecycle",None)
+  if not rc:rc=lua.lua_pcallk(state,0,0,0,0,None)
+  if rc:raise RuntimeError(lua.lua_tolstring(state,-1,None).decode())
+ finally:lua.lua_close(state)
+fixture=Path("tests/lfgforever_spec.lua").read_text()
+for version in ("original","updated"):
+ folder=Path("/tmp/lfg-coverage-"+version+"/LFGForever")
+ def source(name):return(folder/"core"/name).read_text(encoding="utf-8-sig")
+ for name,patterns in {
+  "window.lua":["frame.Content = content","content.FilterPanel = filter","content.ListPanel = list","function LFGF.OpenForListing"],
+  "main.lua":['"WowScrollBoxList"','"MinimalScrollBar"',"function LFGF.CreateScrollList"],
+  "listpanel.lua":["view:SetElementFactory"],
+  "whisperlog.lua":["view:SetElementInitializer"],
+  "playerratings.lua":["view:SetElementInitializer","star.Unearned","star.Earned"],
+ }.items():
+  for pattern in patterns:assert pattern in source(name),(version,name,pattern)
+ print("SOURCE_COMMON_PASS",version)
+ if version=="original":
+  run(fixture);continue
+ raid=source("raidmanager.lua")
+ start=raid.index("function LFGF.CreateRaidManager(panel)")
+ end=re.search(r"^end\b",raid[start:],re.M).end()+start
+ constructor=raid[start:end]
+ assert constructor.rstrip().endswith("end")
+ assert constructor.index("LFGF.BuildRaidConfig")<constructor.index("return manager")
+ assert constructor.index("LFGF.BuildRaidGrid")<constructor.index("return manager")
+ assert 'panel.RaidManager = raidManager' in source("filterpanel.lua")
+ assert 'box.Fill = fill' in source("raidmanager_grid.lua") and 'box.Misfit = misfit' in source("raidmanager_grid.lua")
+ assert 'rootDescription:CreateCheckbox' in source("filterpanel_groupclasses.lua")
+ # Numeric/string constants are read from their original declarations.
+ constants=[]
+ for name,value in re.findall(r"^local ([A-Z][A-Z0-9_]*)\s*=\s*([^\n]+)",raid,re.M):
+  value=value.split("--")[0].strip()
+  if re.fullmatch(r"[-.\d]+|\"[^\"]*\"|'[^']*'",value):constants.append("local "+name+"="+value)
+ factory=r'''
+ LFG_SOURCE_CREATE_RAID=function(panel,make,button,label,texture)
+  panel.Layout=setmetatable({},{__index=function()return 600 end})
+  local function frame(kind,_,parent)
+   local f=make(kind,parent)
+   function f:SetPoint()end
+   function f:ClearAllPoints()end
+   function f:SetHeight(v)self.height=v end
+   function f:SetSize(w,h)self.width,self.height=w,h end
+   function f:SetScrollChild(c)self.scrollChild=c end
+   function f:SetVerticalScroll(v)self.scroll=v end
+   function f:SetHideIfUnscrollable()end
+   function f:SetShown(v)self.shown=v end
+   return f
+  end
+  local CreateFrame=frame
+  local function notice(parent)
+   local f=frame("Frame",nil,parent);f.Text=label(f);return f
+  end
+  local BuildNotice=notice
+  local function FitNotice()end
+  local Shared={}
+  function Shared.BuildSection(parent)
+   local f=frame("Frame",nil,parent);f.Content=frame("Frame",nil,f)
+   f.Title=label(f);f.Header=button(f);return f
+  end
+  function Shared.SetSectionCollapsed(section,value)section.collapsed=value end
+  local L=setmetatable({},{__index=function(_,k)return k end})
+  local LFGF={CollapsedFilterSections=function()return{}end,SetFilterSectionCollapsed=function()end}
+  local function BuildTemplateControls(manager,section)
+   manager.SaveNewTemplateLink=button(section.Content)
+   manager.ResetRaidLink=button(section.Content)
+  end
+  local function BuildAutoRespond(manager,section)manager.AutoRespondButton=button(section.Content)end
+  local function BuildSendLootRules(manager,section)manager.SendLootRulesButton=button(section.Content)end
+  function LFGF.BuildRaidConfig(manager,section)
+   local f=frame("Frame",nil,section.Content);manager.LootRules=f
+   f.SizeDropdown=frame("DropdownButton",nil,f)
+   f.NoteBox=frame("EditBox",nil,f)
+   function f.NoteBox:GetFont()return "native",12,""end
+   function f.NoteBox:GetTextColor()return .1,.7,.3,1 end
+   function f.NoteBox:SetTextColor()end
+   function f.NoteBox:SetFont()end
+   f.NoteCopy=button(f);f.NoteHelp=button(f)
+   f.MsOsCheck=frame("CheckButton",nil,f);f.MsOsCheck.Checked=texture()
+  end
+  function LFGF.BuildRaidGrid(manager,section)
+   local f=frame("Frame",nil,section.Content)
+   local b=button(f);b.Fill=texture();b.Fill:SetColorTexture(.3,.5,.9,1)
+   b.Misfit=texture();b.Role=texture();b.Name=b.Text
+   b.scripts.OnDragStart=function(self)self.dragging=true end
+   f.CellBoxes={b};return f
+  end
+  local ScrollUtil={InitScrollFrameWithScrollBar=function()end}
+  local EventRegistry={RegisterCallback=function()end}
+ '''
+ factory+="\n".join(constants)+"\n"+constructor+"\nreturn LFGF.CreateRaidManager(panel)\nend\n"
+ run(factory+fixture)
+ print("SOURCE_CONSTRUCTOR_PASS updated: actual completed raid constructor; native group/data/network services excluded")

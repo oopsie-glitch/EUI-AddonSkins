@@ -12,5 +12,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Inspect both supplied archives (metadata only)
-        run: python3 scripts/inspect_lfgforever_coverage.py
+      - name: Install hosted Lua library
+        run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - name: Inspect exact sources and execute construction lifecycle
+        run: python3 scripts/test_lfgforever_coverage.py
+      - name: Complete regressions and package validation
+        run: python3 scripts/package.py

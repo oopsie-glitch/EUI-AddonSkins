@@ -12,4 +12,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - run: python3 scripts/inspect_atlasloot_13051.py
+      - name: Install hosted Lua library
+        run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - name: Compare exact archives and run both native mode/background lifecycles
+        run: python3 scripts/test_atlasloot_13051.py
+      - name: Full regressions and package validation
+        run: python3 scripts/package.py

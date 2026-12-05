@@ -131,6 +131,7 @@ local function DefineSkin()
             PaintSide(f)
         end
 
+        local menuOptions = {compactChecks = true, modernChecks = true}
         local Walk
         local function Row(f)
             if not Ready() then return end
@@ -157,6 +158,10 @@ local function DefineSkin()
             -- One ancestry check per entry; verify only each direct child edge.
             local kind = f:GetObjectType()
             if kind == "GameTooltip" or kind == "ModelScene" or kind == "PlayerModel" then return end
+            -- The raid grid is a semantic data canvas: class fills, misfits, role
+            -- icons, drag proxy and assignment state remain entirely native.
+            local raid = filter and filter.RaidManager
+            if raid and f == raid.Grid then return end
             -- Stars own their earned/unearned art, hover preview and rating input.
             if f.Unearned and f.Earned or f == root.ResizeButton or f == root.DragBar then return end
             local first = painted[f] ~= generation
@@ -221,6 +226,7 @@ local function DefineSkin()
             if not Owned(owner) or not Ready() then return end
             -- Reuse the collection's reversible compositor/owner handling.
             -- Shared menus, FontObjects and descriptions remain library-owned.
+            if ns.BindPopupOwner then ns.BindPopupOwner(S, module, owner, menuOptions) end
             if ns.BindPopupList then ns.BindPopupList(S, module, owner, menu) end
         end
         local function BindLaunchers()
@@ -245,7 +251,7 @@ local function DefineSkin()
             Font(content.TitleContainer and content.TitleContainer.TitleText or content.TitleText, true)
             if filter and not navigation[filter] then
                 navigation[filter] = true
-                for _, key in ipairs({"WhisperLog", "PlayerRatings"}) do
+                for _, key in ipairs({"WhisperLog", "PlayerRatings", "RaidManager"}) do
                     local panel = filter[key]
                     if panel then
                         H.Script(panel, "OnShow", function()
@@ -255,6 +261,13 @@ local function DefineSkin()
                         end)
                     end
                 end
+            end
+            local raid = filter and filter.RaidManager
+            if H.Allowed(raid) then
+                -- Public instance method finishes lazily constructing the page.
+                H.Hook(raid, "ShowControls", function()
+                    if Ready() and root:IsShown() then Walk(raid, true, nil, nil, true) end
+                end)
             end
             if softGeneration ~= generation then
                 soft.RefreshSoftBorders(); softGeneration = generation

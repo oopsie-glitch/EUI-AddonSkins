@@ -189,12 +189,13 @@ local function Tint(r, texture, red, green, blue, alpha)
     texture:SetVertexColor(red, green, blue, alpha)
     r.appliedColors[texture] = {red, green, blue, alpha}
 end
-local function Marker(r, button, native, checked, S, options)
-    if not native or not native.IsShown or not button.CreateTexture then return end
+local function Marker(r, button, native, checked, S, options, disabled)
+    local create = r.modern and button.AttachTexture or button.CreateTexture
+    if not native or not native.IsShown or not create then return end
     r.markers = r.markers or {}
     local marker = r.markers[native]
     if not marker then
-        marker = button:CreateTexture(nil, "OVERLAY")
+        marker = create(button, nil, "OVERLAY")
         marker:SetSize(8, 8); marker:SetPoint("CENTER", native, "CENTER")
         r.markers[native] = marker
     end
@@ -207,11 +208,12 @@ local function Marker(r, button, native, checked, S, options)
         r.markerModes[native] = compact
     end
     if compact then
-        if button.disabled then red, green, blue = 0.4, 0.4, 0.4 end
+        if disabled or button.disabled then red, green, blue = 0.4, 0.4, 0.4 end
         r.markerBoxes = r.markerBoxes or {}
         local box = r.markerBoxes[native]
         if not box then
-            box = button:CreateTexture(nil, "OVERLAY", nil, 1)
+            box = create(button, nil, "OVERLAY", nil, 1)
+            box:SetDrawLayer("OVERLAY", 1)
             box:SetSize(14, 14); box:SetPoint("CENTER", native, "CENTER")
             box:SetColorTexture(checked and 0.05 or 0.16, checked and 0.05 or 0.16, checked and 0.06 or 0.18, 1)
             r.markerBoxes[native] = box
@@ -294,6 +296,15 @@ local function ModernFont(r, text, S)
 end
 local function ModernRow(r, button, S)
     if not Allowed(button) or button:GetObjectType() ~= "Button" then return end
+    local options = r.binding.options
+    if options and options.modernChecks and button.GetElementDescription then
+        local description = button:GetElementDescription()
+        if description and description.IsCheckbox and description:IsCheckbox() then
+            local disabled = description.IsEnabled and not description:IsEnabled()
+            Marker(r, button, button.leftTexture1, false, S, options, disabled)
+            Marker(r, button, button.leftTexture2, true, S, options, disabled)
+        end
+    end
     ModernFont(r, button.GetFontString and button:GetFontString(), S)
     for _, region in ipairs({button:GetRegions()}) do
         if region.GetObjectType and region:GetObjectType() == "FontString" then ModernFont(r, region, S) end

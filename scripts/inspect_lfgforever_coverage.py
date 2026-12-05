@@ -7,6 +7,8 @@ SOURCES={
 archives={}
 for label,url in SOURCES.items():
  with urllib.request.urlopen(url,timeout=120)as r:raw=r.read()
+ expected={"original":"68529acce2de99476226522242daacd9d277ffecd5b1a8b2d9c12c99febe6a6e","updated":"d1f22ad464dbb2354321170310bada82de244fec4b1cc95812fc74f1024fa7d8"}
+ assert hashlib.sha256(raw).hexdigest()==expected[label]
  z=zipfile.ZipFile(io.BytesIO(raw));assert z.testzip()is None
  names=z.namelist()
  assert all(not re.search(r"(^|/)(WTF|Account|SavedVariables)(/|$)",n,re.I) for n in names)

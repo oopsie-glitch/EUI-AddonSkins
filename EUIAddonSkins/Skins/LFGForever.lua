@@ -10,6 +10,8 @@ local function DefineSkin()
         local generation, pending, applying, softGeneration = 1, false, false, 0
         local root, content, filter
         local Apply, Discover
+        local menuOptions = {compactChecks = true, modernChecks = true}
+        local menuEventsBound
         local events = CreateFrame("Frame")
         events:RegisterEvent("ADDON_LOADED")
         events:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -132,7 +134,23 @@ local function DefineSkin()
         end
 
         local pageKeys = {"WhisperLog", "PlayerRatings", "RaidManager"}
-        local menuOptions = {compactChecks = true, modernChecks = true}
+        local function IsDropdown(f, kind)
+            -- Forever's DropdownButton constructor reports Button at runtime.
+            return kind == "DropdownButton" or type(f.SetupMenu) == "function"
+                and type(f.GenerateMenu) == "function" and type(f.GetMenuDescription) == "function"
+        end
+        local function PrepareDropdown(f, description)
+            if Ready() and root and root:IsShown() and Owned(f) and ns.PreparePopupDescription then
+                ns.PreparePopupDescription(S, module, f, description, menuOptions)
+            end
+        end
+        local function Dropdown(f)
+            soft.Dropdown(f)
+            Fade(f.Arrow)
+            H.Hook(f, "RegisterMenu", PrepareDropdown)
+            if f.GetMenuDescription then PrepareDropdown(f, f:GetMenuDescription()) end
+        end
+
         local Walk
         local function Row(f)
             if not Ready() then return end
@@ -191,9 +209,8 @@ local function DefineSkin()
                     and f:GetParent().Content and f:GetParent().Title then
                     -- Native collapse headers have no plate/border artwork.
                     -- Do not turn them into ordinary boxed action buttons.
-                elseif kind == "DropdownButton" then
-                    soft.Dropdown(f) -- Retains the native whole-field click handler.
-                    Fade(f.Arrow) -- My Filters' additional stock caret.
+                elseif IsDropdown(f, kind) then
+                    Dropdown(f) -- Native whole-field input and menu generator remain intact.
                 elseif kind == "CheckButton" then
                     Check(f)
                 elseif kind == "EditBox" then
@@ -224,14 +241,16 @@ local function DefineSkin()
             if virtual and (not discovery or first or not lists[f:GetView()]) then List(f) end
         end
 
+        local function MenuShown(_, menu)
+            if not root or not root:IsShown() or not menu or not menu.GetOwnerRegion then return end
+            local owner = menu:GetOwnerRegion()
+            if Owned(owner) and Ready() and ns.BindPopupList then
+                ns.BindPopupList(S, module, owner, menu, menuOptions)
+            end
+        end
         local function MenuOpened(manager)
             if not root or not root:IsShown() or not manager.GetOpenMenu then return end
-            local menu = manager:GetOpenMenu()
-            local owner = menu and menu.GetOwnerRegion and menu:GetOwnerRegion()
-            if not Owned(owner) or not Ready() then return end
-            -- Reuse the collection's reversible compositor/owner handling.
-            -- Shared menus, FontObjects and descriptions remain library-owned.
-            if ns.BindPopupList then ns.BindPopupList(S, module, owner, menu, menuOptions) end
+            MenuShown(nil, manager:GetOpenMenu())
         end
         local function BindLaunchers()
             H.Hook(_G, "LFGForever_ToggleWindow", Discover)
@@ -241,10 +260,19 @@ local function DefineSkin()
                 H.Script(_G[name], "OnClick", Discover)
             end
             H.Script(_G.LFGForeverBlizzardTab, "OnMouseUp", Discover)
-            local manager = Menu and Menu.GetManager and Menu.GetManager()
-            if manager then
-                H.Hook(manager, "OpenMenu", MenuOpened)
-                H.Hook(manager, "OpenContextMenu", MenuOpened)
+            if EventRegistry and EventRegistry.RegisterCallback then
+                if not menuEventsBound then
+                    menuEventsBound = true
+                    -- Completed native menu construction, before its first draw
+                    -- and before the manager inserts it into its open-menu list.
+                    EventRegistry:RegisterCallback("MenuProxy.OnShow", MenuShown, module)
+                end
+            else
+                local manager = Menu and Menu.GetManager and Menu.GetManager()
+                if manager then
+                    H.Hook(manager, "OpenMenu", MenuOpened)
+                    H.Hook(manager, "OpenContextMenu", MenuOpened)
+                end
             end
         end
         local function Paint()

@@ -203,10 +203,12 @@ local function Marker(r, button, native, checked, S, options, disabled)
     local red, green, blue = S.GetAccentColor()
     local compact = options and options.compactChecks == true or false
     r.markerModes = r.markerModes or {}
-    if r.markerModes[native] ~= compact then
+    local mode = compact and (checked and "checked" or "unchecked") or false
+    local changed = r.markerModes[native] ~= mode
+    if changed then
         local size = compact and not checked and 12 or 8
         marker:SetSize(size, size); marker:SetDrawLayer("OVERLAY", compact and 2 or 0)
-        r.markerModes[native] = compact
+        r.markerModes[native] = mode
     end
     if compact then
         if disabled or button.disabled then red, green, blue = 0.4, 0.4, 0.4 end
@@ -218,6 +220,8 @@ local function Marker(r, button, native, checked, S, options, disabled)
             box:SetSize(14, 14); box:SetPoint("CENTER", native, "CENTER")
             box:SetColorTexture(checked and 0.05 or 0.16, checked and 0.05 or 0.16, checked and 0.06 or 0.18, 1)
             r.markerBoxes[native] = box
+        elseif changed then
+            box:SetColorTexture(checked and 0.05 or 0.16, checked and 0.05 or 0.16, checked and 0.06 or 0.18, 1)
         end
         local alpha = native:IsShown() and 1 or 0
         if box:GetAlpha() ~= alpha then box:SetAlpha(alpha) end
@@ -230,7 +234,6 @@ local function Marker(r, button, native, checked, S, options, disabled)
     else
         marker:SetColorTexture(checked and red or 0.3, checked and green or 0.3, checked and blue or 0.3, 1)
         if r.markerColors then r.markerColors[native] = nil end
-        if r.markerChecked then r.markerChecked[native] = nil end
     end
     local alpha = native:IsShown() and 1 or 0
     if not compact or marker:GetAlpha() ~= alpha then marker:SetAlpha(alpha) end
@@ -316,7 +319,7 @@ local function ModernRow(r, button, S)
     local options = r.binding.options
     if options and options.modernChecks and button.GetElementDescription then
         local description = button:GetElementDescription()
-        if description and description.AddResetter and description.IsCheckbox and description:IsCheckbox() then
+        if description and description.AddResetter and description.IsCheckbox and description:IsCheckbox() and button.leftTexture1 then
             r.modernCheckRows = r.modernCheckRows or {}
             local row = r.modernCheckRows[button]
             if not row or row[1] ~= button.leftTexture1 or row[2] ~= button.leftTexture2 then
@@ -331,12 +334,6 @@ local function ModernRow(r, button, S)
                 Marker(r, button, button.leftTexture1, false, S, options, disabled)
                 Marker(r, button, button.leftTexture2, true, S, options, disabled)
             else
-                if r.markerChecked and r.markerChecked[button.leftTexture1] ~= selected then
-                    ResetModernChecks(r, button)
-                    r.modernCheckRows[button] = {button.leftTexture1}
-                end
-                r.markerChecked = r.markerChecked or {}
-                r.markerChecked[button.leftTexture1] = selected
                 Marker(r, button, button.leftTexture1, selected, S, options, disabled)
             end
         end
@@ -346,6 +343,55 @@ local function ModernRow(r, button, S)
         if region.GetObjectType and region:GetObjectType() == "FontString" then ModernFont(r, region, S) end
     end
 end
+local function ModernRecord(binding, owner, fill, accent)
+    return {modern = true, active = true, binding = binding, owner = owner,
+        fill = fill, accent = accent, alpha = {}, fonts = {}, colors = {},
+        objectFonts = {}, appliedFonts = {}, appliedColors = {}}
+end
+
+-- Owned dropdowns can prepare their completed description before OpenMenu
+-- constructs any compositor rows. No manager/private namespace is extracted.
+function ns.PreparePopupDescription(S, module, owner, description, options)
+    if not Allowed(owner) or not ns.IsEnabled(module) or not description
+        or not description.EnumerateElementDescriptions then return end
+    ns.BindPopupOwner(S, module, owner, options)
+    local binding = owners[owner]
+    local function Prepare(parent, depth)
+        if depth > 8 then return end
+        for _, entry in parent:EnumerateElementDescriptions() do
+            if entry.AddInitializer and entry.AddResetter then
+                local context = modernInitializers[entry]
+                if not context then
+                    context = {}; modernInitializers[entry] = context
+                    entry:AddInitializer(function(button, _, menu)
+                        local b, expected = context.binding, context.owner
+                        if not menu or not Enabled(b) or not Allowed(menu)
+                            or not menu.GetOwnerRegion or menu:GetOwnerRegion() ~= expected
+                            or (InCombatLockdown and InCombatLockdown()) then return end
+                        local current = records[menu]
+                        local fill = menu.euiAddonSkinsMenuFill
+                        if not current or not current.active or current.binding ~= b
+                            or current.owner ~= expected or current.fill ~= fill then
+                            current = ModernRecord(b, expected, fill, menu.euiAddonSkinsMenuAccent)
+                            current.preparing = true; records[menu] = current
+                        end
+                        context.list = menu
+                        ModernRow(current, button, b.S)
+                    end)
+                    entry:AddResetter(function(button)
+                        local current = context.list and records[context.list]
+                        if current then ResetModernChecks(current, button) end
+                    end)
+                    context.checkResetter = true
+                end
+                context.binding, context.owner = binding, owner
+            end
+            if entry.EnumerateElementDescriptions then Prepare(entry, depth + 1) end
+        end
+    end
+    Prepare(description, 1)
+end
+
 local function ModernStyle(f, binding, owner)
     if not f.AttachTexture then Restore(f); return end
     local fill = f.euiAddonSkinsMenuFill
@@ -361,10 +407,10 @@ local function ModernStyle(f, binding, owner)
         f.euiAddonSkinsMenuAccent = accent
         f:HookScript("OnHide", function() Restore(f) end)
     end
-    if not r or not r.active or r.fill ~= fill then
-        r = {modern = true, active = true, binding = binding, owner = owner, fill = fill,
-            accent = f.euiAddonSkinsMenuAccent, alpha = {}, fonts = {}, colors = {},
-            objectFonts = {}, appliedFonts = {}, appliedColors = {}}
+    if r and r.active and r.preparing and r.binding == binding and r.owner == owner then
+        r.fill, r.accent, r.preparing = fill, f.euiAddonSkinsMenuAccent, nil
+    elseif not r or not r.active or r.fill ~= fill then
+        r = ModernRecord(binding, owner, fill, f.euiAddonSkinsMenuAccent)
         records[f] = r
     end
     local S = binding.S

@@ -314,6 +314,16 @@ local function ResetModernChecks(r, button)
     end
     r.modernCheckRows[button] = nil
 end
+local function ResetModernRow(r, button)
+    ResetModernChecks(r, button)
+    for _, text in ipairs({button:GetRegions()}) do
+        local old = r.objectFonts[text]
+        if old then
+            if old.original and text:GetFontObject() == old.applied then SetMenuFontObject(text, old.original) end
+            r.objectFonts[text] = nil
+        end
+    end
+end
 local function ModernRow(r, button, S)
     if not Allowed(button) or button:GetObjectType() ~= "Button" then return end
     local options = r.binding.options
@@ -380,7 +390,7 @@ function ns.PreparePopupDescription(S, module, owner, description, options)
                     end)
                     entry:AddResetter(function(button)
                         local current = context.list and records[context.list]
-                        if current then ResetModernChecks(current, button) end
+                        if current then ResetModernRow(current, button) end
                     end)
                     context.checkResetter = true
                 end
@@ -429,6 +439,15 @@ local function ModernStyle(f, binding, owner)
     end
     for _, button in ipairs({f:GetChildren()}) do
         ModernRow(r, button, S)
+    end
+    -- Overflow menu elements are data frames inside viewport containers, not
+    -- direct menu children. Visit only current public viewport frames.
+    local box = f.ScrollBox
+    if binding.options and binding.options.modernChecks and box and box.ForEachFrame then
+        box:ForEachFrame(function(container)
+            local button = container.GetElementData and container:GetElementData()
+            if button then ModernRow(r, button, S) end
+        end)
     end
     if f.EnumerateElementDescriptions then
         f:EnumerateElementDescriptions(function(_, description)

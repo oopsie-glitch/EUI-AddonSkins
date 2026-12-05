@@ -118,7 +118,7 @@ return function(ctx)
   end
   local later=make("Button","AtlasLoot-late-native",fields[1])
   later.label=later:CreateFontString(nil,"ARTWORK","GameFontNormal")
-  owner.refresh();ctx.flush();assert(later.button,"Late native control was excluded with decoration")
+  owner.refresh();ctx.flush();assert(later.testDecoration,"Late native control was excluded with decoration")
   local before=ctx.hooks();local count=#created
   ctx.combat(true);owner.refresh();ctx.flush()
   ctx.combat(false);owner.refresh();ctx.flush()

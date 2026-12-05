@@ -79,3 +79,26 @@ for path in Path("EUIAddonSkins").rglob("*.lua"):
  text=path.read_text()
  if "BindPopupList(" in text:print("SHARED_MENU_CALLER",path.as_posix(),text.count("BindPopupList("))
  if "modernChecks = true" in text:assert path.name=="LFGForever.lua";print("MODERN_CHECK_OPT_IN",path.as_posix())
+
+# Follow-up ownership report: no upstream source text is logged.
+for label in ("original","updated"):
+ files=archives[label]
+ for filename,functions in {
+  "filterpanel_shared.lua":["BuildHeader","BuildSection"],
+  "window.lua":["LFGF.GoToBlizzardTab","BuildSideTabs"],
+  "filterpanel_groupclasses.lua":["BuildClassDropdown"],
+  "filterpanel_miscellaneous.lua":["SetupMenu","SetupLanguagesMenu","BuildPlaystyleRow","BuildLanguagesRow"],
+ }.items():
+  text=files["LFGForever/core/"+filename].decode("utf-8-sig")
+  text=re.sub(r"--\[\[.*?\]\]","",text,flags=re.S);text=re.sub(r"--[^\n]*","",text)
+  for fn in functions:
+   match=re.search(r"^([ \t]*)(?:local )?function "+re.escape(fn)+r"\(([^)]*)\)",text,re.M)
+   if not match:continue
+   end=re.search(r"^"+re.escape(match[1])+r"end\b",text[match.end():],re.M)
+   body=text[match.start():match.end()+end.end()]
+   print("FOLLOWUP",label,filename,fn,json.dumps({
+    "calls":re.findall(r"([A-Za-z_][A-Za-z0-9_.:]*)\s*\(",body),
+    "members":sorted(set(re.findall(r"\b(?:self|frame|section|header|panel|dropdown)\.[A-Za-z_][A-Za-z0-9_]*",body))),
+    "literals":re.findall(r'"([^"\n]*)"',body),
+    "global_refs":sorted(set(re.findall(r"\b[A-Z][A-Za-z0-9_]*(?:Frame|Panel|Dropdown|Button|Dialog|Role|Tabs)\b",body)))}))
+ print("LISTING_OWNERSHIP",label,[(n,sorted(set(re.findall(r"\b(?:LFGListEntryCreation\w*|LFGListFrame|PVEFrame|LFGListApplication\w*|LFGListFrame_CreateListing)\b",v.decode("utf-8-sig")))))for n,v in files.items()if n.endswith(".lua")and re.search(rb"LFGListEntryCreation|LFGListFrame|PVEFrame",v)])

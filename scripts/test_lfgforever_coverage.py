@@ -139,6 +139,21 @@ try:
   print("MENU_FIVE_TRIAL",name,json.dumps({key:{"median":statistics.median(t[key]for t in trials),"min":min(t[key]for t in trials),"max":max(t[key]for t in trials)}for key in trials[0]}))
 finally:menu.write_bytes(fixed)
 
+
+# Matched helper workload against the reviewed PR head. Exclude only the new
+# follow-up assertions which intentionally fail that head; run them above/below
+# against the corrected helper, including actual Vanilla construction.
+old_menu=urllib.request.urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/1d59436205e9b13f94bcf404c83b90a18ac34e09/EUIAddonSkins/Menus.lua").read()
+begin=menu_fixture.index("-- The Forever/Vanilla renderer creates one texture")
+end=menu_fixture.index("-- KiwiFarm's Appearance submenu",begin)
+matched_fixture=menu_fixture[:begin]+menu_fixture[end:]
+try:
+ for name,data in (("previous_pr",old_menu),("corrected",fixed)):
+  menu.write_bytes(data)
+  trials=[run("C_Timer={};"+matched_fixture,"LFG_CHECK_RESULT")for _ in range(5)]
+  print("MENU_FOLLOWUP_FIVE_TRIAL",name,json.dumps({key:{"median":statistics.median(t[key]for t in trials),"min":min(t[key]for t in trials),"max":max(t[key]for t in trials)}for key in trials[0]}))
+finally:menu.write_bytes(fixed)
+
 # Public client menu contracts used by the narrowly opted-in extension.
 client_ref="440c243e015489ff216f2f57a92530ee10643c2d"
 for name,patterns in {

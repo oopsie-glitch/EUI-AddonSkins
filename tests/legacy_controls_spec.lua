@@ -132,12 +132,12 @@ local auditVisits = setmetatable({}, {__mode = 'k'})
 local auditHelper = ns.CreateSkinHelper
 ns.CreateSkinHelper = function(...)
     local H = auditHelper(...); local scan = H.Scan
-    H.Scan = function(root, refresh, visit, exclude)
+    H.Scan = function(root, refresh, visit, exclude, options)
         auditScans[root] = (auditScans[root] or 0) + 1
         return scan(root, refresh, function(f, kind)
             auditVisits[f] = (auditVisits[f] or 0) + 1
             if visit then return visit(f, kind) end
-        end, exclude)
+        end, exclude, options)
     end
     return H
 end
@@ -2093,6 +2093,11 @@ assert(loadfile('tests/atlasloot_visual_cases.lua'))()({
     frame=frame,texture=texture,S=S,ns=ns,flush=flush,module=modules.AtlasLootContinued,
     combat=function(v)combat=v end,
     hooks=function()return hooksCreated end,
+})
+assert(loadfile('tests/atlasloot_decorations_cases.lua'))()({
+    frame=frame,texture=texture,S=S,ns=ns,flush=flush,module=modules.AtlasLootContinued,
+    combat=function(v)combat=v end,hooks=function()return hooksCreated end,
+    scans=function(f)return auditVisits[f]or 0 end,
 })
 assert(loadfile('tests/atlasloot_mode_cases.lua'))()({
     frame=frame,S=S,flush=flush,install=modules.AtlasLootContinued.install,

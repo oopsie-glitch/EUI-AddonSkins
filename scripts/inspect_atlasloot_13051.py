@@ -46,3 +46,16 @@ for path in changed:
  for key in ("Nav.active","self.active","NavStyle.applied","db.style","SetStyle","GetStyle","SetLook","GetLook"):
   n=sum(key in line for line in new)
   if n:print("MODE_CONTRACT",path,key,n)
+
+# Unchanged constructors: record real text/background owner and draw-layer declarations.
+for path in ("AtlasLootContinued/GUI/Template_DropDown.lua","AtlasLootContinued/GUI/GUI.lua",
+             "AtlasLootContinued/GUI/Template_Select.lua"):
+ text=b[path];scope=""
+ for line_no,line in enumerate(text.splitlines(),1):
+  function=re.search(r"(?:local )?function ([A-Za-z0-9_.:]+)",line)
+  if function:scope=function.group(1)
+  calls=re.findall(r"([A-Za-z_][A-Za-z0-9_.]*)[.:](CreateFontString|CreateTexture|SetDrawLayer|SetFrameLevel|SetParent|SetAlpha|SetBackdrop|SetTextColor)\s*\((.*)",line)
+  for owner,method,args in calls:
+   if path.endswith("GUI.lua") and line_no<1200 and "Search"not in scope and "Create"not in scope:continue
+   print("DRAW_CONTRACT",json.dumps({"file":path,"line":line_no,"function":scope,"owner":owner,"method":method,
+    "strings":re.findall(r'["\x27]([^"\x27]*)["\x27]',args),"numeric":re.findall(r"(?<![A-Za-z_])[-+]?\d+(?:\.\d+)?",args)}))

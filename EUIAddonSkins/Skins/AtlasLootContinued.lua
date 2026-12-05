@@ -228,6 +228,34 @@ local function DropdownSelected(f)
     return owner and owner.selectable and f.id~=nil and f.id==owner.selectedId
 end
 
+-- A public EUI primitive can add its own raised border/mask subtree.
+-- It is decoration, not another AtlasLoot panel for the recursive visitor.
+local function DecorationBoundary(C)
+    local S,H=C.S,C.H
+    for _,name in ipairs({"Shell","Panel","Button","SoftPageButton","CloseButton",
+        "EditBox","Dropdown","Checkbox","ScrollBar"}) do
+        local primitive=S[name]
+        if primitive then
+            local seen=setmetatable({},{__mode="k"})
+            S[name]=function(frame,...)
+                if seen[frame] or not H.Allowed(frame) then return primitive(frame,...) end
+                local before={}
+                for _,child in ipairs(H.Children(frame)) do before[child]=true end
+                local function Complete(...)
+                    seen[frame]=true
+                    for _,child in ipairs(H.Children(frame)) do
+                        if not before[child] and H.Allowed(child) and child:GetParent()==frame then
+                            C.decorations[child]=true
+                        end
+                    end
+                    return ...
+                end
+                return Complete(primitive(frame,...))
+            end
+        end
+    end
+end
+
 local Visit
 local function DropdownMenus(C, owner, refresh)
     if InCombatLockdown and InCombatLockdown() then refresh(); return end
@@ -238,7 +266,7 @@ local function DropdownMenus(C, owner, refresh)
         local name = child.GetName and child:GetName() or ""
         if name:match("^AtlasLoot%-DropDown%-CatFrame") then
             Backdrop(C, child)
-            C.H.Scan(child, refresh, function(f, kind) return Visit(C, f, kind, refresh) end)
+            C.H.Scan(child, refresh, function(f, kind) return Visit(C, f, kind, refresh) end, nil, C.decorationScan)
         end
     end
 end
@@ -361,7 +389,13 @@ end
 ns.RegisterScopedSkin("AtlasLootContinued", "AtlasLootClassic Continued", {
     softBorders = true,
     active = Classic,
+    scanOptions = function(C)
+        C.decorations=setmetatable({},{__mode="k"})
+        C.decorationScan={skip=function(f) return f.euiAtlasCosmetic or C.decorations[f] end}
+        return C.decorationScan
+    end,
     setup = function(C, refresh)
+        DecorationBoundary(C)
         local gui = GUI()
         C.H.Hook(gui, "Create", refresh)
         C.H.Hook(gui and gui.Nav, "Revert", refresh)

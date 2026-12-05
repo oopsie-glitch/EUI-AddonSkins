@@ -1,0 +1,66 @@
+name: AtlasLoot 13051 compatibility
+on:
+  push:
+    branches: [skin/atlasloot-13051-compat]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install hosted Lua library
+        run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - name: Compare exact archives and run both native mode/background lifecycles
+        run: python3 scripts/test_atlasloot_13051.py
+      - name: Full regressions and package validation
+        run: python3 scripts/package.py
+
+      - name: Stage verified installable folder
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('EUIAddonSkins.zip') as z:
+              z.extractall('/tmp/atlasloot-install')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: package
+        with:
+          name: EUIAddonSkins-AtlasLoot-13051-${{ github.sha }}
+          path: /tmp/atlasloot-install/
+          retention-days: 14
+  verify:
+    needs: source
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.source.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/atlasloot-verify
+          merge-multiple: true
+      - name: Verify installable artifact against exact commit
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          root=Path('/tmp/atlasloot-verify')
+          assert {p.name for p in root.iterdir()}=={'EUIAddonSkins'}
+          files={p.relative_to(root).as_posix():p for p in root.rglob('*') if p.is_file()}
+          expected={p.as_posix():p for p in Path('EUIAddonSkins').rglob('*') if p.is_file() and p.suffix!='.md'}
+          assert files.keys()==expected.keys()
+          for name,p in files.items():assert p.read_bytes()==expected[name].read_bytes(),name
+          print('VERIFIED_EXACT_ARTIFACT',len(files),'files; all runtime bytes match commit; no upstream or development files')
+          print('RUNTIME_TREE_SHA256',hashlib.sha256(b''.join(name.encode()+files[name].read_bytes() for name in sorted(files))).hexdigest())
+          PY

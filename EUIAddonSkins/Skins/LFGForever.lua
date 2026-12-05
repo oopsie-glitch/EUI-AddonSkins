@@ -226,8 +226,7 @@ local function DefineSkin()
             if not Owned(owner) or not Ready() then return end
             -- Reuse the collection's reversible compositor/owner handling.
             -- Shared menus, FontObjects and descriptions remain library-owned.
-            if ns.BindPopupOwner then ns.BindPopupOwner(S, module, owner, menuOptions) end
-            if ns.BindPopupList then ns.BindPopupList(S, module, owner, menu) end
+            if ns.BindPopupList then ns.BindPopupList(S, module, owner, menu, menuOptions) end
         end
         local function BindLaunchers()
             H.Hook(_G, "LFGForever_ToggleWindow", Discover)

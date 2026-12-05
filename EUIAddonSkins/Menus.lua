@@ -190,7 +190,8 @@ local function Tint(r, texture, red, green, blue, alpha)
     r.appliedColors[texture] = {red, green, blue, alpha}
 end
 local function Marker(r, button, native, checked, S, options, disabled)
-    local create = r.modern and button.AttachTexture or button.CreateTexture
+    local create
+    if r.modern then create = button.AttachTexture else create = button.CreateTexture end
     if not native or not native.IsShown or not create then return end
     r.markers = r.markers or {}
     local marker = r.markers[native]
@@ -294,12 +295,32 @@ local function ModernFont(r, text, S)
     old.applied = font
     if currentFont ~= font then SetMenuFontObject(text, font) end
 end
+local function ResetModernChecks(r, button)
+    local row = r.modernCheckRows and r.modernCheckRows[button]
+    if not row then return end
+    for _, native in ipairs(row) do
+        if r.alpha[native] ~= nil and native:GetAlpha() == 0 then native:SetAlpha(r.alpha[native]) end
+        r.alpha[native] = nil
+        for _, map in ipairs({r.markers, r.markerBoxes}) do
+            if map and map[native] then map[native]:SetAlpha(0); map[native] = nil end
+        end
+        if r.markerModes then r.markerModes[native] = nil end
+        if r.markerColors then r.markerColors[native] = nil end
+    end
+    r.modernCheckRows[button] = nil
+end
 local function ModernRow(r, button, S)
     if not Allowed(button) or button:GetObjectType() ~= "Button" then return end
     local options = r.binding.options
     if options and options.modernChecks and button.GetElementDescription then
         local description = button:GetElementDescription()
-        if description and description.IsCheckbox and description:IsCheckbox() then
+        if description and description.AddResetter and description.IsCheckbox and description:IsCheckbox() then
+            r.modernCheckRows = r.modernCheckRows or {}
+            local row = r.modernCheckRows[button]
+            if not row or row[1] ~= button.leftTexture1 or row[2] ~= button.leftTexture2 then
+                ResetModernChecks(r, button)
+                r.modernCheckRows[button] = {button.leftTexture1, button.leftTexture2}
+            end
             local disabled = description.IsEnabled and not description:IsEnabled()
             Marker(r, button, button.leftTexture1, false, S, options, disabled)
             Marker(r, button, button.leftTexture2, true, S, options, disabled)
@@ -369,6 +390,13 @@ local function ModernStyle(f, binding, owner)
                 end)
             end
             context.list = f
+            if binding.options and binding.options.modernChecks and description.AddResetter and not context.checkResetter then
+                context.checkResetter = true
+                description:AddResetter(function(button)
+                    local current = context.list and records[context.list]
+                    if current then ResetModernChecks(current, button) end
+                end)
+            end
         end)
     end
 end
@@ -494,9 +522,9 @@ function ns.RefreshPopupMenusNow()
     applying = false
     if not ok then geterrorhandler()(ADDON .. " / popup menus: " .. tostring(err)) end
 end
-function ns.BindPopupList(S, module, owner, list)
+function ns.BindPopupList(S, module, owner, list, options)
     if not Allowed(list) then return end
-    ns.BindPopupOwner(S, module, owner)
+    ns.BindPopupOwner(S, module, owner, options)
     extraLists[list] = owner
     Hook(list, "Toggle", ns.RefreshPopupMenusNow)
     ns.RefreshPopupMenusNow()

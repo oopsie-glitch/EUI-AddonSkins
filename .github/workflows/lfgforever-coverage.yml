@@ -1,0 +1,16 @@
+name: LFG Forever supplied-build coverage
+on:
+  push:
+    branches: [skin/lfgforever-raid-coverage]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Inspect both supplied archives (metadata only)
+        run: python3 scripts/inspect_lfgforever_coverage.py

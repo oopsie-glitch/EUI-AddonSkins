@@ -131,6 +131,7 @@ local function DefineSkin()
             PaintSide(f)
         end
 
+        local pageKeys = {"WhisperLog", "PlayerRatings", "RaidManager"}
         local menuOptions = {compactChecks = true, modernChecks = true}
         local Walk
         local function Row(f)
@@ -248,25 +249,21 @@ local function DefineSkin()
             filter = content.FilterPanel
             Walk(root)
             Font(content.TitleContainer and content.TitleContainer.TitleText or content.TitleText, true)
-            if filter and not navigation[filter] then
-                navigation[filter] = true
-                for _, key in ipairs({"WhisperLog", "PlayerRatings", "RaidManager"}) do
+            if filter then
+                for _, key in ipairs(pageKeys) do
                     local panel = filter[key]
-                    if panel then
-                        H.Script(panel, "OnShow", function()
-                            -- Discover late static widgets, but let the native view
-                            -- callbacks own warm rows instead of walking them twice.
-                            if Ready() then Walk(panel, true, nil, nil, true) end
-                        end)
+                    if H.Allowed(panel) and not navigation[panel] then
+                        navigation[panel] = true
+                        local function PageReady()
+                            if Ready() and root:IsShown() then Walk(panel, true, nil, nil, true) end
+                        end
+                        H.Script(panel, "OnShow", PageReady)
+                        if key == "RaidManager" then
+                            -- Public instance method completes its lazy controls.
+                            H.Hook(panel, "ShowControls", PageReady)
+                        end
                     end
                 end
-            end
-            local raid = filter and filter.RaidManager
-            if H.Allowed(raid) then
-                -- Public instance method finishes lazily constructing the page.
-                H.Hook(raid, "ShowControls", function()
-                    if Ready() and root:IsShown() then Walk(raid, true, nil, nil, true) end
-                end)
             end
             if softGeneration ~= generation then
                 soft.RefreshSoftBorders(); softGeneration = generation

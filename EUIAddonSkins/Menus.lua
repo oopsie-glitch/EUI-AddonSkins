@@ -196,7 +196,7 @@ local function Marker(r, button, native, checked, S, options, disabled)
     r.markers = r.markers or {}
     local marker = r.markers[native]
     if not marker then
-        marker = create(button, nil, "OVERLAY")
+        marker = r.modern and create(button) or create(button, nil, "OVERLAY")
         marker:SetSize(8, 8); marker:SetPoint("CENTER", native, "CENTER")
         r.markers[native] = marker
     end
@@ -213,7 +213,7 @@ local function Marker(r, button, native, checked, S, options, disabled)
         r.markerBoxes = r.markerBoxes or {}
         local box = r.markerBoxes[native]
         if not box then
-            box = create(button, nil, "OVERLAY", nil, 1)
+            box = r.modern and create(button) or create(button, nil, "OVERLAY", nil, 1)
             box:SetDrawLayer("OVERLAY", 1)
             box:SetSize(14, 14); box:SetPoint("CENTER", native, "CENTER")
             box:SetColorTexture(checked and 0.05 or 0.16, checked and 0.05 or 0.16, checked and 0.06 or 0.18, 1)

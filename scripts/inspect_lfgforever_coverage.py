@@ -73,3 +73,9 @@ for filename,names in {
    "members":sorted(set(re.findall(r"\b(?:self|manager|panel|child|grid|box)\.[A-Za-z_][A-Za-z0-9_]*",body))),
 
    "returns":re.findall(r"\breturn\s+([A-Za-z_][A-Za-z0-9_.:]*)",body)}))
+
+# Review all shared-helper callers; the new option is explicitly opt-in.
+for path in Path("EUIAddonSkins").rglob("*.lua"):
+ text=path.read_text()
+ if "BindPopupList(" in text:print("SHARED_MENU_CALLER",path.as_posix(),text.count("BindPopupList("))
+ if "modernChecks = true" in text:assert path.name=="LFGForever.lua";print("MODERN_CHECK_OPT_IN",path.as_posix())

@@ -95,7 +95,11 @@ for version in ("original","updated"):
    function f.NoteBox:SetTextColor()end
    function f.NoteBox:SetFont()end
    f.NoteCopy=button(f);f.NoteHelp=button(f)
-   f.MsOsCheck=frame("CheckButton",nil,f);f.MsOsCheck.Checked=texture()
+   for _,key in ipairs({"MsOsCheck","SoftReserveCheck","HardReserveCheck","LootCouncilCheck"})do
+    local check=frame("CheckButton",nil,f);check.Checked=texture();check.value=false
+    check.scripts.OnClick=function(self)self.value=not self.value end
+    f[key]=check
+   end
   end
   function LFGF.BuildRaidGrid(manager,section)
    local f=frame("Frame",nil,section.Content)

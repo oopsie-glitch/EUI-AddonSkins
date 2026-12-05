@@ -267,7 +267,11 @@ do
    function config.NoteBox:SetTextColor()end
    function config.NoteBox:SetFont()end
    config.NoteCopy=button(config);config.NoteHelp=button(config)
-   config.MsOsCheck=frame("CheckButton",config);config.MsOsCheck.Checked=texture()
+   for _,key in ipairs({"MsOsCheck","SoftReserveCheck","HardReserveCheck","LootCouncilCheck"})do
+    local check=frame("CheckButton",config);check.Checked=texture();check.value=false
+    check.scripts.OnClick=function(self)self.value=not self.value end
+    config[key]=check
+   end
    self.Grid=frame("Frame",self)
    local slot=button(self.Grid)
    slot.Fill=texture();slot.Misfit=texture();slot.Role=texture();slot.Name=slot.Text

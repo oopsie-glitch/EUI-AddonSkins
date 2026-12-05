@@ -138,3 +138,14 @@ try:
   trials=[run("C_Timer={};"+prefix+menu_fixture,"LFG_CHECK_RESULT")for _ in range(5)]
   print("MENU_FIVE_TRIAL",name,json.dumps({key:{"median":statistics.median(t[key]for t in trials),"min":min(t[key]for t in trials),"max":max(t[key]for t in trials)}for key in trials[0]}))
 finally:menu.write_bytes(fixed)
+
+# Public client menu contracts used by the narrowly opted-in extension.
+client_ref="440c243e015489ff216f2f57a92530ee10643c2d"
+for name,patterns in {
+ "Menu.lua":["function BaseMenuDescriptionMixin:AddResetter","securecallfunction(SecureCallResetters, frame)","compositor:Detach()"],
+ "MenuTemplates.lua":["frame.leftTexture1 = leftTexture1","frame.leftTexture2 = leftTexture2","function MenuTemplates.CreateCheckbox"],
+ "Compositor.lua":["function CompositorMixin:AttachTexture","function CompositorMixin:Detach"],
+}.items():
+ code=urllib.request.urlopen("https://raw.githubusercontent.com/Gethe/wow-ui-source/"+client_ref+"/Interface/AddOns/Blizzard_Menu/"+name).read().decode()
+ for pattern in patterns:assert pattern in code,(name,pattern)
+ print("PUBLIC_COMPOSITOR_CONTRACT",client_ref,name)

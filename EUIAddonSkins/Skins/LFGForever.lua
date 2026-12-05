@@ -187,6 +187,10 @@ local function DefineSkin()
                     Fade(f.LFGFGlow)
                 elseif f:GetParent() == root and f.Icon and type(f.SetChecked) == "function" then
                     Side(f)
+                elseif f:GetParent() and f:GetParent().Header == f
+                    and f:GetParent().Content and f:GetParent().Title then
+                    -- Native collapse headers have no plate/border artwork.
+                    -- Do not turn them into ordinary boxed action buttons.
                 elseif kind == "DropdownButton" then
                     soft.Dropdown(f) -- Retains the native whole-field click handler.
                     Fade(f.Arrow) -- My Filters' additional stock caret.

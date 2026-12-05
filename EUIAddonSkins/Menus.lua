@@ -230,6 +230,7 @@ local function Marker(r, button, native, checked, S, options, disabled)
     else
         marker:SetColorTexture(checked and red or 0.3, checked and green or 0.3, checked and blue or 0.3, 1)
         if r.markerColors then r.markerColors[native] = nil end
+        if r.markerChecked then r.markerChecked[native] = nil end
     end
     local alpha = native:IsShown() and 1 or 0
     if not compact or marker:GetAlpha() ~= alpha then marker:SetAlpha(alpha) end
@@ -323,8 +324,21 @@ local function ModernRow(r, button, S)
                 r.modernCheckRows[button] = {button.leftTexture1, button.leftTexture2}
             end
             local disabled = description.IsEnabled and not description:IsEnabled()
-            Marker(r, button, button.leftTexture1, false, S, options, disabled)
-            Marker(r, button, button.leftTexture2, true, S, options, disabled)
+            -- Vanilla/Forever uses one state-dependent texture; Mainline uses
+            -- an unchecked plate plus an optional selected texture.
+            local selected = description.IsSelected and description:IsSelected()
+            if button.leftTexture2 then
+                Marker(r, button, button.leftTexture1, false, S, options, disabled)
+                Marker(r, button, button.leftTexture2, true, S, options, disabled)
+            else
+                if r.markerChecked and r.markerChecked[button.leftTexture1] ~= selected then
+                    ResetModernChecks(r, button)
+                    r.modernCheckRows[button] = {button.leftTexture1}
+                end
+                r.markerChecked = r.markerChecked or {}
+                r.markerChecked[button.leftTexture1] = selected
+                Marker(r, button, button.leftTexture1, selected, S, options, disabled)
+            end
         end
     end
     ModernFont(r, button.GetFontString and button:GetFontString(), S)

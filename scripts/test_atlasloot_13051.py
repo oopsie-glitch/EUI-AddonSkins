@@ -1,5 +1,5 @@
 """Execute reviewed native mode/background definitions for both exact builds."""
-import ctypes,json,runpy,hashlib,io,zipfile,urllib.request
+import ctypes,json,runpy,hashlib,io,zipfile,urllib.request,statistics
 from pathlib import Path
 runpy.run_path("scripts/inspect_atlasloot_13051.py")
 for version in ("13014","13051"):
@@ -124,4 +124,29 @@ for version in ("13014","13051"):
  run(factory+fixture)
  print("PASS: actual selected build GetStyle/SetStyle/GetLook/SetLook/Revert and reload dialogs in adapter fixture")
  
+
  print("SOURCE_LIFECYCLE_PASS",version)
+ if version=="13051":
+  runtime=Path("EUIAddonSkins/Skins/AtlasLootContinued.lua")
+  candidate=runtime.read_bytes()
+  baseline=urllib.request.urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/5648e521a89d4715128aaf7fa3c7427790203b5e/EUIAddonSkins/Skins/AtlasLootContinued.lua").read()
+  try:
+   runtime.write_bytes(baseline)
+   try:run(factory+fixture)
+   except RuntimeError as err:
+    assert "opaque AtlasLoot panel" in str(err),str(err)
+    print("EXPECTED_BASELINE_FAILURE",str(err))
+   else:raise AssertionError("Published implementation did not fail decoration regression")
+   samples={}
+   for label,code in (("published",baseline),("candidate",candidate)):
+    runtime.write_bytes(code)
+    samples[label]=[run("ATLAS_DECOR_BENCH=true\\n"+factory+fixture,True) for _ in range(5)]
+   for label,trials in samples.items():
+    for shape in trials[0]:
+     report={}
+     for metric in trials[0][shape]:
+      values=[trial[shape][metric] for trial in trials]
+      report[metric]={"median":statistics.median(values),"min":min(values),"max":max(values)}
+     print("FIVE_TRIAL_BENCH",label,shape,json.dumps(report,sort_keys=True))
+  finally:runtime.write_bytes(candidate)
+

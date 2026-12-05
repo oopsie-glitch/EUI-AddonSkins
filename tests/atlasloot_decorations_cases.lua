@@ -3,6 +3,11 @@
 return function(ctx)
  local previous=AtlasLoot
  local base=ctx.S
+ local results={}
+ local bench=ATLAS_DECOR_BENCH
+ local function resources(created)
+  local n=0;for _,f in ipairs(created)do n=n+#f.regions end;return n
+ end
  for _,shape in ipairs({"legacy","raised-empty","raised-nil"}) do
   local api=setmetatable({},{__index=base})
   local created={}
@@ -84,9 +89,12 @@ return function(ctx)
   local nativeChild=make("Frame","AtlasLoot-native-child",fields[1])
   nativeChild:SetBackdrop({bgFile="native-panel",edgeFile="native-edge",edgeSize=8})
   local owner={}
+  local coldStart=os.clock()
   ctx.module.install(api,owner);ctx.flush()
+  local cold=(os.clock()-coldStart)*1000
   assert(nativeChild.panel,"Existing AtlasLoot child was wrongly excluded")
   local function assertDecorations()
+   if bench then return end
    for _,f in ipairs({fields[1],fields[2],search,items})do
     assert(f.testDecoration,"button primitive did not execute")
     if shape~="legacy"then
@@ -104,11 +112,19 @@ return function(ctx)
   items.hooks.OnClick(items);ctx.flush();assert(clicked==1,"native button action lost")
   local r=table.pack(gui.Toggle());ctx.flush();assert(r.n==3 and r[1]=="native"and r[2]==nil and r[3]==31)
   local hookCount=ctx.hooks();local objectCount=#created
+  local regionCount=resources(created)
+  collectgarbage("collect");local memory=collectgarbage("count")
+  collectgarbage("stop")
   local start=os.clock()
   for i=1,1000 do gui.Toggle();ctx.flush()end
   local reopen=(os.clock()-start)*1000
+  local churn=collectgarbage("count")-memory
+  collectgarbage("restart");collectgarbage("collect")
+  local retained=collectgarbage("count")-memory
+  assert(resources(created)==regionCount,"warm textures/FontStrings grew")
   assert(#created==objectCount and ctx.hooks()==hookCount,"warm decoration objects/hooks grew")
-  for i=1,200 do
+  local themeStart=os.clock()
+  for i=1,1000 do
    for _,f in ipairs(fields)do if f.testBackdrop then
     f.testBackdrop:SetBackdrop({edgeFile="EUI-pixels-square",edgeSize=14})
     f.testBackdrop:SetBackdropBorderColor(.57,.57,.57,.25)
@@ -116,6 +132,9 @@ return function(ctx)
    theme[1]=i%2==0 and .08 or .12
    owner.refresh();ctx.flush();assertDecorations()
   end
+  local themeTime=(os.clock()-themeStart)*1000
+  assert(#created==objectCount and resources(created)==regionCount and ctx.hooks()==hookCount,"theme resources grew")
+  results[#results+1]=string.format('"%s":{"cold_ms":%.6f,"reopen1000_ms":%.6f,"theme1000_ms":%.6f,"churn_kib":%.6f,"retained_kib":%.6f,"frames":%d,"regions":%d,"hooks":%d}',shape,cold,reopen,themeTime,churn,retained,objectCount,regionCount,hookCount)
   local later=make("Button","AtlasLoot-late-native",fields[1])
   later.label=later:CreateFontString(nil,"ARTWORK","GameFontNormal")
   owner.refresh();ctx.flush();assert(later.testDecoration,"Late native control was excluded with decoration")
@@ -129,6 +148,7 @@ return function(ctx)
   assert(#created==n and ctx.hooks()==hooks,"navigation mode grew decoration")
   print(string.format("ATLAS_DECORATION shape=%s reopen1000_ms=%.6f objects=%d warm_hooks=%d",shape,reopen,objectCount,hookCount))
  end
+ ATLAS_BENCH="{"..table.concat(results,",").."}"
  AtlasLoot=previous
  print("PASS AtlasLoot/EUI decoration ownership, raised border layers, blank/nil fills, native/lazy controls, theme resets, modes and stable resources")
 end

@@ -9,13 +9,16 @@ lua.luaL_loadbufferx.argtypes=[ctypes.c_void_p,ctypes.c_char_p,ctypes.c_size_t,c
 lua.lua_pcallk.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_longlong,ctypes.c_void_p]
 lua.lua_tolstring.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.c_void_p];lua.lua_tolstring.restype=ctypes.c_char_p
 lua.lua_close.argtypes=[ctypes.c_void_p]
-def run(code):
+lua.lua_getglobal.argtypes=[ctypes.c_void_p,ctypes.c_char_p]
+def run(code,result=None):
  state=lua.luaL_newstate();lua.luaL_openlibs(state)
  try:
   raw=code.encode()
   rc=lua.luaL_loadbufferx(state,raw,len(raw),b"@lfg-source-lifecycle",None)
   if not rc:rc=lua.lua_pcallk(state,0,0,0,0,None)
   if rc:raise RuntimeError(lua.lua_tolstring(state,-1,None).decode())
+  if result:
+   lua.lua_getglobal(state,result.encode());return json.loads(lua.lua_tolstring(state,-1,None).decode())
  finally:lua.lua_close(state)
 fixture=Path("tests/lfgforever_spec.lua").read_text()
 for version in ("original","updated"):
@@ -31,7 +34,8 @@ for version in ("original","updated"):
   for pattern in patterns:assert pattern in source(name),(version,name,pattern)
  print("SOURCE_COMMON_PASS",version)
  if version=="original":
-  run(fixture);continue
+  legacy=fixture[:fixture.index("-- Updated 2.12.0:")]+fixture[fixture.index("p.star.scripts.OnClick(p.star);assert(p.star.rating==3)"):]
+  run(legacy);continue
  raid=source("raidmanager.lua")
  start=raid.index("function LFGF.CreateRaidManager(panel)")
  end=re.search(r"^end\b",raid[start:],re.M).end()+start
@@ -106,3 +110,27 @@ for version in ("original","updated"):
  factory+="\n".join(constants)+"\n"+constructor+"\nreturn LFGF.CreateRaidManager(panel)\nend\n"
  run(factory+fixture)
  print("SOURCE_CONSTRUCTOR_PASS updated: actual completed raid constructor; native group/data/network services excluded")
+
+# Baseline sensitivity: the released adapter misses the newly published page.
+runtime=Path("EUIAddonSkins/Skins/LFGForever.lua");candidate=runtime.read_bytes()
+baseline=urllib.request.urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/5648e521a89d4715128aaf7fa3c7427790203b5e/EUIAddonSkins/Skins/LFGForever.lua").read()
+try:
+ runtime.write_bytes(baseline)
+ try:run(factory+fixture)
+ except RuntimeError as err:
+  assert "Raid manager page was not observed" in str(err),str(err)
+  print("EXPECTED_RELEASED_RAID_FAILURE",str(err))
+ else:raise AssertionError("Released adapter unexpectedly passed the raid page assertion")
+finally:runtime.write_bytes(candidate)
+# Public menu compositor helper comparison; known missing baseline cosmetics
+# are deliberately permitted only in the explicitly labelled benchmark mode.
+import statistics
+menu=Path("EUIAddonSkins/Menus.lua");fixed=menu.read_bytes()
+released=urllib.request.urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/5648e521a89d4715128aaf7fa3c7427790203b5e/EUIAddonSkins/Menus.lua").read()
+menu_fixture=Path("tests/menus_spec.lua").read_text()
+try:
+ for name,data,prefix in (("released",released,"LFG_CHECK_COMPARE=true;"),("candidate",fixed,"")):
+  menu.write_bytes(data)
+  trials=[run("C_Timer={};"+prefix+menu_fixture,"LFG_CHECK_RESULT")for _ in range(5)]
+  print("MENU_FIVE_TRIAL",name,json.dumps({key:{"median":statistics.median(t[key]for t in trials),"min":min(t[key]for t in trials),"max":max(t[key]for t in trials)}for key in trials[0]}))
+finally:menu.write_bytes(fixed)

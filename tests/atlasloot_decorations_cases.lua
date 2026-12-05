@@ -3,7 +3,7 @@
 return function(ctx)
  local previous=AtlasLoot
  local base=ctx.S
- for _,shape in ipairs({"legacy","raised-nil","raised-empty"}) do
+ for _,shape in ipairs({"legacy","raised-empty","raised-nil"}) do
   local api=setmetatable({},{__index=base})
   local created={}
   local function make(kind,name,parent)
@@ -99,7 +99,7 @@ return function(ctx)
    end
   end
   assertDecorations()
-  assert(fields[1].label:GetText()=="Crafting"and fields[1].label:GetTextColor()==1)
+  assert(fields[1].label.text=="Crafting"and fields[1].label:GetTextColor()==1)
   assert(fields[1].title:GetTextColor()==1 and fields[1].button:GetParent()==fields[1])
   items.hooks.OnClick(items);ctx.flush();assert(clicked==1,"native button action lost")
   local r=table.pack(gui.Toggle());ctx.flush();assert(r.n==3 and r[1]=="native"and r[2]==nil and r[3]==31)

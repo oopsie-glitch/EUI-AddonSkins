@@ -10,16 +10,21 @@ for version,url in SOURCES.items():
  with urllib.request.urlopen(req,timeout=120)as r:raw=r.read()
  digest=hashlib.sha256(raw).hexdigest()
  if version=="13014":assert digest=="f3a7ffc65480a92c7b18961409087d9b2f83b1bf9d942fcd230b3cc28d479a1d"
+ if version=="13051":assert digest=="a839f74355443723be09bf28d39bf1397e7844234a6e71289fec38d145731160"
  z=zipfile.ZipFile(io.BytesIO(raw));assert z.testzip()is None
  toc=z.read("AtlasLootContinued/AtlasLootContinued_Camelot.toc").decode("utf-8-sig")
  assert "## Version: "+version in toc
  archives[version]={p:z.read(p).decode("utf-8-sig")for p in z.namelist()if p.endswith((".lua",".xml",".toc",".md",".yml",".yaml"))}
  folder=Path("/tmp/atlas-source-"+version);folder.mkdir(exist_ok=True)
  for name,text in archives[version].items():
-  p=folder/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text)
+  p=(folder/name).resolve();assert p.is_relative_to(folder.resolve()),name
+  p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text)
  print("VERIFIED_ARCHIVE",version,digest,len(raw),"code_files",len(archives[version]))
  print("SOURCE_URLS",version,sorted(set(re.findall(r"https?://[^\\s\\\"<>]+",toc)))[:12])
 a,b=archives["13014"],archives["13051"]
+for path in ("AtlasLootContinued/GUI/GUI.lua","AtlasLootContinued/GUI/Template_DropDown.lua","AtlasLootContinued/GUI/Template_Select.lua","AtlasLootContinued/GUI/Nav.lua"):
+ assert a[path]==b[path],path+" changed: reassess compatibility"
+ print("IDENTICAL_CLASSIC_SOURCE",path,hashlib.sha256(b[path].encode()).hexdigest())
 changed=[]
 for path in sorted(set(a)|set(b)):
  if a.get(path)!=b.get(path)and("/GUI/"in path or "Favourites" in path or path.endswith(".toc")):

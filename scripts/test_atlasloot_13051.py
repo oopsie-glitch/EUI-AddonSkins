@@ -53,6 +53,8 @@ for version in ("13014","13051"):
  eui_ref="44c74fc651717777ece607c8c044e81c7a810a80"
  engine=urllib.request.urlopen("https://raw.githubusercontent.com/EllesmereGaming/EllesmereUI/"+eui_ref+"/EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua").read().decode()
  pixel=urllib.request.urlopen("https://raw.githubusercontent.com/EllesmereGaming/EllesmereUI/"+eui_ref+"/EllesmereUI_PixelPerfect.lua").read().decode()
+ assert hashlib.sha256(engine.encode()).hexdigest()=="8437f0846d32154f85aa800b9e69523f5be24046b8157e71c49e5ecded2ffec6"
+ assert hashlib.sha256(pixel.encode()).hexdigest()=="d7a2650e28fc3e97412afd9d744a31b7eb2465e783cc6788ad3c96d8e0ab5a4e"
  assert 'bdFrame:SetFrameLevel(borderFrame:GetFrameLevel())' in pixel
  assert 'Pool.CreateFrame("Frame", nil, borderFrame, "BackdropTemplate")' in pixel
  assert 'edgeFile = texPath' in pixel
@@ -140,7 +142,7 @@ for version in ("13014","13051"):
    samples={}
    for label,code in (("published",baseline),("candidate",candidate)):
     runtime.write_bytes(code)
-    samples[label]=[run("ATLAS_DECOR_BENCH=true\\n"+factory+fixture,True) for _ in range(5)]
+    samples[label]=[run("ATLAS_DECOR_BENCH=true; "+factory+fixture,True) for _ in range(5)]
    for label,trials in samples.items():
     for shape in trials[0]:
      report={}

@@ -15,7 +15,7 @@ for label,url in SOURCES.items():
  tocs={n:b.decode("utf-8-sig")for n,b in code.items()if n.endswith(".toc")}
  print("ARCHIVE",label,"sha256",hashlib.sha256(raw).hexdigest(),"bytes",len(raw),"files",len(names),"code",len(code))
  for name,toc in tocs.items():
-  print("TOC",label,name,json.dumps({k:v for k,v in re.findall(r"^## ([^:]+):\\s*(.*)$",toc,re.M)}))
+  print("TOC",label,name,json.dumps({k:v for k,v in re.findall(r"^## ([^:]+):\s*(.*)$",toc,re.M)}))
  folder=Path("/tmp/lfg-coverage-"+label)
  for n,data in code.items():
   p=(folder/n).resolve();assert p.is_relative_to(folder.resolve());p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
@@ -28,12 +28,12 @@ for n in sorted(set(a)|set(b)):
  print("DIFF",status,n)
  if n.endswith(".lua"):
   text=b.get(n,b"").decode("utf-8-sig")
-  funcs=re.findall(r"(?:local\\s+)?function\\s+([A-Za-z0-9_.:]+)\\s*\\(([^)]*)\\)",text)
+  funcs=re.findall(r"(?:local\s+)?function\s+([A-Za-z0-9_.:]+)\s*\(([^)]*)\)",text)
   print("FUNCTIONS",n,json.dumps(funcs))
   for line_no,line in enumerate(text.splitlines(),1):
    # Metadata only: identify ownership assignments, templates, scripts and UI contracts.
    if any(k in line for k in ("CreateFrame(",":CreateTexture(",":CreateFontString(",":SetScript(",":HookScript(",":RegisterCallback(",":SetElement","CreateDrop","CreateMenu","CreateCheckbox","CreateButton","SetAtlas(","SetNormalTexture(","SetCheckedTexture(",".ScrollBox =",".Raid","TabSystem","CreateScrollList","SetPoint(","SetColorTexture(","SetVertexColor(")):
-    methods=re.findall(r"([A-Za-z_][A-Za-z0-9_.:]*)\\s*\\(",line)
+    methods=re.findall(r"([A-Za-z_][A-Za-z0-9_.:]*)\s*\(",line)
     strings=re.findall(r'["\x27]([^"\x27]*)["\x27]',line)
-    lhs=re.match(r"\\s*((?:local )?[A-Za-z_][A-Za-z0-9_., ]*(?:\\.[A-Za-z0-9_]+)?)\\s*=",line)
+    lhs=re.match(r"\s*((?:local )?[A-Za-z_][A-Za-z0-9_., ]*(?:\.[A-Za-z0-9_]+)?)\s*=",line)
     print("UI_OP",n,line_no,json.dumps({"calls":methods,"strings":strings,"assignment":lhs.group(1)if lhs else None}))

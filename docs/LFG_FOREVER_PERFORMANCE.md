@@ -119,3 +119,7 @@ Profiling code and reports are development-only and excluded from the install ZI
 The audit supports testing the candidate; it cannot certify actual FPS, native RAM/VRAM, secret-value taint safety or pixel-perfect rendering. The real target is WoW Forever; Mainline fixture success is not a Retail support claim.
 
 In the live client, verify first/repeated opening through all launchers, all three populated tabs, a new whisper/rating/result after closing, theme/accent changes while closed then reopen, combat recovery, resizing/scales, /reload and native menus/tooltips. The approved visual design is unchanged; smoke-test the optimized first-show paths and check Lua/taint logs. Existing deliberately native shared dialogs and unowned submenus remain unchanged.
+
+## Supplied 2.12.0 coverage update
+
+The separate matched v1.6.9 / native / candidate measurements, compositor resetter costs and resource limits are recorded in [LFG_FOREVER_212_COVERAGE.md](LFG_FOREVER_212_COVERAGE.md). The historical 2.6.0 audit above is retained; new UI coverage still awaits in-game acceptance.

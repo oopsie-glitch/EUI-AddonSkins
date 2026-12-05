@@ -156,7 +156,85 @@ exercise the real shared menu helper with restricted/compositor-shaped rows.
 These are **hosted Lua measurements**, not live WoW CPU/FPS. Transient
 GC-stopped allocation is distinct from retained memory.
 
-Performance tables and resource findings follow after the final measured run.
+Measured on runtime `45292565b3a8e38274e0ffcdb3aa958d3261919b`; five fresh-state trials. Times are milliseconds. Brackets show min–max. Baseline is published v1.6.9. [Complete timings/allocation/counter data](LFG_FOREVER_212_BENCHMARKS.json).
+
+| Workload | Native median | Released median | Candidate median [range] | Added vs released |
+| --- | ---: | ---: | ---: | ---: |
+| skin_activation (1) | 0.001 | 0.031 | 0.033 [0.032–0.042] | 0.002 (6.5%) |
+| first_open (1) | 0.976 | 1.738 | 1.720 [1.656–1.739] | -0.018 (-1.0%) |
+| warm_reopen_filters (1000) | 14.764 | 18.800 | 20.425 [19.409–20.975] | 1.625 (8.6%) |
+| warm_reopen_whispers (1000) | 26.583 | 33.441 | 35.370 [33.983–36.215] | 1.929 (5.8%) |
+| four_tab_switches (1000) | 8.408 | 10.309 | 12.043 [11.693–12.335] | 1.734 (16.8%) |
+| search_result_refresh (1000) | 0.084 | 3.867 | 4.028 [3.909–4.125] | 0.161 (4.2%) |
+| player_list_refresh (1000) | 0.077 | 3.856 | 4.013 [3.963–4.111] | 0.157 (4.1%) |
+| whisper_display (1000) | 0.080 | 3.865 | 4.050 [3.898–4.172] | 0.185 (4.8%) |
+| rating_display (1000) | 0.078 | 3.798 | 4.069 [4.028–4.242] | 0.271 (7.1%) |
+| raid_state_changes (1000) | 0.040 | 0.039 | 0.042 [0.039–0.047] | 0.003 (7.7%) |
+| raid_group_updates (1000) | 5.264 | 5.420 | 5.233 [5.138–6.165] | -0.187 (-3.5%) |
+| raid_reopen (1000) | 7.923 | 8.186 | 14.589 [14.399–14.883] | 6.403 (78.2%) |
+| dropdown_open_selection (1000) | 0.738 | 0.738 | 0.771 [0.754–0.957] | 0.033 (4.5%) |
+| filter_checkbox_changes (1000) | 0.055 | 0.056 | 0.057 [0.054–0.064] | 0.001 (1.8%) |
+| theme_open (100) | 0.016 | 38.605 | 34.465 [34.246–35.691] | -4.140 (-10.7%) |
+| theme_closed (100) | 0.013 | 0.206 | 0.224 [0.206–0.239] | 0.018 (8.7%) |
+| theme_then_combat_recovery (100) | 0.011 | 38.086 | 34.563 [33.905–35.131] | -3.523 (-9.3%) |
+| addon_loads_closed (1000) | 0.054 | 1.819 | 1.943 [1.802–1.973] | 0.124 (6.8%) |
+| closed_view_notification_stress (1000) | 0.079 | 0.204 | 0.214 [0.203–0.220] | 0.010 (4.9%) |
+| disabled_native_updates (1000) | 0.079 | 0.146 | 0.152 [0.147–0.163] | 0.006 (4.1%) |
+
+Small timing differences within run variability are not performance conclusions.
+The Raid reopen increase is bounded discovery of owned static controls on show:
+**6.403 ms / 1,000 opens**, about **6.4 microseconds/open**. It skips the
+assignment grid and adds no work to its data/roster/drag update path.
+The theme workload is lighter because that native semantic canvas is excluded.
+No speculative navigation/data optimization is included.
+
+A separate real shared-helper workload resets and reacquires a checkbox row,
+runs its initializers, refreshes the menu, and exercises foreign reuse:
+
+| 1,000 checkbox refreshes, five trials | Released helper | Candidate helper |
+| --- | ---: | ---: |
+| Median ms [min–max] | 8.426 [8.344–8.843] | 11.987 [11.876–12.160] |
+| GC-stopped allocation KiB | 1415.052 | 2059.583 |
+| Retained KiB after collection | -0.188 | -0.188 |
+| Added attachment-pool maximum | 0 | 4 |
+
+The released helper has no compact checkbox art. New coverage costs **3.561 ms
+per 1,000 refreshes** (42.3%, about 3.6 microseconds each), with bounded native
+attachments and no retained growth in this trial. An intermediate implementation
+allocated temporary map arrays while resetting. Replacing those arrays with
+direct map access reduced churn from **2188.489 to 2059.583 KiB / 1,000**
+under the same reset workload; no visuals changed. Timing across separate
+host runs is not used to claim that micro-optimization's CPU speedup.
+
+### Resource and stability findings
+
+- Candidate fixture inventory: 262 frames, 188 textures, 295 FontStrings,
+  13 hooks and two remaining lifecycle listeners. Released: same object counts,
+  12 hooks / two listeners. The one additional hook is Raid Manager OnShow.
+  Counts include the source-shaped native UI, not just skin allocations.
+- Warm reopens, tab changes, list/whisper/rating refreshes, raid state/group
+  updates and theme changes add **no frames, textures, FontStrings, hooks or
+  event subscriptions** after warmup. The first menu pool acquisition is native
+  one-time setup, not repeated growth.
+- Existing native view callbacks remain three; no new recurring timer,
+  navigation event, chat listener or OnUpdate is introduced.
+- Warm retained deltas are sub-KiB fixture/GC bookkeeping, not an upward
+  per-cycle trend. Checkbox reacquisition keeps a four-texture pool and one
+  initializer/resetter; released-row references are removed before recycling.
+- Closed theme and closed view notifications perform no child/region reads,
+  font writes, texture writes or UI allocations. Existing guarded load/menu
+  notifications retain their small pre-existing overhead.
+- Native raid-group color writes in the benchmark are counted as native work.
+  No EUI callback is attached to Grid:Draw, roster or auto-response events.
+- Existing approved visual-property snapshots match between released and
+  candidate for the original surfaces. Newly native raid-grid typography and
+  new compact menu markers are intentionally outside that historical snapshot.
+
+Shared-helper callers reviewed: RareScanner, LiteMount, RCLootCouncil,
+ThreatClassic2, LFGForever, Altoholic, AngrierWorldQuests, Myslot,
+TalentLoadoutManager, HomeBound and CheapUpgrades. Only LFGForever enables
+modernChecks; default callers and legacy menus remain covered by full tests.
+
 
 ## In-game review checklist
 

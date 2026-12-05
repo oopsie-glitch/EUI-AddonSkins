@@ -1,5 +1,5 @@
 """Execute reviewed native mode/background definitions for both exact builds."""
-import runpy,hashlib,io,zipfile,urllib.request
+import ctypes,json,runpy,hashlib,io,zipfile,urllib.request
 from pathlib import Path
 runpy.run_path("scripts/inspect_atlasloot_13051.py")
 for version in ("13014","13051"):

@@ -532,6 +532,11 @@ if not LFG_SKIP_FIELD_FLASH then
  end
  local firstStart=os.clock();openField(fields[1]);local first=(os.clock()-firstStart)*1000
  for _,f in ipairs(fields)do openField(f)end
+ if LFG_FIELD_NATIVE then
+  fields[1].enabled=false;fields[1]:OnButtonStateChanged();noNative(fields[1])
+  assert(fields[1].Text.color[1]==.5,"disabled native label color changed")
+  fields[1].enabled=true;fields[1]:OnButtonStateChanged();noNative(fields[1])
+ end
  local function measured(fn)
   collectgarbage("collect");local heap=collectgarbage("count");collectgarbage("stop")
   local start=os.clock()

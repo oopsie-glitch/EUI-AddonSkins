@@ -200,3 +200,17 @@ listing=urllib.request.urlopen("https://raw.githubusercontent.com/Gethe/wow-ui-s
 assert 'name="LFGListingFrame"' in listing
 assert "LFGListingRoleButtonTemplate" in listing
 print("PUBLIC_FIRST_DRAW_AND_NATIVE_LISTING_OWNERSHIP_PASS",client_ref)
+
+# Current approved head must fail the paint-order regression without bypassing
+# native selection assertions. The candidate must pass the complete fixture.
+current=menu.read_bytes()
+try:
+ menu.write_bytes(urllib.request.urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/3ade39cda3a16b95a7ff6ba1ece1fd79a1ece220/EUIAddonSkins/Menus.lua").read())
+ try:run("C_Timer={};"+menu_fixture)
+ except RuntimeError as err:
+  assert "initial selected indicator occluded" in str(err),str(err)
+  print("EXPECTED_INITIAL_STATE_FAILURE",str(err))
+ else:raise AssertionError("Approved head unexpectedly passed pooled initial paint")
+finally:menu.write_bytes(current)
+run("C_Timer={};"+menu_fixture)
+print("CORRECTED_INITIAL_STATE_PASS")

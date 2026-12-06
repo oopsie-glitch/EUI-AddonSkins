@@ -207,7 +207,10 @@ local function Marker(r, button, native, checked, S, options, disabled)
     local changed = r.markerModes[native] ~= mode
     if changed then
         local size = compact and not checked and 12 or 8
-        marker:SetSize(size, size); marker:SetDrawLayer("OVERLAY", compact and 2 or 0)
+        marker:SetSize(size, size)
+        -- Selected two-texture marks must draw above the overlapping empty
+        -- plate, regardless of compositor pool/acquisition order.
+        marker:SetDrawLayer("OVERLAY", compact and (r.modern and checked and 3 or 2) or 0)
         r.markerModes[native] = mode
     end
     if compact then

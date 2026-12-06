@@ -631,6 +631,156 @@ if not LFG_CHECK_COMPARE then
  print("PASS: prepared first-draw Forever one-texture checkbox, live selected/unchecked states and bounded state flips")
 end
 
+
+-- Initial selected-state rendering must not depend on texture-pool paint order.
+-- The live Forever client exposes TWO native selection textures, unlike the
+-- single-texture Vanilla variant also covered above.
+if not LFG_CHECK_COMPARE and not LFG_SKIP_INITIAL_PAINT then
+ local function PaintedRegion(order)
+  local r=region();r.paintOrder=order;r.width,r.height=20,20;r.x,r.y=0,0
+  function r:SetSize(w,h)self.width,self.height=w,h end
+  function r:SetDrawLayer(layer,sub)self.layer,self.sub=layer,sub or 0 end
+  function r:GetDrawLayer()return self.layer,self.sub end
+  function r:SetPoint(point,relative,relativePoint,x,y)
+   if point=="CENTER"then self.x=(relative.x or 0)+(x or 0);self.y=(relative.y or 0)+(y or 0)end
+  end
+  function r:SetAtlas(atlas)self.atlas=atlas end
+  return r
+ end
+ local function Exercise(name,selections)
+  local owner=frame();local menu=frame("Frame");menu.owner=owner
+  function menu:GetOwnerRegion()return self.owner end
+  function menu:AttachTexture()local r=region();self.regions[#self.regions+1]=r;return r end
+  local entries,rows={},{}
+  for i,state in ipairs(selections)do
+   local entry={initializers={},resetters={},state=state}
+   function entry:IsCheckbox()return true end
+   function entry:IsSelected()return self.state.selected()end
+   function entry:IsEnabled()return self.state.enabled()end
+   function entry:AddInitializer(fn)self.initializers[#self.initializers+1]=fn end
+   function entry:AddResetter(fn)self.resetters[#self.resetters+1]=fn end
+   function entry:EnumerateElementDescriptions()return ipairs({})end
+   entries[i]=entry
+   local row=frame("Button",nil,menu);rows[i]=row
+   function row:GetElementDescription()return entry end
+   row.native={PaintedRegion(0),PaintedRegion(0)}
+   row.pool={}
+   for j=1,4 do row.pool[j]=PaintedRegion(j)end
+   function row:CreateTexture()error("raw compositor region creation forbidden")end
+   row.nativeCount=0
+   function row:AttachTexture()
+    if self.buildingNative then
+     self.nativeCount=self.nativeCount+1
+     return self.native[self.nativeCount]
+    end
+    self.used=self.used+1
+    assert(self.used<=4,"initial-paint attachment growth")
+    local texture=self.pool[self.order[self.used]]
+    texture.alpha=.8
+    return texture
+   end
+   function row:AttachFontString()
+    local t=region("FontString");function t:SetTextToFit(text)self.text=text end
+    return t
+   end
+  end
+  local root={}
+  function root:EnumerateElementDescriptions()return ipairs(entries)end
+  function menu:EnumerateElementDescriptions(fn)for i,e in ipairs(entries)do fn(i,e)end end
+  ns.PreparePopupDescription(S,module,owner,root,{modernChecks=true,compactChecks=true})
+  local function Build(row,order)
+   row.used,row.nativeCount,row.order=0,0,order
+   row.leftTexture1,row.leftTexture2=nil,nil
+   for _,t in ipairs(row.native)do t.alpha=.8 end
+   row.buildingNative=true
+   local e=row:GetElementDescription()
+   if LFG_NATIVE_TWO_TEXTURE_CHECKBOX then
+    LFG_NATIVE_TWO_TEXTURE_CHECKBOX(name,row,function()return e:IsSelected()end)
+   else
+    row.leftTexture1=row:AttachTexture();row.leftTexture1:SetDrawLayer("ARTWORK",0)
+    row.leftTexture1:SetPoint("LEFT")
+    if e:IsSelected()then
+     row.leftTexture2=row:AttachTexture();row.leftTexture2:SetDrawLayer("ARTWORK",1)
+     row.leftTexture2:SetPoint("CENTER",row.leftTexture1,"CENTER",2,1)
+    end
+   end
+   row.buildingNative=false
+   for _,fn in ipairs(e.initializers)do fn(row,e,menu)end
+  end
+  local function VisibleCenter(row)
+   local target=row.leftTexture2 or row.leftTexture1
+   local top
+   for _,t in ipairs(row.pool)do
+    if t.alpha>0 and t.layer=="OVERLAY"
+     and math.abs(target.x-t.x)<t.width/2 and math.abs(target.y-t.y)<t.height/2
+     and(not top or t.sub>top.sub or t.sub==top.sub and t.paintOrder>top.paintOrder)then top=t end
+   end
+   return top
+  end
+  local function Verify(row)
+   local e=row:GetElementDescription();local selected=e:IsSelected()
+   local top=assert(VisibleCenter(row),"initial-paint indicator invisible")
+   local expected=selected and(e:IsEnabled()and accent or .4)or .05
+   assert(top.color[1]==expected,"initial selected indicator occluded by unchecked plate: "..name)
+   assert(row.leftTexture1.alpha==0 and(not row.leftTexture2 or row.leftTexture2.alpha==0))
+   assert(#row.pool==4 and #e.initializers==1 and #e.resetters==1)
+  end
+  -- Same render layer uses pre-existing texture order, not acquisition order.
+  -- This valid reused-pool order puts the empty plate above the selected mark
+  -- on the broken implementation. There has been no click or timer.
+  for _,row in ipairs(rows)do Build(row,{3,4,1,2});Verify(row)end
+  menu.shown=true;ns.BindPopupList(S,module,owner,menu,{modernChecks=true,compactChecks=true})
+  for _,row in ipairs(rows)do Verify(row)end
+  for _,row in ipairs(rows)do
+   local e=row:GetElementDescription()
+   if e:IsEnabled()then e.state.pick()end
+   for _,fn in ipairs(e.resetters)do fn(row)end
+   Build(row,{1,2,3,4});Verify(row)
+  end
+  menu:Hide()
+  for _,row in ipairs(rows)do
+   for _,fn in ipairs(row:GetElementDescription().resetters)do fn(row)end
+   Build(row,{3,4,1,2});Verify(row)
+  end
+  menu.shown=true;ns.BindPopupList(S,module,owner,menu,{modernChecks=true,compactChecks=true})
+  local function Snapshot()
+   local out={}
+   for _,row in ipairs(rows)do
+    for _,t in ipairs(row.pool)do out[#out+1]=t.color[1]end
+   end
+   return table.concat(out,",")
+  end
+  local before=Snapshot()
+  for _=1,1000 do ns.RefreshPopupMenusNow()end
+  assert(Snapshot()==before,"unchanged refresh changed state")
+  menu.owner=unrelated;ns.RefreshPopupMenusNow()
+  for _,row in ipairs(rows)do
+   for _,fn in ipairs(row:GetElementDescription().resetters)do fn(row)end
+   assert(row.leftTexture1.alpha==.8,"foreign menu native art not restored")
+   for _,t in ipairs(row.pool)do assert(t.alpha==0,"foreign menu retained indicator")end
+  end
+  menu:Hide()
+ end
+ local function Shapes(states)
+  local rows={}
+  for i,value in ipairs(states)do
+   local selected,enabled=value[1],value[2]
+   rows[i]={selected=function()return selected end,enabled=function()return enabled end,
+    pick=function()selected=not selected end}
+  end
+  return rows
+ end
+ for _,name in ipairs({"Playstyle","Languages","Group classes"})do
+  local rows=LFG_SOURCE_INITIAL_SELECTIONS and LFG_SOURCE_INITIAL_SELECTIONS(name)or
+   Shapes({{true,true},{true,true},{true,true},{true,true}})
+  assert(#rows>0,"source-backed menu has no checkboxes: "..name)
+  Exercise(name,rows)
+  Exercise(name.." mixed",Shapes({{true,true},{false,true},{true,false},{false,false}}))
+ end
+ assert(#errors==0,table.concat(errors,"\n"))
+ print("PASS: initial selected paint before clicks, both pool orders, native selection/disabled states, response/reopen/recycle and foreign isolation")
+end
+
 -- KiwiFarm's Appearance submenu controls only owned skin backgrounds.
 do
     kiwiModule.enabled = true; combat = false

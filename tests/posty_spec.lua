@@ -48,9 +48,6 @@ local function text(parent,name)
     local f=points({parent=parent,kind='FontString',face='native',size=12,color={1,1,1,1},text=''})
     allText[#allText+1]=f
     function f:GetObjectType() return self.kind end
-    function f:GetFrameLevel()return self.level or(self.parent and self.parent:GetFrameLevel()+1)or 0 end
-    function f:SetFrameLevel(v)self.level=v end
-    function f:EnableMouse(v)self.mouse=v end
     function f:GetFont() return self.face,self.size,self.flags end
     function f:SetFont(a,b,c) assert(type(b)=='number' and b>0);self.face=a;self.size=b;self.flags=c;count.writes=count.writes+1;count.fontWrites=count.fontWrites+1 end
     function f:SetText(v) self.text=v end
@@ -87,7 +84,8 @@ local function frame(kind,name,parent)
     function f:SetToplevel() end
     function f:SetClampedToScreen() end
     function f:EnableMouse() end
-    function f:GetFrameLevel() return 4 end
+    function f:GetFrameLevel()return self.level or(self.parent and self.parent:GetFrameLevel()+1)or 0 end
+    function f:SetFrameLevel(v)self.level=v end
     function f:SetID(v) self.id=v end
     function f:GetID() return self.id end
     function f:SetHighlightTexture(t) if type(t)=='string' then t=self:CreateTexture(nil,'HIGHLIGHT');t:SetTexture('native') end;self.highlight=t end

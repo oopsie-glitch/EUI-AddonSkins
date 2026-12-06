@@ -66,6 +66,7 @@ parts=[
  take("local function ButtonBorder(btn, d)","\nfunction WSkin.ButtonBorder(btn)"),
  take("local function ApplyButton(","\n-- Force a button"),
  take("function WSkin.Panel(","\n-- Strip an InsetFrameTemplate"),
+ take("function WSkin.PageButton(","\n-- Find PrevPageButton"),
 ]
 (root/"eui-button-panel.lua").write_text("\n".join(parts)+"\n")
 print("Current EUI public button/panel source",CURRENT_EUI_REF,"engine SHA256",hashlib.sha256(engine.encode()).hexdigest(),"PixelPerfect SHA256",hashlib.sha256(pixel.encode()).hexdigest())

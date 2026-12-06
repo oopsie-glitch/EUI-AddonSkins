@@ -196,6 +196,8 @@ if euiPrimitiveSource then
   WSkin=WSkin,GetFFD=GetFFD,setupInProgress=setmetatable({},{__mode='k'}),
   Theme={bgR=.08,bgG=.08,bgB=.08,bgA=.92},BUTTON_BORDER={level=2},
   CreateFrame=make,FadeRegions=FadeRegions,Register=function()end,TrackControl=function()end,
+  PAGE_ARROWS={v="Interface\\\\AddOns\\\\EllesmereUI\\\\media\\\\icons\\\\eui-arrow-down.png"},
+  SolidTex=function(f,layer,...)local t=f:CreateTexture(nil,layer);t:SetColorTexture(...);return t end,
   EUI={RegisterPxReapply=function()end},
  },{__index=E})
  function WSkin.PixelSnap(f,target)f:SetAllPoints(target)end
@@ -213,6 +215,7 @@ if euiPrimitiveSource then
   for i=1,4 do local t=border:CreateTexture(nil,'BORDER');t:SetSize(1,12);t:SetColorTexture(.2,.2,.2,1)end
  end
  assert(loadfile(euiPrimitiveSource,'t',env))()
+ S.PageButton=function(f,...)paint(f);WSkin.PageButton(f,...)end
  S.Button=function(f,keep)
   assert(not f.euiDecoration,'POSTY_DECORATION: public EUI art treated as recipient')
   paint(f);WSkin.Button(f,keep)
@@ -548,7 +551,7 @@ if euiPrimitiveSource then
    assert(not(r.layer=='BACKGROUND'and r.color and r.color[4]>0),'POSTY_DECORATION: raised covering fill')
   end
  end
- print('PASS: current EUI Button/CompleteSetup/ApplyButton/ButtonBorder and Panel; raised edge subtree untouched by Posty discovery')
+ print('PASS: current EUI Button/CompleteSetup/ApplyButton/ButtonBorder Panel and PageButton; raised edge subtree untouched by Posty discovery')
 end
 
 print('PASS: Posty owned controls, exact-source private menus when supplied, native actions/geometry, dynamic rows, combat, disabled/Retail gates and bounded resources')

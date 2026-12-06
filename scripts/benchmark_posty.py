@@ -41,3 +41,8 @@ env = dict(os.environ, POSTY_SKIN=str(baseline), POSTY_EXPECT_OPTIMIZED="1", POS
 result = subprocess.run([sys.executable, "-c", runner], env=env, text=True, capture_output=True)
 assert result.returncode and "POSTY_NATIVE_TEXT" in result.stderr, "baseline did not reproduce native-text override"
 print("PASS sensitivity: published runtime fails POSTY_NATIVE_TEXT; candidate passes the same strict assertions.")
+
+# This investigation changes tests/docs only, not the approved #111 runtime.
+layer_baseline=urllib.request.urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/a66ac806adb20537e510aec87e0e5939031f901d/EUIAddonSkins/Skins/PostyForever.lua",timeout=30).read()
+assert Path("EUIAddonSkins/Skins/PostyForever.lua").read_bytes()==layer_baseline
+print("POSTY_LAYER_RUNTIME_UNCHANGED: byte-identical to PR #111 a66ac806; no new callbacks, objects, writes or hooks introduced by this investigation.")

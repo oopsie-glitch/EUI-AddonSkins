@@ -649,6 +649,7 @@ if not LFG_CHECK_COMPARE and not LFG_SKIP_INITIAL_PAINT then
  end
  local function Exercise(name,selections)
   local owner=frame();local menu=frame("Frame");menu.owner=owner
+  local options={modernChecks=true,compactChecks=true}
   function menu:GetOwnerRegion()return self.owner end
   function menu:AttachTexture()local r=region();self.regions[#self.regions+1]=r;return r end
   local entries,rows={},{}
@@ -665,7 +666,7 @@ if not LFG_CHECK_COMPARE and not LFG_SKIP_INITIAL_PAINT then
    function row:GetElementDescription()return entry end
    row.native={PaintedRegion(0),PaintedRegion(0)}
    row.pool={}
-   for j=1,4 do row.pool[j]=PaintedRegion(j)end
+   for j=1,4 do row.pool[j]=PaintedRegion(j);row.pool[j].alpha=0 end
    function row:CreateTexture()error("raw compositor region creation forbidden")end
    row.nativeCount=0
    function row:AttachTexture()
@@ -687,7 +688,7 @@ if not LFG_CHECK_COMPARE and not LFG_SKIP_INITIAL_PAINT then
   local root={}
   function root:EnumerateElementDescriptions()return ipairs(entries)end
   function menu:EnumerateElementDescriptions(fn)for i,e in ipairs(entries)do fn(i,e)end end
-  ns.PreparePopupDescription(S,module,owner,root,{modernChecks=true,compactChecks=true})
+  ns.PreparePopupDescription(S,module,owner,root,options)
   local function Build(row,order)
    row.used,row.nativeCount,row.order=0,0,order
    row.leftTexture1,row.leftTexture2=nil,nil
@@ -729,7 +730,7 @@ if not LFG_CHECK_COMPARE and not LFG_SKIP_INITIAL_PAINT then
   -- This valid reused-pool order puts the empty plate above the selected mark
   -- on the broken implementation. There has been no click or timer.
   for _,row in ipairs(rows)do Build(row,{3,4,1,2});Verify(row)end
-  menu.shown=true;ns.BindPopupList(S,module,owner,menu,{modernChecks=true,compactChecks=true})
+  menu.shown=true;ns.BindPopupList(S,module,owner,menu,options)
   for _,row in ipairs(rows)do Verify(row)end
   for _,row in ipairs(rows)do
    local e=row:GetElementDescription()
@@ -742,7 +743,7 @@ if not LFG_CHECK_COMPARE and not LFG_SKIP_INITIAL_PAINT then
    for _,fn in ipairs(row:GetElementDescription().resetters)do fn(row)end
    Build(row,{3,4,1,2});Verify(row)
   end
-  menu.shown=true;ns.BindPopupList(S,module,owner,menu,{modernChecks=true,compactChecks=true})
+  menu.shown=true;ns.BindPopupList(S,module,owner,menu,options)
   local function Snapshot()
    local out={}
    for _,row in ipairs(rows)do

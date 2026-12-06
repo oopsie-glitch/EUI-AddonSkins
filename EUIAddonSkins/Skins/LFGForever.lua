@@ -11,6 +11,7 @@ local function DefineSkin()
         local root, content, filter
         local Apply, Discover
         local menuOptions = {compactChecks = true, modernChecks = true}
+        local dropdownArt = setmetatable({}, {__mode = "k"})
         local menuEventsBound
         local events = CreateFrame("Frame")
         events:RegisterEvent("ADDON_LOADED")
@@ -144,9 +145,36 @@ local function DefineSkin()
                 ns.PreparePopupDescription(S, module, f, description, menuOptions)
             end
         end
+        local function StripDropdownArt(f, art)
+            if not Ready() or not Owned(f) or not H.Allowed(f) or not H.Allowed(art)
+                or art:GetParent() ~= f or (f.Background ~= art and f.Arrow ~= art) then return end
+            -- Alpha-only suppression leaves the copper atlas available to native
+            -- button-state rendering. Remove only this owned decorative asset;
+            -- native scripts/state and EUI's separate fill/arrow stay intact.
+            Fade(art)
+            local atlas = art.GetAtlas and art:GetAtlas()
+            local texture = art.GetTexture and art:GetTexture()
+            if type(atlas) == "string" or type(texture) == "string" or type(texture) == "number" then
+                art:SetTexture(nil)
+            end
+        end
+        local function DropdownChrome(f)
+            for _, key in ipairs({"Background", "Arrow"}) do
+                local art = H.Texture(f[key])
+                if art and art.GetParent and art:GetParent() == f then
+                    if not dropdownArt[art] then
+                        dropdownArt[art] = true
+                        -- Verified native state/size transitions use SetAtlas.
+                        -- An instance post-hook clears it before that call returns.
+                        H.Hook(art, "SetAtlas", function() StripDropdownArt(f, art) end)
+                    end
+                    StripDropdownArt(f, art)
+                end
+            end
+        end
         local function Dropdown(f)
             soft.Dropdown(f)
-            Fade(f.Arrow)
+            DropdownChrome(f)
             H.Hook(f, "RegisterMenu", PrepareDropdown)
             if f.GetMenuDescription then PrepareDropdown(f, f:GetMenuDescription()) end
         end

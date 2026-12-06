@@ -450,5 +450,145 @@ do
  ns.PreparePopupDescription=nil
 end
 
+
+-- LFG dropdown FIELD chrome: distinct from the popup and its checkbox pool.
+-- Native source CI supplies real state/size mixins and public EUI Dropdown.
+if not LFG_SKIP_FIELD_FLASH then
+ local fields={}
+ local compare=LFG_FIELD_BENCH==true
+ local writes={atlas=0,clear=0,alpha=0}
+ local sourceDropdown=LFG_FIELD_EUI_DROPDOWN and LFG_FIELD_EUI_DROPDOWN(frame,texture,S)
+ local normalDropdown=S.Dropdown
+ local function nativeArt(owner,atlas)
+  local t=texture();t.parent=owner;t.atlas=atlas
+  function t:GetParent()return self.parent end
+  function t:GetAtlas()return self.atlas end
+  function t:GetTexture()return self.path end
+  function t:SetAtlas(value)
+   writes.atlas=writes.atlas+1;self.atlas=value;self.path=value
+   return "native-atlas",nil,31
+  end
+  function t:SetTexture(value)
+   writes.clear=writes.clear+1;self.path=value;self.atlas=nil
+  end
+  function t:SetAlpha(value)writes.alpha=writes.alpha+1;self.alpha=value end
+  return t
+ end
+ S.Dropdown=function(f)
+  if not f.fieldTest then return normalDropdown(f)end
+  if sourceDropdown then sourceDropdown(f);f.dropdown=true;return end
+  if f.dropdown then return end
+  f.dropdown=true;f.Background:SetAlpha(0);f.Arrow:SetAlpha(0)
+  f.euiArrow=f:CreateTexture()
+ end
+ local function buildField(name,parent)
+  local f=frame("Button",parent);f.fieldTest=true;f.fieldName=name;f.Text=label(f)
+  f.width=210
+  f.Background=nativeArt(f,"common-dropdown-classic-textholder")
+  f.Arrow=nativeArt(f,"common-dropdown-classic-a-buttonDown")
+  f.regions[#f.regions+1]=f.Background;f.regions[#f.regions+1]=f.Arrow
+  f.description={};f.enabled=true
+  function f:SetupMenu()end
+  function f:GetMenuDescription()return self.description end
+  function f:RegisterMenu(description)self.description=description;return "registered",nil,17 end
+  function f:GenerateMenu()self:RegisterMenu(self.description);return "generated",nil,19 end
+  function f:IsEnabled()return self.enabled end
+  if LFG_FIELD_NATIVE then LFG_FIELD_NATIVE(f)
+  else
+   function f:OnButtonStateChanged()self.Arrow:SetAtlas("common-dropdown-classic-a-buttonDown")end
+   function f:OnSizeChanged()self.Background:SetAtlas("common-dropdown-classic-textholder")end
+   function f:OnEnter()self:OnButtonStateChanged()end
+   f.OnMouseDown=f.OnEnter;f.OnMouseUp=f.OnEnter;f.OnLeave=f.OnEnter
+  end
+  return f
+ end
+ local names={"No groups with","Show groups with","Playstyle","Languages",
+  "Dungeons","Activity","Raid size","Saved filter"}
+ for _,name in ipairs(names)do fields[#fields+1]=buildField(name,p)end
+ -- A foreign lookalike is not a skin target.
+ local foreign=buildField("Other addon",frame())
+ local beforeHooks=stats.hooks
+ local start=os.clock();module.refresh();local cold=(os.clock()-start)*1000
+ local hooks=stats.hooks;local objects=stats.frames+stats.textures
+ local function noNative(f)
+  local clean=f.Background:GetAtlas()==nil and f.Arrow:GetAtlas()==nil
+  if not compare then
+   assert(clean,"LFG_FIELD_NATIVE_ART: retained copper field atlas before display: "..f.fieldName)
+   assert(f.Background:GetAlpha()==0 and f.Arrow:GetAlpha()==0,"LFG_FIELD_ALPHA: field native artwork visible")
+  end
+  return clean
+ end
+ local failures=0
+ for _,f in ipairs(fields)do if not noNative(f)then failures=failures+1 end end
+ local function openField(f)
+  f:OnEnter();f:OnMouseDown()
+  local a,b,c=f:GenerateMenu();assert(a=="generated"and b==nil and c==19)
+  f:OnSizeChanged(f.width,24)
+  -- The field must already be neutral before popup creation/OnShow.
+  if not noNative(f)then failures=failures+1 end
+  manager:OpenMenu(f)
+  f:OnMouseUp();f:OnLeave()
+  if not noNative(f)then failures=failures+1 end
+ end
+ local firstStart=os.clock();openField(fields[1]);local first=(os.clock()-firstStart)*1000
+ for _,f in ipairs(fields)do openField(f)end
+ local function measured(fn)
+  collectgarbage("collect");local heap=collectgarbage("count");collectgarbage("stop")
+  local start=os.clock()
+  for i=1,1000 do fn(i)end
+  local elapsed=(os.clock()-start)*1000;local allocated=collectgarbage("count")-heap
+  collectgarbage("restart");collectgarbage("collect")
+  return {ms=elapsed,churn=allocated,retained=collectgarbage("count")-heap}
+ end
+ local timings={}
+ -- Pool the native popup here, as the real manager does. This fixture does not
+ -- change shared menu helpers or emulate their compositor/font machinery.
+ local originalOpen=manager.OpenMenu
+ manager.OpenMenu=function(self,owner)
+  local popup=self.fieldPool
+  if not popup then
+   popup=frame("Frame");self.fieldPool=popup
+   function popup:GetOwnerRegion()return self.openOwner end
+  end
+  popup.openOwner=owner;EventRegistry:TriggerEvent("MenuProxy.OnShow",popup)
+  self.current=popup;return "native-menu"
+ end
+ openField(fields[1])
+ local warmObjects,warmHooks=stats.frames+stats.textures,stats.hooks
+ timings.open=measured(function()openField(fields[1])end)
+ timings.switch=measured(function(i)openField(fields[(i-1)%#fields+1])end)
+ timings.selection=measured(function()fields[1]:OnButtonStateChanged()end)
+ local geometry={fields[1].width,fields[1].height}
+ timings.theme=measured(function()module.refresh()end)
+ assert(stats.frames+stats.textures==warmObjects and stats.hooks==warmHooks,"LFG_FIELD_GROWTH: warm objects/hooks")
+ assert(fields[1].width==geometry[1]and fields[1].height==geometry[2],"field geometry changed")
+ foreign:OnSizeChanged(210,24);foreign:OnButtonStateChanged()
+ assert(foreign.Background:GetAtlas()and foreign.Arrow:GetAtlas(),"foreign field artwork removed")
+ local f=fields[1]
+ enabled=false;f:OnSizeChanged(210,24);assert(f.Background:GetAtlas(),"disabled hook erased native field asset")
+ enabled=true;combat=true;f:OnSizeChanged(210,24);assert(f.Background:GetAtlas(),"combat hook mutated artwork")
+ combat=false;module.refresh();noNative(f)
+ -- A recycled texture reparented to a foreign control must retain its asset.
+ local old=f.Arrow;old.parent=foreign
+ local a,b,c=old:SetAtlas("foreign-art")
+ assert(a=="native-atlas"and b==nil and c==31 and old:GetAtlas()=="foreign-art")
+ old.parent=f;f:OnButtonStateChanged();noNative(f)
+ assert(stats.hooks==warmHooks,"state changes duplicated hooks")
+ manager.OpenMenu=originalOpen;S.Dropdown=normalDropdown
+ LFG_FIELD_RESULT={cold=cold,first=first,failures=failures,hooks=hooks-beforeHooks,
+  atlasWrites=writes.atlas,clears=writes.clear,alphaWrites=writes.alpha,objects=objects,
+  open=timings.open,switch=timings.switch,selection=timings.selection,theme=timings.theme}
+ if LFG_FIELD_BENCH then
+  local function json(v)
+   if type(v)~="table"then return tostring(v)end
+   local out={};for k,n in pairs(v)do out[#out+1]=string.format('"%s":%s',k,json(n))end
+   return "{"..table.concat(out,",").."}"
+  end
+  LFG_FIELD_RESULT_JSON=json(LFG_FIELD_RESULT)
+ end
+ assert(#errors==0,table.concat(errors,"\n"))
+ print("PASS: owned dropdown field atlas neutralization, native state/size methods, pre-popup boundary, foreign/combat/disable, geometry and bounded resources")
+end
+
 for _,k in ipairs(keys)do _G[k]=saved[k]end
 end

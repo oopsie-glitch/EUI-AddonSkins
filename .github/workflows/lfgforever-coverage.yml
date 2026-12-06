@@ -20,11 +20,13 @@ jobs:
         run: python3 scripts/test_lfgforever_coverage.py
       - name: Inspect exact native initial-selection contracts
         run: python3 scripts/inspect_lfgforever_initial_checks.py
+      - name: Exact-source dropdown field artwork lifecycle
+        run: python3 scripts/test_lfgforever_field_flash.py
       - name: Complete regressions and package validation
         run: python3 scripts/package.py
       - name: Five-trial native / released / candidate comparison
         env:
-          LFG_AUDIT_BASE: 3ade39cda3a16b95a7ff6ba1ece1fd79a1ece220
+          LFG_AUDIT_BASE: 31f749dc01fc7db26ad330c1d4f9bb5aa2523288
         run: python3 benchmarks/run_lfgforever_coverage.py
       - name: Stage verified installable folder
         run: |

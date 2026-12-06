@@ -647,7 +647,10 @@ if not LFG_CHECK_COMPARE and not LFG_SKIP_INITIAL_PAINT then
   function r:SetAtlas(atlas)self.atlas=atlas end
   return r
  end
+ local paintFailures=0
+ local metrics={}
  local function Exercise(name,selections)
+  local firstStarted=os.clock()
   local owner=frame();local menu=frame("Frame");menu.owner=owner
   local options={modernChecks=true,compactChecks=true}
   function menu:GetOwnerRegion()return self.owner end
@@ -722,7 +725,10 @@ if not LFG_CHECK_COMPARE and not LFG_SKIP_INITIAL_PAINT then
    local e=row:GetElementDescription();local selected=e:IsSelected()
    local top=assert(VisibleCenter(row),"initial-paint indicator invisible")
    local expected=selected and(e:IsEnabled()and accent or .4)or .05
-   assert(top.color[1]==expected,"initial selected indicator occluded by unchecked plate: "..name)
+   if top.color[1]~=expected then
+    paintFailures=paintFailures+1
+    assert(LFG_PAINT_BENCH,"initial selected indicator occluded by unchecked plate: "..name)
+   end
    assert(row.leftTexture1.alpha==0 and(not row.leftTexture2 or row.leftTexture2.alpha==0))
    assert(#row.pool==4 and #e.initializers==1 and #e.resetters==1)
   end
@@ -732,6 +738,7 @@ if not LFG_CHECK_COMPARE and not LFG_SKIP_INITIAL_PAINT then
   for _,row in ipairs(rows)do Build(row,{3,4,1,2});Verify(row)end
   menu.shown=true;ns.BindPopupList(S,module,owner,menu,options)
   for _,row in ipairs(rows)do Verify(row)end
+  if name=="Playstyle"then metrics.first_open_ms=(os.clock()-firstStarted)*1000 end
   for _,row in ipairs(rows)do
    local e=row:GetElementDescription()
    if e:IsEnabled()then e.state.pick()end
@@ -752,6 +759,35 @@ if not LFG_CHECK_COMPARE and not LFG_SKIP_INITIAL_PAINT then
    return table.concat(out,",")
   end
   local before=Snapshot()
+  local function Measure(key,fn)
+   collectgarbage("collect");local heap=collectgarbage("count")
+   collectgarbage("stop");local started=os.clock()
+   for _=1,1000 do fn()end
+   metrics[key.."_ms"]=(os.clock()-started)*1000
+   metrics[key.."_churn_kib"]=collectgarbage("count")-heap
+   collectgarbage("restart");collectgarbage("collect")
+   metrics[key.."_retained_kib"]=collectgarbage("count")-heap
+  end
+  if name=="Playstyle"and LFG_PAINT_BENCH then
+   Measure("refresh",ns.RefreshPopupMenusNow)
+   Measure("reopen",function()
+    menu:Hide()
+    for _,row in ipairs(rows)do
+     for _,fn in ipairs(row:GetElementDescription().resetters)do fn(row)end
+     Build(row,{3,4,1,2})
+    end
+    menu.shown=true;ns.BindPopupList(S,module,owner,menu,options)
+   end)
+   Measure("state",function()
+    for _,row in ipairs(rows)do
+     local e=row:GetElementDescription();if e:IsEnabled()then e.state.pick()end
+     for _,fn in ipairs(e.resetters)do fn(row)end
+     Build(row,{1,2,3,4})
+    end
+   end)
+   for _,row in ipairs(rows)do Verify(row)end
+   before=Snapshot()
+  end
   for _=1,1000 do ns.RefreshPopupMenusNow()end
   assert(Snapshot()==before,"unchanged refresh changed state")
   menu.owner=unrelated;ns.RefreshPopupMenusNow()
@@ -772,12 +808,16 @@ if not LFG_CHECK_COMPARE and not LFG_SKIP_INITIAL_PAINT then
   return rows
  end
  for _,name in ipairs({"Playstyle","Languages","Group classes"})do
-  local rows=LFG_SOURCE_INITIAL_SELECTIONS and LFG_SOURCE_INITIAL_SELECTIONS(name)or
+  local rows=(LFG_SOURCE_INITIAL_SELECTIONS and LFG_SOURCE_INITIAL_SELECTIONS(name))or
    Shapes({{true,true},{true,true},{true,true},{true,true}})
   assert(#rows>0,"source-backed menu has no checkboxes: "..name)
   Exercise(name,rows)
   Exercise(name.." mixed",Shapes({{true,true},{false,true},{true,false},{false,false}}))
  end
+ metrics.paint_failures=paintFailures
+ local fields={}
+ for k,v in pairs(metrics)do fields[#fields+1]=string.format('"%s":%.9f',k,v)end
+ LFG_INITIAL_PAINT_RESULT="{"..table.concat(fields,",").."}"
  assert(#errors==0,table.concat(errors,"\n"))
  print("PASS: initial selected paint before clicks, both pool orders, native selection/disabled states, response/reopen/recycle and foreign isolation")
 end

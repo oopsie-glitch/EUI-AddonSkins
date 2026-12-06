@@ -637,7 +637,7 @@ end
 -- single-texture Vanilla variant also covered above.
 if not LFG_CHECK_COMPARE and not LFG_SKIP_INITIAL_PAINT then
  local function PaintedRegion(order)
-  local r=region();r.paintOrder=order;r.width,r.height=20,20;r.x,r.y=0,0
+  local r=region();r.paintOrder=order;r.width,r.height=20,20;r.x,r.y=0,0;r.layer,r.sub="ARTWORK",0
   function r:SetSize(w,h)self.width,self.height=w,h end
   function r:SetDrawLayer(layer,sub)self.layer,self.sub=layer,sub or 0 end
   function r:GetDrawLayer()return self.layer,self.sub end

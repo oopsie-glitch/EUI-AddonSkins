@@ -77,3 +77,15 @@ for file in ("core/DropDown.lua","modules/QuickRecipients.lua","modules/BlackBoo
   "level writes",text.count(":SetFrameLevel("),"strata writes",text.count(":SetFrameStrata("),
   "entry writes",len(re.findall(r"\.entry\s*=",text)),
   "button/list ownership",sorted(set(re.findall(r'["\x27](Post(?:al|y)[A-Za-z0-9_]+)["\x27]',text))))
+
+# Quick Attach ownership/artwork metadata only; no upstream source is logged.
+qa=(root/"modules/QuickAttach.lua").read_text(encoding="utf-8-sig")
+qa=re.sub(r"--\[\[.*?\]\]","",qa,flags=re.S);qa=re.sub(r"--[^\n]*","",qa)
+for no,line in enumerate(qa.splitlines(),1):
+ if any(key in line for key in ("CreateFrame","CreateTexture","SetTexture","SetNormalTexture","SetPushedTexture","SetHighlightTexture","SetDisabledTexture","SetVertexColor","SetFrameLevel","SetDrawLayer","SetPoint","SetSize","SetWidth","SetHeight","icon","Icon","ItemButtonTemplate","function ","GetItemQuality","SetItemButton","HookScript","OnClick")):
+  print("POSTY_QA_META",no,{
+   "functions":re.findall(r"\bfunction\s*([A-Za-z0-9_.:]*?)\s*\(([^)]*)\)",line),
+   "calls":re.findall(r"([A-Za-z_][A-Za-z0-9_.:]*)\s*\(",line),
+   "fields":re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*\b",line),
+   "strings":re.findall(r'["\x27]([^"\x27]*)["\x27]',line),
+   "numbers":re.findall(r"\b\d+(?:\.\d+)?\b",line)})

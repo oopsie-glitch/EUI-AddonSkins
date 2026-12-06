@@ -631,6 +631,25 @@ if os.getenv('POSTY_EXPECT_QA')~='0'then
  local result=table.pack(E.SetItemButtonTexture(foreign,'foreign-icon'))
  assert(result.n==3 and result[1]=='native-texture'and result[2]==nil and result[3]=='foreign-icon')
  assert(foreign.icon.coords[1]==0 and foreign.icon.coords[2]==1 and not foreign.skinned)
+ foreign.IconBorder=foreign:CreateTexture(nil,'OVERLAY')
+ for _,rgb in ipairs({{.1,1,.1},{.2,.4,1},{.7,.2,1}})do
+  local q=table.pack(E.SetItemButtonQuality(foreign,table.unpack(rgb)))
+  assert(q.n==3 and q[1]=='native-quality'and q[2]==nil and q[3]==foreign)
+  assert(foreign.IconBorder:GetAlpha()==1)
+  local r,g,b=foreign.IconBorder:GetVertexColor()
+  assert(r==rgb[1]and g==rgb[2]and b==rgb[3],'foreign attachment rarity changed')
+ end
+ -- A same-named foreign/partial/protected replacement must be left alone.
+ local original=E.Postal_QuickAttachButton17
+ local replacement=button(nil,E.MailFrame,true)
+ E.Postal_QuickAttachButton17=replacement;modules.QuickAttach:OnEnable()
+ assert(not replacement.skinned,'foreign parent acquired Quick Attach skin')
+ replacement.parent=E.SendMailFrame;replacement.protected=true
+ modules.QuickAttach:OnEnable();assert(not replacement.skinned,'protected shortcut changed')
+ replacement.protected=false
+ local itemAPI=S.ItemButton;S.ItemButton=nil
+ modules.QuickAttach:OnEnable();assert(not replacement.skinned,'missing item API fell back to covering fill')
+ S.ItemButton=itemAPI;E.Postal_QuickAttachButton17=original
  local b=E.Postal_QuickAttachButton3
  local clicks=b.clicks or 0
  b.icon:Hide();modules.QuickAttach:OnEnable();assert(not b.icon:IsShown())

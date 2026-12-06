@@ -78,14 +78,14 @@ for file in ("core/DropDown.lua","modules/QuickRecipients.lua","modules/BlackBoo
   "entry writes",len(re.findall(r"\.entry\s*=",text)),
   "button/list ownership",sorted(set(re.findall(r'["\x27](Post(?:al|y)[A-Za-z0-9_]+)["\x27]',text))))
 
-# Quick Attach ownership/artwork metadata only; no upstream source is logged.
+
+# Quick Attach category buttons: execute the exact constructor in the fixture.
 qa=(root/"modules/QuickAttach.lua").read_text(encoding="utf-8-sig")
-qa=re.sub(r"--\[\[.*?\]\]","",qa,flags=re.S);qa=re.sub(r"--[^\n]*","",qa)
-for no,line in enumerate(qa.splitlines(),1):
- if any(key in line for key in ("CreateFrame","CreateTexture","SetTexture","SetNormalTexture","SetPushedTexture","SetHighlightTexture","SetDisabledTexture","SetVertexColor","SetFrameLevel","SetDrawLayer","SetPoint","SetSize","SetWidth","SetHeight","icon","Icon","ItemButtonTemplate","function ","GetItemQuality","SetItemButton","HookScript","OnClick")):
-  print("POSTY_QA_META",no,{
-   "functions":re.findall(r"\bfunction\s*([A-Za-z0-9_.:]*?)\s*\(([^)]*)\)",line),
-   "calls":re.findall(r"([A-Za-z_][A-Za-z0-9_.:]*)\s*\(",line),
-   "fields":re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*\b",line),
-   "strings":re.findall(r'["\x27]([^"\x27]*)["\x27]',line),
-   "numbers":re.findall(r"\b\d+(?:\.\d+)?\b",line)})
+start=qa.index("local function CreateQAButton(")
+stop=qa.index("\nend",start)+4
+ctor=qa[start:stop]
+assert "return TempButton" in ctor
+(root/"quick-attach-constructor.lua").write_text(ctor+"\nreturn CreateQAButton\n")
+print("QA constructor SHA256",hashlib.sha256(ctor.encode()).hexdigest())
+for no,line in enumerate(ctor.splitlines(),1):
+ print("QA_CONTRACT",no,{"calls":re.findall(r"([A-Za-z_][A-Za-z0-9_.:]*)\s*\(",line),"fields":re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*\b",line),"strings":re.findall(r'["\x27]([^"\x27]*)["\x27]',line),"numbers":re.findall(r"\b\d+(?:\.\d+)?\b",line)})

@@ -52,6 +52,28 @@ local function DefineSkin()
             end
             painted[frame] = generation
         end
+        -- Quick Attach's ActionButtonTemplate is a category shortcut, not a
+        -- text button or a Blizzard inventory slot. Its icon is BACKGROUND/0;
+        -- S.Button's later same-layer fill can cover it. The public item-slot
+        -- primitive places its plate at BACKGROUND/-7 and uses a square edge.
+        local function QuickAttach(frame)
+            if not Ready() or not H.Allowed(frame) or painted[frame] then return end
+            local icon = H.Texture(frame.icon)
+            if not icon or frame:GetParent() ~= _G.SendMailFrame or not S.ItemButton then return end
+            S.ItemButton(frame, {icon = icon})
+            -- These are the owned template regions verified in the client.
+            -- Leave quality/status regions, icon geometry and scripts native.
+            for _, key in ipairs({"Border", "SlotBackground"}) do
+                local art = H.Texture(frame[key])
+                if art then art:SetAlpha(0) end
+            end
+            local pushed = frame.GetPushedTexture and H.Texture(frame:GetPushedTexture())
+            if pushed then
+                pushed:SetColorTexture(1, 1, 1, 0.08)
+                pushed:SetBlendMode("BLEND")
+            end
+            painted[frame] = generation
+        end
         local function InboxCheck(cb)
             if not Ready() or not H.Allowed(cb) or checks[cb] == generation then return end
             if not checks[cb] then soft.Checkbox(cb, {hover = 0.08, borderInset = 4}) end
@@ -181,7 +203,7 @@ local function DefineSkin()
             end
             -- The verified Forever constructor creates exactly 17 owned QA
             -- buttons. No bag/mail/list update hooks or global frame discovery.
-            for i = 1, 17 do Button(_G["Postal_QuickAttachButton" .. i], "icon") end
+            for i = 1, 17 do QuickAttach(_G["Postal_QuickAttachButton" .. i]) end
             local copy = app.GetModule and app:GetModule("CarbonCopy", true)
             if copy then Button(copy.button, "icon") end
             Recipients(); About()

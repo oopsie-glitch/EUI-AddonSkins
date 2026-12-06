@@ -79,13 +79,18 @@ for file in ("core/DropDown.lua","modules/QuickRecipients.lua","modules/BlackBoo
   "button/list ownership",sorted(set(re.findall(r'["\x27](Post(?:al|y)[A-Za-z0-9_]+)["\x27]',text))))
 
 
-# Quick Attach category buttons: execute the exact constructor in the fixture.
+
+# Category shortcuts inherit an action-button icon, not item/quality metadata.
 qa=(root/"modules/QuickAttach.lua").read_text(encoding="utf-8-sig")
 start=qa.index("local function CreateQAButton(")
-stop=qa.index("function Postal_QuickAttachHideButtons",start)
-ctor=qa[start:stop]
-assert 'CreateFrame("Button"' in ctor
-(root/"quick-attach-constructor.lua").write_text(ctor+"\nreturn CreateQAButton\n")
-print("QA constructor SHA256",hashlib.sha256(ctor.encode()).hexdigest())
-for no,line in enumerate(ctor.splitlines(),1):
- print("QA_CONTRACT",no,{"calls":re.findall(r"([A-Za-z_][A-Za-z0-9_.:]*)\s*\(",line),"fields":re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*\b",line),"strings":re.findall(r'["\x27]([^"\x27]*)["\x27]',line),"numbers":re.findall(r"\b\d+(?:\.\d+)?\b",line)})
+ctor=qa[start:qa.index("function Postal_QuickAttachHideButtons",start)]
+assert 'ActionButtonTemplate' in ctor and 'TempButton.icon:SetTexture(texture)' in ctor
+assert 'Postal_QuickAttachButtonClick' in ctor and 'AnyUp' in ctor
+assert 'GetItemQuality' not in ctor and 'SetItemButtonQuality' not in ctor
+item_parts=["local QUALITY_CHROMA=0.1; local _qTiles=setmetatable({}, {__mode='k'}); local _qHooked=false", "local ItemCrop={tiles=setmetatable({}, {__mode='k'}),insets=setmetatable({}, {__mode='k'}),hooked=false}", "local ITEM_SLOT_OVERLAYS={}"]
+for name in ("WSkin.RingQuality","PaintQuality","OnItemButtonQuality","WSkin.QualityBorder","ItemCrop.OwnIcon","ItemCrop.DropMasks","WSkin.RemoveStockItemMask","ItemCrop.OnTexture","ItemCrop.Keep","WSkin.SetIconCrop","WSkin.SquareIcon","WSkin.ItemButton"):
+ pattern=r"^(?:local )?function "+re.escape(name)+r"\(.*?^end"
+ item_parts.append(re.search(pattern,engine,re.M|re.S).group(0))
+(root/"eui-item-button.lua").write_text("\n".join(item_parts)+"\n")
+print("Quick Attach category constructor/template/icon/action contract verified; SHA256",hashlib.sha256(ctor.encode()).hexdigest())
+print("Exact public EUI ItemButton staged for layer-order regression; upstream stays outside package.")

@@ -33,6 +33,8 @@ local function texture(parent,name,layer)
     function t:IsObjectType(k) return k==self.kind end
     function t:SetTexture(v) put(self,'path',v) end
     function t:GetTexture() return self.path end
+    function t:GetVertexColor() return table.unpack(self.vertex or {1,1,1,1}) end
+    function t:GetTexCoord() return table.unpack(self.coords or {0,1,0,1}) end
     function t:SetColorTexture(...) put(self,'color',{...});self.path='solid' end
     function t:SetVertexColor(...) put(self,'vertex',{...}) end
     function t:SetTexCoord(...) put(self,'coords',{...}) end
@@ -92,6 +94,8 @@ local function frame(kind,name,parent)
     function f:GetHighlightTexture() return self.highlight end
     function f:SetNormalTexture(t) if type(t)=='string' then t=self:CreateTexture(nil,'ARTWORK');t:SetTexture('native') end;self.normal=t end
     function f:GetNormalTexture() return self.normal end
+    function f:GetPushedTexture() return self.pushed end
+    function f:GetDisabledTexture() return self.disabled end
     function f:GetCheckedTexture() return self.tick end
     function f:SetFontString(t) self.Text=t end
     function f:GetFontString() return self.Text end
@@ -109,6 +113,7 @@ E.CreateFrame=frame;E.InCombatLockdown=function() return combat end
 E.issecretvalue=function(v) return type(v)=='table' and v.secret==true end
 E.GetBuildInfo=function() return '', '', '', build end
 E.hooksecurefunc=function(obj,key,fn)
+    if type(obj)=='string' then fn,key,obj=key,obj,E end
     count.hooks=count.hooks+1
     local old=obj[key];obj[key]=function(...)
         local result=table.pack(old(...));count.callbacks=count.callbacks+1;fn(...);return table.unpack(result,1,result.n)
@@ -144,7 +149,20 @@ local function button(name,parent,icon)
 end
 for _,name in ipairs({'PostalOpenAllButton','PostalSelectOpenButton','PostalSelectReturnButton','OpenMailForwardButton',
     'Postal_ModuleMenuButton','Postal_OpenAllMenuButton','Postal_BlackBookButton'}) do button(name,E.MailFrame) end
-for i=1,17 do button('Postal_QuickAttachButton'..i,E.SendMailFrame,true) end
+-- Match the confirmed Forever ActionButtonTemplate regions and live layers:
+-- normal 7948326 / Border 4615764 / SlotBackground 4613342 are NOT icons.
+local qaGeometry={}
+for i=1,17 do
+ local b=button('Postal_QuickAttachButton'..i,E.SendMailFrame,true)
+ b:SetSize(45,45);b.icon:SetDrawLayer('BACKGROUND',0)
+ b.icon:SetTexCoord(0,1,0,1);b.icon:SetAllPoints(b)
+ b.normal:SetTexture(7948326);b.normal:SetDrawLayer('OVERLAY',0)
+ b.Border=b:CreateTexture(nil,'OVERLAY');b.Border:SetTexture(4615764)
+ b.SlotBackground=b:CreateTexture(nil,'BACKGROUND');b.SlotBackground:SetTexture(4613342)
+ b.pushed=b:CreateTexture(nil,'ARTWORK');b.pushed:SetTexture('native-pushed')
+ b:SetHighlightTexture('native-highlight')
+ qaGeometry[b]={b.w,b.h,b.points,b.icon.all,b.icon.points,b.scripts.OnClick}
+end
 for i=1,7 do
     local c=frame('CheckButton','PostalInboxCB'..i,E.InboxFrame);c:SetSize(24,24);c.tick=c:CreateTexture(nil,'ARTWORK');c.text=c:CreateFontString()
     local exp=frame('Frame','MailItem'..i..'ExpireTime',E.InboxFrame);exp.returnicon=button(nil,exp,true)
@@ -175,6 +193,18 @@ S.Button=function(f,keys)
 end
 S.Checkbox=function(f) paint(f);if f.tick then f.tick:SetVertexColor(table.unpack(accent)) end end
 S.PageButton=paint
+-- Ordinary suite fallback models the public item-slot contract. Source CI
+-- replaces it with exact EUI ItemButton/SquareIcon/quality/crop functions.
+S.ItemButton=function(f,opts)
+ paint(f);f.itemSkinned=true
+ local icon=opts.icon
+ f.normal:SetAlpha(0)
+ local plate=f:CreateTexture(nil,'BACKGROUND');plate:SetDrawLayer('BACKGROUND',-7)
+ plate:SetColorTexture(.04,.04,.04,1);plate:SetAllPoints(icon)
+ icon:SetTexCoord(.08,.92,.08,.92)
+ for i=1,4 do local edge=f:CreateTexture(nil,'OVERLAY');edge:SetColorTexture(0,0,0,1);edge:SetSize(1,45) end
+ if f.highlight then f.highlight:SetColorTexture(1,1,1,.08) end
+end
 
 -- Execute the current public EUI primitives when supplied by source CI.
 -- Their owned raised border subtree is deliberately not a Posty control.
@@ -224,6 +254,25 @@ if euiPrimitiveSource then
   assert(not f.euiDecoration,'POSTY_DECORATION: opaque panel added on public EUI decoration')
   paint(f);WSkin.Panel(f,options)
  end
+end
+
+-- Exact current public EUI item-button pipeline, with client frame/pixel APIs
+-- supplied by the isolated fixture. It does not process any Blizzard bag slot.
+if source then
+ local state=setmetatable({}, {__mode='k'})
+ local WSkin={}
+ local PP={}
+ function PP.CreateBorder(f,r,g,b,a)
+  f.itemEdges={}
+  for i=1,4 do local t=f:CreateTexture(nil,'OVERLAY');t:SetDrawLayer('OVERLAY',7);t:SetSize(1,45);t:SetColorTexture(r,g,b,a);f.itemEdges[i]=t end
+ end
+ function PP.SetBorderColor(f,...)
+  for _,t in ipairs(f.itemEdges)do t:SetColorTexture(...)end
+ end
+ local env=setmetatable({WSkin=WSkin,GetFFD=function(f)if not state[f]then state[f]={}end;return state[f]end,
+  Theme={insetR=.04,insetG=.04,insetB=.04},EUI={PP=PP},CreateFrame=frame},{__index=E})
+ assert(loadfile(source..'/eui-item-button.lua','t',env))()
+ S.ItemButton=function(f,opts)paint(f);WSkin.ItemButton(f,opts);f.itemSkinned=true end
 end
 
 -- Match the public helper's real enabled/disabled colour writes and hooks.
@@ -315,6 +364,27 @@ assert(E.MailFrame.skinned==nil and E.InboxFrame.skinned==nil and E.SendMailFram
 assert(E.PostalInboxCB1.tick.vertex[1]==1 and E.PostalInboxCB1.tick.vertex[2]==1,'square check double-tinted by public checkbox helper')
 assert(E.PostalOpenAllButton.skinned and E.Postal_BlackBookButton.skinned)
 assert(E.Postal_QuickAttachButton17.icon:GetTexture()=='native-item-icon' and E.Postal_QuickAttachButton17.icon:GetAlpha()==1)
+
+local function verifyQuickAttach()
+ for i=1,17 do
+  local b=E['Postal_QuickAttachButton'..i];local old=qaGeometry[b]
+  assert(b.itemSkinned,'POSTY_QA_SLOT: category shortcut used generic text-button skin')
+  assert(b:GetNormalTexture():GetAlpha()==0 and b.Border:GetAlpha()==0 and b.SlotBackground:GetAlpha()==0,
+   'POSTY_QA_SLOT: retained template slot artwork')
+  assert(b.icon:GetAlpha()==1 and b.icon:GetTexture()=='native-item-icon','POSTY_QA_SLOT: icon changed/hidden')
+  assert(b.w==old[1]and b.h==old[2]and b.points==old[3]and b.icon.all==old[4]and b.icon.points==old[5],
+   'POSTY_QA_SLOT: native slot/icon geometry changed')
+  assert(b.scripts.OnClick==old[6],'POSTY_QA_SLOT: native action replaced')
+  assert(b.icon.coords[1]==.08 and b.icon.coords[2]==.92,'POSTY_QA_SLOT: EUI square crop absent')
+  for _,t in ipairs(b.regions)do
+   if t~=b.icon and t.layer=='BACKGROUND' and t.color and t.color[4]>0 and t.all then
+    assert((t.sub or 0)<0,'POSTY_QA_LAYER: later fill covers native BACKGROUND/0 icon')
+   end
+  end
+ end
+end
+if os.getenv('POSTY_EXPECT_QA')~='0'then verifyQuickAttach()end
+
 assert(recipient.Text:GetText()=='|cff00ff00Class Name|r')
 assert(app.db.profile.untouched and next(app.db.profile)=='untouched')
 local function native() E.MailFrame:Show();E.MailFrame:Hide() end
@@ -503,6 +573,7 @@ if os.getenv('POSTY_AUDIT') then
         measured('nested',function() menu();E.PostyDDList1.buttons[2].scripts.OnEnter(E.PostyDDList1.buttons[2]);E.PostyDDM_Close() end,1000)
     end
     measured('theme-hidden',function() accent={accent[1]==0 and 1 or 0,.6,.3};looks() end,1000)
+    measured('qa-contents',function()local b=E.Postal_QuickAttachButton3;b.icon:SetTexture('native-item-icon');b.scripts.OnClick(b) end,1000)
     measured('module-enable',function() modules.OpenAll:OnEnable();modules.QuickAttach:OnEnable() end,1000)
 
     if source then
@@ -539,6 +610,18 @@ if nativeTextExpected then
 end
 
 
+if os.getenv('POSTY_EXPECT_QA')~='0'then
+ verifyQuickAttach()
+ local before=snapshot()
+ for i=1,1000 do
+  local b=E.Postal_QuickAttachButton3
+  b:Hide();b:Show();b:Disable();b:Enable();b.scripts.OnClick(b)
+  modules.QuickAttach:OnEnable()
+ end
+ assert(count.frames==before.frames and count.textures==before.textures and count.hooks==before.hooks,
+  'POSTY_QA_SLOT: repeated shortcut use grew resources')
+ print('PASS: Quick Attach live-layer icon, square border/crop, no covering fill, preserved geometry/actions and bounded warm resources')
+end
 if euiPrimitiveSource then
  assert(#decorations>0,'current public EUI decoration fixture did not run')
  for _,f in ipairs(decorations)do

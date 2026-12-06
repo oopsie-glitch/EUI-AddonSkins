@@ -638,8 +638,9 @@ end
 if not LFG_CHECK_COMPARE and not LFG_SKIP_INITIAL_PAINT then
  local function PaintedRegion(order)
   local r=region();r.paintOrder=order;r.width,r.height=20,20;r.x,r.y=0,0;r.layer,r.sub="ARTWORK",0
-  function r:SetSize(w,h)self.width,self.height=w,h end
-  function r:SetDrawLayer(layer,sub)self.layer,self.sub=layer,sub or 0 end
+  function r:SetSize(w,h)self.width,self.height=w,h;self.writes=(self.writes or 0)+1 end
+  function r:SetColorTexture(...)self.color={...};self.writes=(self.writes or 0)+1 end
+  function r:SetDrawLayer(layer,sub)self.layer,self.sub=layer,sub or 0;self.writes=(self.writes or 0)+1 end
   function r:GetDrawLayer()return self.layer,self.sub end
   function r:SetPoint(point,relative,relativePoint,x,y)
    if point=="CENTER"then self.x=(relative.x or 0)+(x or 0);self.y=(relative.y or 0)+(y or 0)end
@@ -725,6 +726,11 @@ if not LFG_CHECK_COMPARE and not LFG_SKIP_INITIAL_PAINT then
    local e=row:GetElementDescription();local selected=e:IsSelected()
    local top=assert(VisibleCenter(row),"initial-paint indicator invisible")
    local expected=selected and(e:IsEnabled()and accent or .4)or .05
+   if selected then
+    local hasAccent=false
+    for _,t in ipairs(row.pool)do if t.alpha>0 and t.color[1]==expected then hasAccent=true end end
+    assert(hasAccent,"selected state was not painted before visibility test")
+   end
    if top.color[1]~=expected then
     paintFailures=paintFailures+1
     assert(LFG_PAINT_BENCH,"initial selected indicator occluded by unchecked plate: "..name)
@@ -788,7 +794,14 @@ if not LFG_CHECK_COMPARE and not LFG_SKIP_INITIAL_PAINT then
    for _,row in ipairs(rows)do Verify(row)end
    before=Snapshot()
   end
+  local function Writes()
+   local count=0
+   for _,row in ipairs(rows)do for _,t in ipairs(row.pool)do count=count+(t.writes or 0)end end
+   return count
+  end
+  local written=Writes()
   for _=1,1000 do ns.RefreshPopupMenusNow()end
+  assert(Writes()==written,"unchanged checkbox refresh rewrote cosmetic state")
   assert(Snapshot()==before,"unchanged refresh changed state")
   menu.owner=unrelated;ns.RefreshPopupMenusNow()
   for _,row in ipairs(rows)do

@@ -34,7 +34,11 @@ local function texture(parent,name,layer)
     function t:SetTexture(v) put(self,'path',v) end
     function t:GetTexture() return self.path end
     function t:GetVertexColor() return table.unpack(self.vertex or {1,1,1,1}) end
-    function t:GetTexCoord() return table.unpack(self.coords or {0,1,0,1}) end
+    function t:GetTexCoord()
+        local c=self.coords or {0,1,0,1}
+        if #c==4 then return c[1],c[3],c[1],c[4],c[2],c[3],c[2],c[4] end
+        return table.unpack(c)
+    end
     function t:SetColorTexture(...) put(self,'color',{...});self.path='solid' end
     function t:SetVertexColor(...) put(self,'vertex',{...}) end
     function t:SetTexCoord(...) put(self,'coords',{...}) end

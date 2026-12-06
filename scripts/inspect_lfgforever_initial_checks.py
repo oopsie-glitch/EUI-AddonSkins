@@ -33,6 +33,10 @@ MenuResponse={Refresh=1}
 local L=setmetatable({},{__index=function(_,k)return k end})
 local LFGF={L=L,FilterShared={GridCell=function()return 0,0 end},
  PLAYSTYLES={{key="learning",value=1},{key="relaxed",value=2},{key="competitive",value=3},{key="carry",value=4}}}
+setmetatable(LFGF,{__index=function(_,key)
+ if key:match("^[A-Z_]+$")then return 0 end
+ return function()end
+end})
 local factories=assert(load(NATIVE_SOURCE.."\nreturn {play=BuildPlaystyleRow,languages=BuildLanguagesRow}","@actual-lfs-misc"))("LFGForever",LFGF)
 local section=object();section.Content=object()
 local panel={Layout=setmetatable({},{__index=function()return 500 end})}

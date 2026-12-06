@@ -33,6 +33,7 @@ MenuResponse={Refresh=1}
 local L=setmetatable({},{__index=function(_,k)return k end})
 local LFGF={L=L,FilterShared={GridCell=function()return 0,0 end},
  PLAYSTYLES={{key="learning",value=1},{key="relaxed",value=2},{key="competitive",value=3},{key="carry",value=4}}}
+setmetatable(LFGF.FilterShared,{__index=function()return 0 end})
 setmetatable(LFGF,{__index=function(_,key)
  if key:match("^[A-Z_]+$")then return 0 end
  return function()end

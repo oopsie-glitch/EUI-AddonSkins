@@ -87,7 +87,7 @@ ctor=qa[start:qa.index("function Postal_QuickAttachHideButtons",start)]
 assert 'ActionButtonTemplate' in ctor and 'TempButton.icon:SetTexture(texture)' in ctor
 assert 'Postal_QuickAttachButtonClick' in ctor and 'AnyUp' in ctor
 assert 'GetItemQuality' not in ctor and 'SetItemButtonQuality' not in ctor
-item_parts=["local QUALITY_CHROMA=0.1; local _qTiles=setmetatable({}, {__mode='k'}); local _qHooked=false", "local ItemCrop={tiles=setmetatable({}, {__mode='k'}),insets=setmetatable({}, {__mode='k'}),hooked=false}", "local ITEM_SLOT_OVERLAYS={}"]
+item_parts=["local QUALITY_CHROMA=0.1; local _qTiles=setmetatable({}, {__mode='k'}); local _qHooked=false", "local ItemCrop={tiles=setmetatable({}, {__mode='k'}),insets=setmetatable({}, {__mode='k'}),hooked=false}", re.search(r"^local ITEM_SLOT_OVERLAYS = .*?$",engine,re.M).group(0)]
 for name in ("WSkin.RingQuality","PaintQuality","OnItemButtonQuality","WSkin.QualityBorder","ItemCrop.OwnIcon","ItemCrop.DropMasks","WSkin.RemoveStockItemMask","ItemCrop.OnTexture","ItemCrop.Keep","WSkin.SetIconCrop","WSkin.SquareIcon","WSkin.ItemButton"):
  pattern=r"^(?:local )?function "+re.escape(name)+r"\(.*?^end"
  item_parts.append(re.search(pattern,engine,re.M|re.S).group(0))

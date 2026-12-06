@@ -649,7 +649,10 @@ if os.getenv('POSTY_EXPECT_QA')~='0'then
  replacement.protected=false
  local itemAPI=S.ItemButton;S.ItemButton=nil
  modules.QuickAttach:OnEnable();assert(not replacement.skinned,'missing item API fell back to covering fill')
- S.ItemButton=itemAPI;E.Postal_QuickAttachButton17=original
+ S.ItemButton=itemAPI
+ modules.QuickAttach:OnEnable()
+ assert(replacement.itemSkinned,'late completed owned shortcut missed')
+ E.Postal_QuickAttachButton17=original
  local b=E.Postal_QuickAttachButton3
  local clicks=b.clicks or 0
  b.icon:Hide();modules.QuickAttach:OnEnable();assert(not b.icon:IsShown())

@@ -382,19 +382,19 @@ assert(E.Postal_QuickAttachButton17.icon:GetTexture()=='native-item-icon' and E.
 local function verifyQuickAttach()
  for i=1,17 do
   local b=E['Postal_QuickAttachButton'..i];local old=qaGeometry[b]
-  assert(b.itemSkinned,'POSTY_QA_SLOT: category shortcut used generic text-button skin')
   assert(b:GetNormalTexture():GetAlpha()==0 and b.Border:GetAlpha()==0 and b.SlotBackground:GetAlpha()==0,
    'POSTY_QA_SLOT: retained template slot artwork')
   assert(b.icon:GetAlpha()==1 and b.icon:GetTexture()=='native-item-icon','POSTY_QA_SLOT: icon changed/hidden')
   assert(b.w==old[1]and b.h==old[2]and b.points==old[3]and b.icon.all==old[4]and b.icon.points==old[5],
    'POSTY_QA_SLOT: native slot/icon geometry changed')
   assert(b.scripts.OnClick==old[6],'POSTY_QA_SLOT: native action replaced')
-  assert(b.icon.coords[1]==.08 and b.icon.coords[2]==.92,'POSTY_QA_SLOT: EUI square crop absent')
   for _,t in ipairs(b.regions)do
    if t~=b.icon and t.layer=='BACKGROUND' and t.color and t.color[4]>0 and t.all then
     assert((t.sub or 0)<0,'POSTY_QA_LAYER: later fill covers native BACKGROUND/0 icon')
    end
   end
+  assert(b.icon.coords[1]==.08 and b.icon.coords[2]==.92,'POSTY_QA_SLOT: EUI square crop absent')
+  assert(b.itemSkinned,'POSTY_QA_SLOT: category shortcut used generic text-button skin')
  end
 end
 if os.getenv('POSTY_EXPECT_QA')~='0'then verifyQuickAttach()end

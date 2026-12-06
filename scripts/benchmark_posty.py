@@ -43,7 +43,7 @@ print("Ubuntu hosted Lua 5.4, five paired fresh-state trials. Private dropdown i
 # Baseline fails the exact same Quick Attach layer/type assertions.
 env=dict(os.environ,POSTY_SKIN=str(baseline),POSTY_EXPECT_NATIVE_TEXT="1",POSTY_EXPECT_QA="1")
 result=subprocess.run([sys.executable,"-c",runner],env=env,text=True,capture_output=True)
-assert result.returncode and "POSTY_QA_" in result.stderr, result.stdout+result.stderr
+assert result.returncode and "POSTY_QA_LAYER" in result.stderr, result.stdout+result.stderr
 print("PASS sensitivity: c5ce6fc5 fails POSTY_QA layer/slot regression; candidate passes.")
 # Retain the independent historical native-text failure proof.
 published=Path("/tmp/posty-published.lua")

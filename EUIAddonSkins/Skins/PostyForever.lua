@@ -59,7 +59,8 @@ local function DefineSkin()
         local function QuickAttach(frame)
             if not Ready() or not H.Allowed(frame) or painted[frame] then return end
             local icon = H.Texture(frame.icon)
-            if not icon or frame:GetParent() ~= _G.SendMailFrame or not S.ItemButton then return end
+            if not icon or icon:GetParent() ~= frame or frame:GetObjectType() ~= "Button"
+                or frame:GetParent() ~= _G.SendMailFrame or type(S.ItemButton) ~= "function" then return end
             S.ItemButton(frame, {icon = icon})
             -- These are the owned template regions verified in the client.
             -- Leave quality/status regions, icon geometry and scripts native.

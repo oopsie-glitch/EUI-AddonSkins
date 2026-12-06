@@ -72,7 +72,7 @@ local function frame(kind,name,parent)
     function f:GetName() return self.name end
     function f:GetChildren() count.reads=count.reads+1;return table.unpack(self.children) end
     function f:GetRegions() count.reads=count.reads+1;return table.unpack(self.regions) end
-    function f:CreateTexture(n,l) local t=texture(self,n,l);self.regions[#self.regions+1]=t;return t end
+    function f:CreateTexture(n,l,template,sub) local t=texture(self,n,l);t.sub=sub or 0;self.regions[#self.regions+1]=t;return t end
     function f:CreateFontString(n) local t=text(self,n);self.regions[#self.regions+1]=t;return t end
     function f:SetScript(n,fn) self.scripts[n]=fn end
     function f:HasScript() return true end

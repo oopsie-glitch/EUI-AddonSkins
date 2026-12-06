@@ -1,5 +1,7 @@
 # LFG Forever #116 live-review follow-up
 
+> Historical follow-up evidence. The later [initial-checkbox paint investigation](LFG_FOREVER_INITIAL_CHECKBOX.md) supersedes this report's assumption that the live Forever client uses a single selection texture.
+
 ## Scope and evidence
 
 This follow-up compares reviewed PR head

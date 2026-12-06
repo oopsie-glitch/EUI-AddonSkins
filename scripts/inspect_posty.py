@@ -50,3 +50,29 @@ assert "StateButtonLabel" not in adapter and "SetTextColor" not in adapter
 assert 'PostyDDM_AddButton' not in adapter and 'local function Font(' not in adapter
 print("Verified EUI button text ownership and exact state-label callback source",EUI_REF)
 print("Candidate has no font/text-colour writes or dropdown text-builder hook; source helper remains outside package/logs.")
+
+# Current public EUI button/panel code and the real raised-decoration contract.
+# Never stage this helper inside the installation tree or print full source.
+CURRENT_EUI_REF="2bf8113866f68e389788e45d0c4ab622a7a3b749"
+current_url="https://raw.githubusercontent.com/EllesmereGaming/EllesmereUI/"+CURRENT_EUI_REF+"/"
+engine=urllib.request.urlopen(current_url+"EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",timeout=40).read().decode()
+pixel=urllib.request.urlopen(current_url+"EllesmereUI_PixelPerfect.lua",timeout=40).read().decode()
+assert 'Pool.CreateFrame("Frame", nil, borderFrame, "BackdropTemplate")' in pixel
+assert 'bdFrame:SetFrameLevel(borderFrame:GetFrameLevel())' in pixel
+assert 'border:SetFrameLevel(btn:GetFrameLevel() + BUTTON_BORDER.level)' in engine
+def take(start,stop):return engine[engine.index(start):engine.index(stop,engine.index(start))]
+parts=[
+ take("function WSkin.CompleteSetup(","\n-------------------------------------------------------------------------------"),
+ take("local function ButtonBorder(btn, d)","\nfunction WSkin.ButtonBorder(btn)"),
+ take("local function ApplyButton(","\n-- Force a button"),
+ take("function WSkin.Panel(","\n-- Strip an InsetFrameTemplate"),
+]
+(root/"eui-button-panel.lua").write_text("\n".join(parts)+"\n")
+print("Current EUI public button/panel source",CURRENT_EUI_REF,"engine SHA256",hashlib.sha256(engine.encode()).hexdigest(),"PixelPerfect SHA256",hashlib.sha256(pixel.encode()).hexdigest())
+# Metadata only, scoped to native constructors. No source text or player data.
+for file in ("core/DropDown.lua","modules/QuickRecipients.lua","modules/BlackBook.lua","modules/QuickAttach.lua"):
+ text=(root/file).read_text(encoding="utf-8-sig")
+ print("POSTY_LAYER_CONTRACT",file,
+  "level writes",text.count(":SetFrameLevel("),"strata writes",text.count(":SetFrameStrata("),
+  "entry writes",len(re.findall(r"\.entry\s*=",text)),
+  "button/list ownership",sorted(set(re.findall(r'["\x27](Post(?:al|y)[A-Za-z0-9_]+)["\x27]',text))))

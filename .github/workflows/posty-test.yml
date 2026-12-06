@@ -25,11 +25,13 @@ jobs:
         env:
           POSTY_SOURCE: /tmp/posty-source
           POSTY_EUI_LABEL_SOURCE: /tmp/posty-source/eui-state-label.lua
+          POSTY_EUI_BUTTON_SOURCE: /tmp/posty-source/eui-button-panel.lua
         run: python3 scripts/package.py
       - name: Five fresh-state hosted performance trials
         env:
           POSTY_SOURCE: /tmp/posty-source
           POSTY_EUI_LABEL_SOURCE: /tmp/posty-source/eui-state-label.lua
+          POSTY_EUI_BUTTON_SOURCE: /tmp/posty-source/eui-button-panel.lua
           POSTY_BENCH: '1'
         run: python3 scripts/benchmark_posty.py
       - name: Stage one-folder installable archive

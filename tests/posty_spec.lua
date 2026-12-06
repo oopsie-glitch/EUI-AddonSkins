@@ -37,7 +37,8 @@ local function texture(parent,name,layer)
     function t:SetVertexColor(...) put(self,'vertex',{...}) end
     function t:SetTexCoord(...) put(self,'coords',{...}) end
     function t:SetBlendMode(v) put(self,'blend',v) end
-    function t:GetDrawLayer() return self.layer end
+    function t:GetDrawLayer() return self.layer,self.sub or 0 end
+    function t:SetDrawLayer(layer,sub)self.layer,self.sub=layer,sub or 0 end
     if name then E[name]=t end
     return t
 end
@@ -47,6 +48,9 @@ local function text(parent,name)
     local f=points({parent=parent,kind='FontString',face='native',size=12,color={1,1,1,1},text=''})
     allText[#allText+1]=f
     function f:GetObjectType() return self.kind end
+    function f:GetFrameLevel()return self.level or(self.parent and self.parent:GetFrameLevel()+1)or 0 end
+    function f:SetFrameLevel(v)self.level=v end
+    function f:EnableMouse(v)self.mouse=v end
     function f:GetFont() return self.face,self.size,self.flags end
     function f:SetFont(a,b,c) assert(type(b)=='number' and b>0);self.face=a;self.size=b;self.flags=c;count.writes=count.writes+1;count.fontWrites=count.fontWrites+1 end
     function f:SetText(v) self.text=v end
@@ -173,6 +177,54 @@ S.Button=function(f,keys)
 end
 S.Checkbox=function(f) paint(f);if f.tick then f.tick:SetVertexColor(table.unpack(accent)) end end
 S.PageButton=paint
+
+-- Execute the current public EUI primitives when supplied by source CI.
+-- Their owned raised border subtree is deliberately not a Posty control.
+local euiPrimitiveSource=os.getenv('POSTY_EUI_BUTTON_SOURCE')
+local decorations={}
+if euiPrimitiveSource then
+ local state=setmetatable({},{__mode='k'})
+ local WSkin={}
+ local function GetFFD(f)if not state[f]then state[f]={}end;return state[f]end
+ local function make(kind,name,parent)
+  local f=frame(kind,name,parent);f.euiDecoration=true;decorations[#decorations+1]=f;return f
+ end
+ local function FadeRegions(f,keep)
+  for _,t in ipairs({f:GetRegions()})do
+   if t:GetObjectType()=='Texture'and not(keep and keep[t])then t:SetAlpha(0)end
+  end
+ end
+ local env=setmetatable({
+  WSkin=WSkin,GetFFD=GetFFD,setupInProgress=setmetatable({},{__mode='k'}),
+  Theme={bgR=.08,bgG=.08,bgB=.08,bgA=.92},BUTTON_BORDER={level=2},
+  CreateFrame=make,FadeRegions=FadeRegions,Register=function()end,TrackControl=function()end,
+  EUI={RegisterPxReapply=function()end},
+ },{__index=E})
+ function WSkin.PixelSnap(f,target)f:SetAllPoints(target)end
+ env.PaintButtonBorder=function(root)
+  local b=make('Frame',nil,root);b:SetAllPoints(root);b:SetFrameLevel(root:GetFrameLevel());b:EnableMouse(false)
+  b:SetBackdrop({bgFile='',edgeFile='EUI-pixels-square',edgeSize=14})
+  b:SetBackdropBorderColor(.57,.57,.57,.25)
+  -- A border-only BackdropTemplate does not have a solid filled center.
+  for i=1,10 do local t=b:CreateTexture(nil,'BORDER');t:SetTexture('EUI-pixels-square')end
+ end
+ env.AddBorder=function(f)
+  if GetFFD(f).border then return end
+  GetFFD(f).border=true
+  local border=make('Frame',nil,f);border:SetAllPoints(f);border:SetFrameLevel(f:GetFrameLevel())
+  for i=1,4 do local t=border:CreateTexture(nil,'BORDER');t:SetSize(1,12);t:SetColorTexture(.2,.2,.2,1)end
+ end
+ assert(loadfile(euiPrimitiveSource,'t',env))()
+ S.Button=function(f,keep)
+  assert(not f.euiDecoration,'POSTY_DECORATION: public EUI art treated as recipient')
+  paint(f);WSkin.Button(f,keep)
+ end
+ S.Panel=function(f,options)
+  assert(not f.euiDecoration,'POSTY_DECORATION: opaque panel added on public EUI decoration')
+  paint(f);WSkin.Panel(f,options)
+ end
+end
+
 -- Match the public helper's real enabled/disabled colour writes and hooks.
 -- The exact EUI function is loaded when source CI supplies it.
 local labelStates=setmetatable({}, {__mode='k'})
@@ -483,6 +535,22 @@ if nativeTextExpected then
  assert(count.fontWrites==fw and count.textColorWrites==cw,'POSTY_NATIVE_TEXT: refresh took text ownership')
  assert(count.labelCalls==0,'POSTY_NATIVE_TEXT: state label styling installed')
  print('PASS: native Posty font tuples/colours, bulk enable/disable, class text, theme and refresh text ownership')
+end
+
+
+if euiPrimitiveSource then
+ assert(#decorations>0,'current public EUI decoration fixture did not run')
+ for _,f in ipairs(decorations)do
+  assert(not f.skinned,'POSTY_DECORATION: raised art processed by adapter')
+  local backdrop=f:GetBackdrop()
+  if backdrop then
+   assert(backdrop.edgeFile=='EUI-pixels-square'and backdrop.bgFile=='','POSTY_DECORATION: native edge backdrop changed')
+  end
+  for _,r in ipairs(f.regions)do
+   assert(not(r.layer=='BACKGROUND'and r.color and r.color[4]>0),'POSTY_DECORATION: raised covering fill')
+  end
+ end
+ print('PASS: current EUI Button/CompleteSetup/ApplyButton/ButtonBorder and Panel; raised edge subtree untouched by Posty discovery')
 end
 
 print('PASS: Posty owned controls, exact-source private menus when supplied, native actions/geometry, dynamic rows, combat, disabled/Retail gates and bounded resources')

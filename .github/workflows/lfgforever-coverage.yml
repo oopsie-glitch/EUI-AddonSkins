@@ -18,6 +18,8 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
       - name: Inspect exact sources and execute construction lifecycle
         run: python3 scripts/test_lfgforever_coverage.py
+      - name: Inspect exact native initial-selection contracts
+        run: python3 scripts/inspect_lfgforever_initial_checks.py
       - name: Complete regressions and package validation
         run: python3 scripts/package.py
       - name: Five-trial native / released / candidate comparison

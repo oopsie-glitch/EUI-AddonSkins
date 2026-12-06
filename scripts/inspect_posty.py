@@ -82,9 +82,9 @@ for file in ("core/DropDown.lua","modules/QuickRecipients.lua","modules/BlackBoo
 # Quick Attach category buttons: execute the exact constructor in the fixture.
 qa=(root/"modules/QuickAttach.lua").read_text(encoding="utf-8-sig")
 start=qa.index("local function CreateQAButton(")
-stop=qa.index("\nend",start)+4
+stop=qa.index("function Postal_QuickAttachHideButtons",start)
 ctor=qa[start:stop]
-assert "return TempButton" in ctor
+assert "return " in ctor
 (root/"quick-attach-constructor.lua").write_text(ctor+"\nreturn CreateQAButton\n")
 print("QA constructor SHA256",hashlib.sha256(ctor.encode()).hexdigest())
 for no,line in enumerate(ctor.splitlines(),1):

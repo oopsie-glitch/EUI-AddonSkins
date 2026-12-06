@@ -109,6 +109,16 @@ local function frame(kind,name,parent)
     function f:IsMouseOver() return self.mouseOver end
     return f
 end
+-- Native item setters are present in the client. The exact public EUI helper
+-- may register its two existing owner-filtered dispatchers once.
+E.SetItemButtonTexture=function(b,path)
+ b.icon:SetTexture(path);b.icon:SetTexCoord(0,1,0,1)
+ return 'native-texture',nil,path
+end
+E.SetItemButtonQuality=function(b,r,g,bl)
+ if b.IconBorder then b.IconBorder:SetVertexColor(r,g,bl,1) end
+ return 'native-quality',nil,b
+end
 E.CreateFrame=frame;E.InCombatLockdown=function() return combat end
 E.issecretvalue=function(v) return type(v)=='table' and v.secret==true end
 E.GetBuildInfo=function() return '', '', '', build end
@@ -612,6 +622,16 @@ end
 
 if os.getenv('POSTY_EXPECT_QA')~='0'then
  verifyQuickAttach()
+ -- Public EUI's registered crop/quality dispatch must leave foreign slots alone.
+ local foreign=button('OtherMailboxSlot',E.MailFrame,true)
+ local result=table.pack(E.SetItemButtonTexture(foreign,'foreign-icon'))
+ assert(result.n==3 and result[1]=='native-texture'and result[2]==nil and result[3]=='foreign-icon')
+ assert(foreign.icon.coords[1]==0 and foreign.icon.coords[2]==1 and not foreign.skinned)
+ local b=E.Postal_QuickAttachButton3
+ local clicks=b.clicks or 0
+ b.icon:Hide();modules.QuickAttach:OnEnable();assert(not b.icon:IsShown())
+ b.icon:Show();E.SetItemButtonTexture(b,'native-item-icon')
+ if source then assert(b.icon.coords[1]==.08,'public crop lifecycle not retained')end
  local before=snapshot()
  for i=1,1000 do
   local b=E.Postal_QuickAttachButton3

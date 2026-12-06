@@ -43,7 +43,7 @@ local section=object();section.Content=object()
 local panel={Layout=setmetatable({},{__index=function()return 500 end})}
 factories.play(panel,section)
 local function entries(dropdown)
- local root={rows={}}
+ local root=setmetatable({rows={}},{__index=function()return function()end end})
  function root:CreateCheckbox(text,selected,pick,data)
   local row={text=text,selected=function()return selected(data)end,pick=function()return pick(data)end}
   self.rows[#self.rows+1]=row;return object()

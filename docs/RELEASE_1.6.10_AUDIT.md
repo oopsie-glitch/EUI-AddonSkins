@@ -26,6 +26,8 @@ not establish semantic compatibility: SPF's settings providers still used the
 old Appearance/Handler signature. Those calls now bind their own IDs, and the
 native plugin exposes a fourth categorized page for the existing SPF providers.
 
+Current Core 1.18.4 creates a native notification frame per Journey Stops subscription. The latest-source zero-total-object assertion is replaced by a matched native/skinned attribution check; all original historical resource assertions remain. This is an upstream allocation behavior, not an EUI leak fix. The final report records measured growth and does not claim zero total native frame growth on this dependency. The latest mixed zero-total-object assertion is explicitly skipped; the approved-source coordinated five-module stress remains mandatory.
+
 No approved skin adapter was edited for release integration. The scope verifier
 compares every packaged skin with its selected PR head, or v1.6.9 for unchanged
 skins. It also checks all side-branch commits against the selected histories.

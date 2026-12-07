@@ -1,0 +1,17 @@
+name: Release 1.6.10 integration plan
+on:
+  push:
+    branches: [release/1.6.10]
+permissions:
+  contents: read
+jobs:
+  plan:
+    if: contains(github.event.head_commit.message, '[integration-plan]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 scripts/plan_release_1_6_10.py

@@ -10,6 +10,8 @@ local function DefineSkin()
         local generation, pending, applying, softGeneration = 1, false, false, 0
         local root, content, filter
         local Apply, Discover
+        local menuOptions = {compactChecks = true, modernChecks = true}
+        local menuEventsBound
         local events = CreateFrame("Frame")
         events:RegisterEvent("ADDON_LOADED")
         events:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -131,6 +133,24 @@ local function DefineSkin()
             PaintSide(f)
         end
 
+        local pageKeys = {"WhisperLog", "PlayerRatings", "RaidManager"}
+        local function IsDropdown(f, kind)
+            -- Forever's DropdownButton constructor reports Button at runtime.
+            return kind == "DropdownButton" or type(f.SetupMenu) == "function"
+                and type(f.GenerateMenu) == "function" and type(f.GetMenuDescription) == "function"
+        end
+        local function PrepareDropdown(f, description)
+            if Ready() and root and root:IsShown() and Owned(f) and ns.PreparePopupDescription then
+                ns.PreparePopupDescription(S, module, f, description, menuOptions)
+            end
+        end
+        local function Dropdown(f)
+            soft.Dropdown(f)
+            Fade(f.Arrow)
+            H.Hook(f, "RegisterMenu", PrepareDropdown)
+            if f.GetMenuDescription then PrepareDropdown(f, f:GetMenuDescription()) end
+        end
+
         local Walk
         local function Row(f)
             if not Ready() then return end
@@ -157,6 +177,10 @@ local function DefineSkin()
             -- One ancestry check per entry; verify only each direct child edge.
             local kind = f:GetObjectType()
             if kind == "GameTooltip" or kind == "ModelScene" or kind == "PlayerModel" then return end
+            -- The raid grid is a semantic data canvas: class fills, misfits, role
+            -- icons, drag proxy and assignment state remain entirely native.
+            local raid = filter and filter.RaidManager
+            if raid and f == raid.Grid then return end
             -- Stars own their earned/unearned art, hover preview and rating input.
             if f.Unearned and f.Earned or f == root.ResizeButton or f == root.DragBar then return end
             local first = painted[f] ~= generation
@@ -165,6 +189,7 @@ local function DefineSkin()
             local children = virtual and {} or H.Children(f) -- Never walk a retired row pool.
             if first then
                 painted[f] = generation
+                local ownerParent = parent or f:GetParent()
                 if f.NineSlice and S.FadeNineSlice then S.FadeNineSlice(f.NineSlice) end
                 if f == content then
                     soft.Shell(f, {noAccent = true})
@@ -176,14 +201,17 @@ local function DefineSkin()
                     if f.SetBackdrop then f:SetBackdrop(nil) end
                 elseif f == root.CloseButton then
                     S.CloseButton(f)
-                elseif filter and f:GetParent() == filter.TabSystem then
+                elseif filter and ownerParent == filter.TabSystem then
                     if S.Tab then S.Tab(f) end
                     Fade(f.LFGFGlow)
-                elseif f:GetParent() == root and f.Icon and type(f.SetChecked) == "function" then
+                elseif ownerParent == root and f.Icon and type(f.SetChecked) == "function" then
                     Side(f)
-                elseif kind == "DropdownButton" then
-                    soft.Dropdown(f) -- Retains the native whole-field click handler.
-                    Fade(f.Arrow) -- My Filters' additional stock caret.
+                elseif ownerParent and ownerParent.Header == f
+                    and ownerParent.Content and ownerParent.Title then
+                    -- Native collapse headers have no plate/border artwork.
+                    -- Do not turn them into ordinary boxed action buttons.
+                elseif IsDropdown(f, kind) then
+                    Dropdown(f) -- Native whole-field input and menu generator remain intact.
                 elseif kind == "CheckButton" then
                     Check(f)
                 elseif kind == "EditBox" then
@@ -196,7 +224,7 @@ local function DefineSkin()
                     if label then Button(f)
                     elseif f == root.CompactToggle then -- Keep its native direction/state artwork.
                     elseif f == content.ReportBug or filter and f == filter.SettingsGear then Button(f)
-                    elseif f:GetParent() == root and f.Icon then Button(f) end
+                    elseif ownerParent == root and f.Icon then Button(f) end
                 end
                 if f.ScrollBar and S.ScrollBar then S.ScrollBar(f.ScrollBar) end
                 if f.Header and f.Content and f.Title then Font(f.Title, true) end
@@ -214,14 +242,16 @@ local function DefineSkin()
             if virtual and (not discovery or first or not lists[f:GetView()]) then List(f) end
         end
 
+        local function MenuShown(_, menu)
+            if not root or not root:IsShown() or not menu or not menu.GetOwnerRegion then return end
+            local owner = menu:GetOwnerRegion()
+            if Owned(owner) and Ready() and ns.BindPopupList then
+                ns.BindPopupList(S, module, owner, menu, menuOptions)
+            end
+        end
         local function MenuOpened(manager)
             if not root or not root:IsShown() or not manager.GetOpenMenu then return end
-            local menu = manager:GetOpenMenu()
-            local owner = menu and menu.GetOwnerRegion and menu:GetOwnerRegion()
-            if not Owned(owner) or not Ready() then return end
-            -- Reuse the collection's reversible compositor/owner handling.
-            -- Shared menus, FontObjects and descriptions remain library-owned.
-            if ns.BindPopupList then ns.BindPopupList(S, module, owner, menu) end
+            MenuShown(nil, manager:GetOpenMenu())
         end
         local function BindLaunchers()
             H.Hook(_G, "LFGForever_ToggleWindow", Discover)
@@ -231,10 +261,19 @@ local function DefineSkin()
                 H.Script(_G[name], "OnClick", Discover)
             end
             H.Script(_G.LFGForeverBlizzardTab, "OnMouseUp", Discover)
-            local manager = Menu and Menu.GetManager and Menu.GetManager()
-            if manager then
-                H.Hook(manager, "OpenMenu", MenuOpened)
-                H.Hook(manager, "OpenContextMenu", MenuOpened)
+            if EventRegistry and EventRegistry.RegisterCallback then
+                if not menuEventsBound then
+                    menuEventsBound = true
+                    -- Completed native menu construction, before its first draw
+                    -- and before the manager inserts it into its open-menu list.
+                    EventRegistry:RegisterCallback("MenuProxy.OnShow", MenuShown, module)
+                end
+            else
+                local manager = Menu and Menu.GetManager and Menu.GetManager()
+                if manager then
+                    H.Hook(manager, "OpenMenu", MenuOpened)
+                    H.Hook(manager, "OpenContextMenu", MenuOpened)
+                end
             end
         end
         local function Paint()
@@ -243,16 +282,15 @@ local function DefineSkin()
             filter = content.FilterPanel
             Walk(root)
             Font(content.TitleContainer and content.TitleContainer.TitleText or content.TitleText, true)
-            if filter and not navigation[filter] then
-                navigation[filter] = true
-                for _, key in ipairs({"WhisperLog", "PlayerRatings"}) do
+            if filter then
+                for _, key in ipairs(pageKeys) do
                     local panel = filter[key]
-                    if panel then
-                        H.Script(panel, "OnShow", function()
-                            -- Discover late static widgets, but let the native view
-                            -- callbacks own warm rows instead of walking them twice.
-                            if Ready() then Walk(panel, true, nil, nil, true) end
-                        end)
+                    if H.Allowed(panel) and not navigation[panel] then
+                        navigation[panel] = true
+                        local function PageReady()
+                            if Ready() and root:IsShown() then Walk(panel, true, nil, nil, true) end
+                        end
+                        H.Script(panel, "OnShow", PageReady)
                     end
                 end
             end

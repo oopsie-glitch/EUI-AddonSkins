@@ -63,3 +63,7 @@ The two former solid inset fills obscured the existing theme-aware shell. Both o
 This reuses the same public Shell primitive as the pinned EUI Forever Group Finder (`d84a1e1`). Its EUI style uses the existing cover-fitted backdrop with a 0.62 black overlay; its Modern style follows the user's configured flat color/opacity. No private engine access, new gradient artwork, custom palette, additional textures, resize callbacks or animation is introduced. The adapter does not override the user's EUI/Modern choice.
 
 Tests exercise the pinned public engine Panel implementation to verify no fill allocation, all three page selections, theme refresh and warm reuse. The previous d91722e runtime must fail the new shell-visibility assertion. Hosted counters can verify two fewer panel textures in this fixture, but not pixel contrast, actual WoW GPU cost or the exact screenshot match. Check the refined body against results, whispers and rating text in-game at the user's current theme and UI scale.
+
+## Supplied 2.12.0 coverage candidate
+
+The exact 2.6.0 → 2.12.0 comparison, new Raid manager ownership boundary and opt-in compositor checkbox treatment are documented in [LFG_FOREVER_212_COVERAGE.md](LFG_FOREVER_212_COVERAGE.md). This is a separate draft update on v1.6.9, awaiting in-game approval; it does not change the historical release evidence above.

@@ -17,7 +17,7 @@ return function(env,module,root,id)
  E.InvalidateModulePageCache=function()end
  E.RefreshPage=function()end
  E.Widgets={SectionHeader=function()return {},30 end,DualRow=function(_,_,_,cfg)rows[#rows+1]=cfg;return {},40 end}
- local front=setmetatable({EllesmereUI=E,CreateFrame=function()
+ local front=setmetatable({EllesmereUI=E,SlashCmdList={},CreateFrame=function()
   return {RegisterEvent=function()end,UnregisterEvent=function()end,SetScript=function()end}
  end,C_AddOns={GetAddOnInfo=function(t)return t end,IsAddOnLoaded=function()return true end},
  InCombatLockdown=function()return false end},{__index=env})

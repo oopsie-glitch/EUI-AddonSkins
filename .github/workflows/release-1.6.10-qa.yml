@@ -651,6 +651,8 @@ jobs:
           sudo apt-get install -y liblua5.4-0
           python3 - <<'PY'
           from pathlib import Path
+          import sys
+          sys.path.insert(0,str(Path("scripts").resolve()))
           code=Path("scripts/verify_release_sources.py").read_text()
           obsolete='subprocess.run([sys.executable,"scripts/check_release_1_6_8.py"],check=True)'
           assert code.count(obsolete)==1

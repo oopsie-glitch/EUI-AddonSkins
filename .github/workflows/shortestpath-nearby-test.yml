@@ -1,0 +1,166 @@
+name: Shortest Path Nearby experimental source and package
+on:
+  push:
+    branches: [skin/shortest-path-nearby-experiment]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SPF_VISUAL_ONLY: "1"
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install isolated Lua runtimes
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0 luajit
+      - name: Full regression and package validation
+        run: python3 scripts/package.py
+      - name: Fetch and verify pinned public source (no source logging)
+        run: python3 scripts/fetch_shortestpath_source.py
+      - name: Checkbox regression fails on previous candidate and passes on corrected skin
+        run: |
+          python3 - <<'PY'
+          import os, subprocess
+          from pathlib import Path
+          root=Path.cwd()
+          base=dict(os.environ,EUI_TEST_ROOT=str(root),SPF_SOURCE="/tmp/spf-nearby-source",SPF_CHECKBOX_REGRESSION_ONLY="1")
+          command=["luajit",str(root/"tests/shortestpath_source_spec.lua")]
+          result=subprocess.run(command,cwd=base["SPF_SOURCE"],env=dict(base,SPF_SKIN_SOURCE=base["SPF_SOURCE"]+"/original-checkbox-skin.lua"),capture_output=True,text=True)
+          assert result.returncode!=0 and "checkbox normal mask preserved" in result.stderr, result.stderr[-1000:]
+          print("Confirmed original candidate fails checkbox mask preservation regression")
+          result=subprocess.run(command,cwd=base["SPF_SOURCE"],env=dict(base,SPF_SKIN_SOURCE=base["SPF_SOURCE"]+"/prior-chrome-skin.lua"),capture_output=True,text=True)
+          assert result.returncode!=0 and "owned ornament art removed" in result.stderr, result.stderr[-1000:]
+          print("Confirmed approved baseline fails requested chrome regression")
+          subprocess.run(command,cwd=base["SPF_SOURCE"],env=base,check=True)
+          PY
+      - name: Observed live artwork regressions fail independently on previous skin
+        run: |
+          python3 - <<'PY'
+          import os,subprocess
+          from pathlib import Path
+          root=Path.cwd()
+          base=dict(os.environ,EUI_TEST_ROOT=str(root),SPF_SOURCE="/tmp/spf-nearby-source",SPF_CHECKBOX_REGRESSION_ONLY="1")
+          command=["luajit",str(root/"tests/shortestpath_source_spec.lua")]
+          for case,message in (("search","native search border hidden"),("ornament","owned ornament art removed")):
+              env=dict(base,SPF_ART_CASE=case)
+              failed=subprocess.run(command,cwd=env["SPF_SOURCE"],env=dict(env,SPF_SKIN_SOURCE=env["SPF_SOURCE"]+"/art-baseline-eui-skin.lua"),capture_output=True,text=True)
+              assert failed.returncode!=0 and message in failed.stderr,failed.stderr[-1500:]
+              print("Confirmed observed",case,"contract fails pre-fix skin")
+              subprocess.run(command,cwd=env["SPF_SOURCE"],env=env,check=True)
+          PY
+      - name: Compatibility gate regression and upstream gamepad lifecycle
+        run: |
+          python3 scripts/audit_update_compatibility.py
+          python3 - <<'PY'
+          import os, subprocess
+          from pathlib import Path
+          root=Path.cwd()
+          base=dict(os.environ,EUI_TEST_ROOT=str(root),SPF_SOURCE="/tmp/spf-nearby-source",SPF_CASE="version",SPF_CHECKBOX_REGRESSION_ONLY="1")
+          command=["luajit",str(root/"tests/shortestpath_source_spec.lua")]
+          result=subprocess.run(command,cwd=base["SPF_SOURCE"],env=dict(base,SPF_SKIN_SOURCE=base["SPF_SOURCE"]+"/previous-eui-skin.lua"),capture_output=True,text=True)
+          assert result.returncode!=0 and "only owned content height" in result.stderr, result.stderr[-1000:]
+          print("Confirmed prior PR head rejects future compatible version before UI discovery")
+          subprocess.run(command,cwd=base["SPF_SOURCE"],env=base,check=True)
+          PY
+          cd /tmp/spf-upstream-155
+          FOREVER_CORE=/tmp/spf-forever-core luajit tests/nearby_gamepad_spec.lua
+      - name: Actual upstream panel spec with experimental skin
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_SOURCE=/tmp/spf-nearby-source
+          cd "$SPF_SOURCE"
+          for order in early late delayed explicit embedded; do
+            SPF_ORDER="$order" luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
+          done
+          SPF_BAR=oribos luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
+          for scenario in combat disabled missing retail protected secret version helpersmissing wrongowner surfacechanged searchchanged barchanged listchanged; do
+            SPF_CASE="$scenario" luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
+          done
+      - name: Published 1.51.5 panel and future compatible contract
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_SOURCE=/tmp/spf-nearby-source-155
+          export SPF_VERSION=v1.51.5
+          cd "$SPF_SOURCE"
+          for order in early late delayed explicit embedded; do
+            SPF_ORDER="$order" luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
+          done
+          SPF_CASE=version luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
+      - name: Upstream Nearby and optional-map compatibility contracts
+        run: |
+          cd /tmp/spf-upstream-155
+          export FOREVER_CORE=/tmp/spf-forever-core
+          for spec in nearby_combat_spec nearby_questie_spec nearby_failure_spec openmap_spec companion_maps_spec; do
+            luajit "tests/$spec.lua"
+          done
+      - name: Matching native ForeverCore integration specs
+        run: |
+          cd /tmp/spf-forever-core
+          luajit tests/quest_log_tabs_spec.lua
+          luajit tests/safe_call_spec.lua
+          luajit tests/map_canvas_spec.lua
+      # Nearby Services is unchanged; retain its approved audit at 5e4139ca.
+      # This tracker visual pass runs regressions, not another final performance audit.
+      - name: Five-trial final source-backed performance and resource audit
+        if: false
+        run: python3 scripts/benchmark_shortestpath_final.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: false
+        with:
+          name: SPF-audit-results-${{ github.sha }}
+          path: shortestpath-final-audit.json
+          retention-days: 14
+      - name: Stage verified runtime only
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile('EUIAddonSkins.zip') as archive:
+              archive.extractall('/tmp/spf-nearby-install')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: package
+        with:
+          name: ShortestPathNearby-test-${{ github.sha }}
+          path: /tmp/spf-nearby-install
+          if-no-files-found: error
+          retention-days: 14
+  verify_uploaded:
+    needs: verify
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+          python3 scripts/package.py
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.verify.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/spf-nearby-downloaded
+          merge-multiple: true
+      - name: Compare exact uploaded installation against commit
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import hashlib
+          root=Path('/tmp/spf-nearby-downloaded')
+          with ZipFile('EUIAddonSkins.zip') as archive:
+              expected=set(archive.namelist())
+              actual={p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}
+              assert actual==expected, (actual-expected,expected-actual)
+              for name in sorted(expected):
+                  assert archive.read(name)==(root/name).read_bytes(), name
+              print('Verified exact uploaded installation:',len(expected),'files; runtime SHA', '${{ github.sha }}')
+          PY

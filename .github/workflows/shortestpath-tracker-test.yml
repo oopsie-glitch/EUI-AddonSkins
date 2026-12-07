@@ -1,0 +1,219 @@
+name: SPF Journey Tracker first visual pass
+on:
+  push:
+    branches: [skin/shortest-path-nearby-experiment]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0 luajit
+          python3 scripts/package.py
+      - name: Forever-only and absent target guards
+        run: |
+          SPF_TRACKER_CASE=retail luajit tests/shortestpath_tracker_spec.lua
+          SPF_TRACKER_CASE=missing luajit tests/shortestpath_tracker_spec.lua
+          SPF_TRACKER_CASE=initialcombat luajit tests/shortestpath_tracker_spec.lua
+          SPF_TRACKER_CASE=savedopacity luajit tests/shortestpath_tracker_spec.lua
+      - name: Previous candidate fails the requested background regressions
+        run: |
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from pathlib import Path
+          import os,subprocess
+          target=Path("/tmp/prior-spf-tracker.lua")
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/a5e9b91bc177206d2086a62de5b2e60d6ad486f3/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua",timeout=40) as r:
+              target.write_bytes(r.read())
+          for case,message in (("normal","default or saved tracker opacity"),("savedopacity","fill follows measured native viewport")):
+              env=dict(os.environ,SPF_TRACKER_SKIN_SOURCE=str(target),SPF_TRACKER_CASE=case)
+              result=subprocess.run(["luajit","tests/shortestpath_tracker_spec.lua"],env=env,capture_output=True,text=True)
+              assert result.returncode!=0 and message in result.stderr,result.stderr[-2000:]
+              print("Confirmed prior candidate fails",case,"background regression")
+          PY
+      - name: Fetch pinned tracker and core sources without source logging
+        run: python3 scripts/fetch_shortestpath_tracker_source.py
+      - name: Compare native, approved and corrected row geometry
+        run: |
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from pathlib import Path
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/7f212e69eb68cdd696d379f8000d5aea7afef923/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua",timeout=40) as r:
+              Path("/tmp/spf-layout-approved.lua").write_bytes(r.read())
+          PY
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          for version in 154 155; do
+            for core in 178 179; do
+              export SPF_TRACKER_SOURCE="/tmp/spf-tracker-$version"
+              export SPF_TRACKER_CORE="/tmp/spf-tracker-core-$core"
+              SPF_LAYOUT_MODE=native luajit tests/shortestpath_tracker_layout_spec.lua
+              SPF_LAYOUT_MODE=baseline SPF_LAYOUT_SKIN=/tmp/spf-layout-approved.lua luajit tests/shortestpath_tracker_layout_spec.lua
+              SPF_LAYOUT_MODE=candidate luajit tests/shortestpath_tracker_layout_spec.lua
+              SPF_LAYOUT_MODE=late luajit tests/shortestpath_tracker_layout_spec.lua
+            done
+          done
+      - name: Native scrollbar and header cosmetic lifecycle
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          export EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from pathlib import Path
+          import os,subprocess
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/b29f081670b13b8a88d70d0ca7949d98afd98c85/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua",timeout=40) as r:
+              Path("/tmp/spf-chrome-approved.lua").write_bytes(r.read())
+          env=dict(os.environ,SPF_TRACKER_SOURCE="/tmp/spf-tracker-155",SPF_TRACKER_CORE="/tmp/spf-tracker-core-179",SPF_CHROME_SKIN="/tmp/spf-chrome-approved.lua")
+          r=subprocess.run(["luajit","tests/shortestpath_tracker_chrome_spec.lua"],env=env,capture_output=True,text=True)
+          assert r.returncode!=0 and "current EUI accent" in r.stderr,r.stderr[-2000:]
+          print("Confirmed approved candidate fails new header accent regression")
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/2c515e5218c24c9587ba5b7b008858b1890d4389/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua",timeout=40) as r:
+              Path("/tmp/spf-chrome-unrounded.lua").write_bytes(r.read())
+          env.update(SPF_CHROME_SKIN="/tmp/spf-chrome-unrounded.lua",SPF_CHROME_ROUND_COLORS="1")
+          r=subprocess.run(["luajit","tests/shortestpath_tracker_chrome_spec.lua"],env=env,capture_output=True,text=True)
+          assert r.returncode!=0 and "unchanged explicit refresh" in r.stderr,r.stderr[-2000:]
+          print("Confirmed exact colour comparison fails native precision round-trip regression")
+          PY
+          for version in 154 155; do
+            for core in 178 179; do
+              SPF_TRACKER_SOURCE="/tmp/spf-tracker-$version" SPF_TRACKER_CORE="/tmp/spf-tracker-core-$core" luajit tests/shortestpath_tracker_chrome_spec.lua
+            done
+          done
+      - name: Rounded native colour channels remain idempotent
+        run: |
+          EUI_TEST_ROOT="$GITHUB_WORKSPACE" SPF_TRACKER_SOURCE=/tmp/spf-tracker-155 SPF_TRACKER_CORE=/tmp/spf-tracker-core-179 SPF_TRACKER_NATIVE=/tmp/spf-tracker-native EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua SPF_CHROME_ROUND_COLORS=1 luajit tests/shortestpath_tracker_chrome_spec.lua
+      - name: Canonical header atlases and cosmetic right padding
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          export EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from pathlib import Path
+          import os,subprocess
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/093332045d06d230497e457eb9733905091557b7/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua",timeout=40) as r:
+              Path("/tmp/spf-edge-approved.lua").write_bytes(r.read())
+          env=dict(os.environ,SPF_TRACKER_SOURCE="/tmp/spf-tracker-155",SPF_TRACKER_CORE="/tmp/spf-tracker-core-179")
+          for test,extra,message in (
+              ("tests/shortestpath_tracker_chrome_spec.lua",dict(SPF_CHROME_SKIN="/tmp/spf-edge-approved.lua",SPF_CHROME_CANONICAL_ATLAS="1"),"current EUI accent"),
+              ("tests/shortestpath_tracker_edge_spec.lua",dict(SPF_EDGE_SKIN="/tmp/spf-edge-approved.lua"),"visual right padding"),
+          ):
+              r=subprocess.run(["luajit",test],env=dict(env,**extra),capture_output=True,text=True)
+              assert r.returncode!=0 and message in r.stderr,r.stderr[-2000:]
+              print("Confirmed approved baseline fails",message)
+          PY
+          for version in 154 155; do
+            for core in 178 179; do
+              export SPF_TRACKER_SOURCE="/tmp/spf-tracker-$version"
+              export SPF_TRACKER_CORE="/tmp/spf-tracker-core-$core"
+              SPF_CHROME_CANONICAL_ATLAS=1 luajit tests/shortestpath_tracker_chrome_spec.lua
+              luajit tests/shortestpath_tracker_edge_spec.lua
+            done
+          done
+      - name: Optional cosmetic component ownership guards
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_TRACKER_SOURCE=/tmp/spf-tracker-155
+          export SPF_TRACKER_CORE=/tmp/spf-tracker-core-179
+          export SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          export EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua
+          for case in foreignbar protectedbar unknownart buttonart; do
+            SPF_CHROME_CASE="$case" luajit tests/shortestpath_tracker_chrome_spec.lua
+          done
+      - name: Actual SPF initializer and core section across supported releases
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          for version in 154 155; do
+            for core in 178 179; do
+              export SPF_TRACKER_SOURCE="/tmp/spf-tracker-$version"
+              export SPF_TRACKER_CORE="/tmp/spf-tracker-core-$core"
+              for order in early late; do
+                SPF_TRACKER_ORDER="$order" luajit tests/shortestpath_tracker_spec.lua
+              done
+            done
+          done
+      - name: Native tracker lifecycle and menu behavior
+        run: |
+          for version in 154 155; do
+            cd "/tmp/spf-tracker-$version"
+            FOREVER_CORE=/tmp/spf-tracker-core-178 luajit tests/tracker_lifecycle_spec.lua
+            FOREVER_CORE=/tmp/spf-tracker-core-178 luajit tests/tracker_menu_spec.lua
+          done
+          for core in 178 179; do
+            cd "/tmp/spf-tracker-core-$core"
+            luajit tests/tracker_section_spec.lua
+            luajit tests/tracker_host_spec.lua
+            EUI_TEST_ROOT="$GITHUB_WORKSPACE" luajit "$GITHUB_WORKSPACE/tests/shortestpath_tracker_padding_source_spec.lua"
+          done
+      - name: Preserve approved Nearby Services adapter exactly
+        run: |
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from pathlib import Path
+          pin="5e4139ca086b12b518b42d98b950a431cee44984"
+          name="EUIAddonSkins/Skins/ShortestPathForever.lua"
+          with urlopen(f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{pin}/{name}",timeout=40) as r:
+              assert r.read()==Path(name).read_bytes()
+          print("Approved Nearby Services runtime byte-for-byte unchanged")
+          PY
+      - name: Five-trial Journey Tracker source-backed performance and resource audit
+        run: SPF_CHROME_CANONICAL_ATLAS=1 SPF_BENCH_BASELINE=/tmp/spf-edge-approved.lua EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua python3 scripts/benchmark_shortestpath_tracker.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SPF-JourneyTracker-audit-${{ github.sha }}
+          path: shortestpath-tracker-audit.json
+          retention-days: 14
+      - name: Stage installable runtime only
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile("EUIAddonSkins.zip") as z:
+              z.extractall("/tmp/spf-tracker-install")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: package
+        with:
+          name: SPF-JourneyTracker-test-${{ github.sha }}
+          path: /tmp/spf-tracker-install
+          retention-days: 14
+          if-no-files-found: error
+  verify_uploaded:
+    needs: verify
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+          python3 scripts/package.py
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.verify.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/spf-tracker-downloaded
+          merge-multiple: true
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          root=Path("/tmp/spf-tracker-downloaded")
+          with ZipFile("EUIAddonSkins.zip") as z:
+              expected=set(z.namelist())
+              actual={p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+              assert expected==actual
+              for name in expected:
+                  assert z.read(name)==(root/name).read_bytes(),name
+              print("Verified exact installed files",len(expected),"commit","${{ github.sha }}")
+          PY

@@ -70,7 +70,7 @@ Install the addons you want to skin separately. Client support varies by target 
 
 Toggle individual skins in **Blizzard Skins+ > Window Skins > Third-Party Addons**.
 
-Open **EllesmereUI > AddonSkins** (or `/euiskins settings`) for native EUI settings and integrated search. **Setup** contains the collection switch and compatibility access. **Addon Options** groups active integrations into **Meters and Alerts**, **Guides and Tools**, and **DBM**. Individual skin toggles stay under Blizzard Skins+.
+Open **EllesmereUI > AddonSkins** (or `/euiskins settings`) for native EUI settings and integrated search. **Setup** contains the collection switch and compatibility access. **Addon Options** groups active integrations into **Meters and Alerts**, **Guides and Tools**, **DBM**, and **Shortest Path Forever**. Individual skin toggles stay under Blizzard Skins+.
 
 Older EUI versions without the public Plugin API retain **Options > AddOns > EUI AddonSkins** and the original menus. The fallback canvas is also available from Setup. Both interfaces use the same saved settings; opening or searching them does not reset preferences.
 
@@ -120,3 +120,5 @@ EUI AddonSkins integrates with EllesmereUI's public skinning API. EllesmereUI an
 ## Addon authors
 
 If you are an addon author and have any concerns regarding an EUI AddonSkins integration, please contact me through CurseForge or GitHub.
+
+Shortest Path Forever offers independent Journey Tracker and Compass EUI background opacity (both default 0%), their existing module appearance switches, and shared Journey Stops/Farming window opacity. Native SPF backgrounds and preferences remain independent. Direction Arrow stays native. Certain first Farming Tour openings may require `/euiskins refresh`.

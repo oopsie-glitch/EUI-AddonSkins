@@ -121,7 +121,7 @@ local function signal()
         if entry.live then entry.fn(entry.owner,{},true) end
     end
 end
-local coreNS={SafeCallFor=function() return {SafeCall=function(_,_,fn,...) return fn(...) end} end}
+local coreNS={SafeCallFor=function() return {SafeCall=function(_,_,fn,...) return true,fn(...) end} end}
 setfenv(assert(loadfile(assert(os.getenv("FOREVER_CORE")).."/Core/APIKit.lua")),env)("ForeverCore",coreNS)
 local revision=0
 local hub=coreNS.APIKit.Hub("ShortestPathForever",{changed=function() return revision end})

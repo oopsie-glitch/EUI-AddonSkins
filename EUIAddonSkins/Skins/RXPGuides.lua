@@ -2601,6 +2601,7 @@ end, function(S, module)
     }
     local function OpenOpacitySettings()
         if CombatLocked() then return end
+        if ns.OpenAddonSettings and ns.OpenAddonSettings("RXPGuides") then return end
         local registry = LibStub and LibStub("AceConfigRegistry-3.0", true)
         local dialog = LibStub and LibStub("AceConfigDialog-3.0", true)
         if not registry or not dialog then return end

@@ -315,6 +315,7 @@ if ATT_PERF_FIXTURE then
         allocations=function() return allocated,hookCount end,
         writes=function() return fontWrites,checkboxPaints,colourWrites end}
 end
+assert(loadfile("tests/settings_coverage.lua"))()("AllTheThings", ns, module, Flush)
 AllTheThings=nil
 ATTEditBox=nil
 print('PASS: ATT lazy windows, row reuse, native colours/actions/profile backdrops, settings construction, theme updates, disable/combat gates and stable warm allocations')

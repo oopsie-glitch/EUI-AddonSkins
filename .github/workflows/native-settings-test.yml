@@ -1,0 +1,93 @@
+name: Native AddonSkins settings and test package
+on:
+  push:
+    branches: [fix/native-eui-settings]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify pinned public Plugin API and search builders
+        run: python3 scripts/check_plugin_api.py
+      - name: Install Lua runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+      - name: Full regressions, actual registration and search code, packaging
+        env:
+          EUI_PLUGIN_SOURCE: /tmp/eui-plugin-api.lua
+          EUI_SEARCH_SOURCE: /tmp/eui-plugin-search.lua
+          EUI_CLIENT_SOURCE: /tmp/eui-plugin-client.lua
+          PLUGIN_BENCH: '1'
+        run: python3 scripts/package.py
+      - name: Checkout released baseline for paired UI benchmarks
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 5648e521a89d4715128aaf7fa3c7427790203b5e
+          path: .baseline
+          persist-credentials: false
+      - name: Published settings inventory and negative regressions
+        run: python3 scripts/check_settings_coverage.py
+      - name: Five paired fallback navigation benchmark trials
+        run: python3 scripts/benchmark_settings.py
+      - name: Stage verified installation tree
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile('EUIAddonSkins.zip') as z:
+              z.extractall('/tmp/plugin-install')
+          PY
+      - name: Upload installable package
+        id: package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: NativeSettings-test-${{ github.sha }}
+          path: /tmp/plugin-install
+          if-no-files-found: error
+          retention-days: 14
+  verify_archive:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install Lua runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+      - name: Rebuild package from exact commit
+        run: python3 scripts/package.py
+      - name: Download exact uploaded archive
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.verify.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/plugin-verify
+          merge-multiple: true
+      - name: Compare every installed file with the exact commit
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import hashlib
+          root = Path('/tmp/plugin-verify')
+          with ZipFile('EUIAddonSkins.zip') as z:
+              names = set(z.namelist())
+              actual = {p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}
+              assert names == actual
+              for name in names:
+                  assert (root / name).read_bytes() == z.read(name), name
+              assert not any(name.startswith('EUIAddonSkins/tests/') or name.endswith('.yml') for name in names)
+              print('Verified', len(names), 'installed files against', '${{ github.sha }}')
+          print('Installation ZIP SHA256:', hashlib.sha256(Path('EUIAddonSkins.zip').read_bytes()).hexdigest())
+          PY

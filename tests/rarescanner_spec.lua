@@ -948,5 +948,7 @@ assert(gui:Release(action)=='native-release' and check.text.path=='Native' and a
 action:SetDisabled(false); action.text:SetTextColor(0.2,0.3,0.4,1); assert(action.text.color[1]==0.2)
 local objects=allocated; module.refresh(); scanner:ShowButton(); explorer:Show(); Flush(); assert(allocated==objects)
 assert(#errors==0,table.concat(errors,'\n'))
+enabled=true; combat=false; module.refresh(); Flush()
+assert(loadfile("tests/settings_coverage.lua"))()("RareScanner", ns, module, Flush)
 RARESCANNER_BUTTON,RSExplorerFrame,RSLootMixin=nil,nil,nil
 print('PASS: RareScanner secure alert/Explorer, page activation after Ace replacement, LSM sound menus/scrollbars, keybindings, native actions/pool restoration, themes/combat/disable')

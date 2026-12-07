@@ -870,9 +870,18 @@ local function HUD(C)
         db[key] = value
         local refresh = key == "rangeOpacity" or key == "radarOpacity" or key == "infoOpacity"
         refresh = refresh and RefreshAux or RefreshBars
-        if coalesce then H.Queue(C.dbmPreview, refresh) else refresh() end
+        if coalesce then H.Queue(C.dbmPreview or refresh, refresh) else refresh() end
         if UpdateSide then UpdateSide() end
         SyncLayoutControls()
+        if ns.SettingsPreferenceChanged then ns.SettingsPreferenceChanged("DBM", key) end
+    end
+    local function ResetStyling()
+        local state = C.dbmPreview
+        if state then state.colourSession = nil end
+        local db = Settings()
+        for key, value in pairs(defaults) do db[key] = value end
+        RefreshBars(); RefreshAux(); UpdateSide(); SyncLayoutControls()
+        if ns.SettingsPreferenceChanged then ns.SettingsPreferenceChanged("DBM") end
     end
     UpdateSide = function()
         local state = C.dbmPreview
@@ -1060,6 +1069,7 @@ local function HUD(C)
                     if type(red) ~= "number" or type(green) ~= "number" or type(blue) ~= "number" then return end
                     db.hugeIconR, db.hugeIconG, db.hugeIconB = math.max(0, math.min(1, red)), math.max(0, math.min(1, green)), math.max(0, math.min(1, blue))
                     H.Queue(state, RefreshBars); UpdateSide()
+                    if ns.SettingsPreferenceChanged then ns.SettingsPreferenceChanged("DBM", "hugeIconColour") end
                 end
                 picker:SetupColorPickerAndShow({r = r, g = g, b = b, hasOpacity = false,
                     swatchFunc = function() Save(picker:GetColorRGB()) end,
@@ -1073,10 +1083,7 @@ local function HUD(C)
             state.preview:SetScript("OnShow", function() PreviewState(state) end)
             state.reset = Button("Reset styling", 169, -310, 147, function()
                 if not ns.IsEnabled(C.module) then return end
-                local db = Settings()
-                state.colourSession = nil
-                for key, value in pairs(defaults) do db[key] = value end
-                RefreshBars(); RefreshAux(); UpdateSide(); SyncLayoutControls()
+                ResetStyling()
             end)
             state.notice = Text("", -348, 14)
             state.notice:SetHeight(72); state.notice:SetWordWrap(true); state.notice:SetJustifyV("TOP")
@@ -1108,7 +1115,10 @@ local function HUD(C)
             button:SetSize(160, 26)
             button:SetPoint("TOPLEFT", frame, "TOPRIGHT", 8, 0)
             button:SetText("Skin Options")
-            button:SetScript("OnClick", OpenSide)
+            button:SetScript("OnClick", function()
+                if ns.OpenAddonSettings and ns.OpenAddonSettings("DBM") then return end
+                OpenSide()
+            end)
             state = {button = button}; C.dbmPreview = state
             button:SetScript("OnShow", function() button:SetEnabled(ns.IsEnabled(C.module)); UpdateSide(); SideAccent() end)
             S.Button(button)
@@ -1166,6 +1176,7 @@ local function HUD(C)
                     RefreshBars()
                     PreviewState(state)
                     UpdateSide()
+                    if ns.SettingsPreferenceChanged then ns.SettingsPreferenceChanged("DBM", key) end
                 end, 220)
                 control:SetPoint("TOPLEFT", area.frame, "TOPLEFT", 20, y)
                 control.myheight = 78
@@ -1574,6 +1585,30 @@ local function HUD(C)
         elseif event == "ADDON_LOADED" or pending or event == "PLAYER_REGEN_ENABLED" and (C.dbmSettings or C.dbmPreview) then H.Queue(events, Refresh) end
     end)
     if S.OnLooksChanged then S.OnLooksChanged(Refresh) end
+    -- Settings frontends share the existing setters; no timer-render callbacks added.
+    C.module.settingsAppearance = {
+        get = function(key)
+            local db = EUIAddonSkinsDB and EUIAddonSkinsDB.dbm
+            if type(db) == "table" and db[key] ~= nil then return db[key] end
+            return defaults[key]
+        end,
+        set = function(key, value) ChangeSetting(key, value, type(defaults[key]) == "number") end,
+        reset = ResetStyling,
+        preview = RunPreview,
+        canPreview = function()
+            return type(_G.DBM) == "table" and type(_G.DBM.DemoMode) == "function"
+        end,
+        setIconColour = function(r, g, b)
+            if issecretvalue and (issecretvalue(r) or issecretvalue(g) or issecretvalue(b)) then return end
+            if type(r) ~= "number" or type(g) ~= "number" or type(b) ~= "number" then return end
+            if r ~= r or g ~= g or b ~= b or r < 0 or r > 1 or g < 0 or g > 1 or b < 0 or b > 1 then return end
+            local db = Settings()
+            if db.hugeIconR == r and db.hugeIconG == g and db.hugeIconB == b then return end
+            db.hugeIconR, db.hugeIconG, db.hugeIconB = r, g, b
+            H.Queue(C.dbmPreview or RefreshBars, RefreshBars); UpdateSide()
+            if ns.SettingsPreferenceChanged then ns.SettingsPreferenceChanged("DBM", "hugeIconColour") end
+        end,
+    }
     C.dbmHUD = Refresh
     return Refresh
 end

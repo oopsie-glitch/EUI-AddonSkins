@@ -106,6 +106,7 @@ function ns.OpenLegacyAddonSettings()
     elseif InterfaceOptionsFrame_OpenToCategory then InterfaceOptionsFrame_OpenToCategory(panel) end
 end
 function ns.OpenDetailsSettings()
+    if InCombatLockdown and InCombatLockdown() then return end
     if ns.OpenAddonSettings and ns.OpenAddonSettings("Details") then return end
     ns.OpenLegacyAddonSettings()
 end

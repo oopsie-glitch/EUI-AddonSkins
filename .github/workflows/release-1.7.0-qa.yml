@@ -1,9 +1,9 @@
-name: Release 1.6.10 combined audit
+name: Release 1.7.0 combined audit
 on:
   push:
-    branches: [release/1.6.10]
+    branches: [release/1.6.10] # PR #117's original preparation branch; historical release/1.7.0 is unrelated.
 concurrency:
-  group: release-1.6.10-${{ github.ref }}
+  group: release-1.7.0-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -637,7 +637,7 @@ jobs:
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y luajit
-          python3 scripts/check_release_1_6_10_upstream.py
+          python3 scripts/check_release_1_7_0_upstream.py
 
   baseline_sources:
     runs-on: ubuntu-24.04
@@ -660,11 +660,27 @@ jobs:
           obsolete='subprocess.run([sys.executable,"scripts/check_release_1_6_8.py"],check=True)'
           assert code.count(obsolete)==1
           # Retain every native regression; the old release-byte allowlist is
-          # superseded by check_release_1_6_10.py, not a source behavior check.
+          # superseded by check_release_1_7_0.py, not a source behavior check.
           exec(compile(code.replace(obsolete,""),"scripts/verify_release_sources.py","exec"))
           PY
+  publication_preflight:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Validate release automation and existing publication credentials
+        env:
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+        run: |
+          python3 -m py_compile scripts/publish_release_1_7_0.py
+          python3 - <<'PY'
+          import os
+          assert os.environ.get("WAGO_API_TOKEN"), "Existing Wago publication credential is unavailable; stop before tagging"
+          print("Existing Wago credential configured; token not exposed")
+          PY
   package:
-    needs: [settings, posty, rare, atlas, lfg, spf_nearby, spf_tracker, spf_compass, spf_utilities, spf_current, spf_performance, spf_latest, baseline_sources]
+    needs: [settings, posty, rare, atlas, lfg, spf_nearby, spf_tracker, spf_compass, spf_utilities, spf_current, spf_performance, spf_latest, baseline_sources, publication_preflight]
     runs-on: ubuntu-24.04
     outputs:
       artifact_id: ${{ steps.package.outputs.artifact-id }}
@@ -677,25 +693,25 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y liblua5.4-0
           python3 scripts/package.py
-          python3 scripts/check_release_1_6_10.py
+          python3 scripts/check_release_1_7_0.py
           git diff --exit-code
       - name: Stage verified installation only
         run: |
           python3 - <<'PY'
           from zipfile import ZipFile
-          with ZipFile("EUIAddonSkins-1.6.10.zip") as z: z.extractall("/tmp/release1610-install")
+          with ZipFile("EUIAddonSkins-1.7.0.zip") as z: z.extractall("/tmp/release170-install")
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         id: package
         with:
-          name: EUIAddonSkins-1.6.10-RC-${{ github.sha }}
-          path: /tmp/release1610-install
+          name: EUIAddonSkins-1.7.0-RC-${{ github.sha }}
+          path: /tmp/release170-install
           retention-days: 14
           if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: Release-1.6.10-package-manifest-${{ github.sha }}
-          path: release-1.6.10-package.json
+          name: Release-1.7.0-package-manifest-${{ github.sha }}
+          path: release-1.7.0-package.json
           retention-days: 14
   verify_uploaded:
     needs: package
@@ -713,6 +729,6 @@ jobs:
         with:
           artifact-ids: ${{ needs.package.outputs.artifact_id }}
           github-token: ${{ github.token }}
-          path: /tmp/release1610-verify
+          path: /tmp/release170-verify
           merge-multiple: true
-      - run: python3 scripts/check_release_1_6_10.py
+      - run: python3 scripts/check_release_1_7_0.py

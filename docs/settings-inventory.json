@@ -936,7 +936,7 @@
     "skinToggles": 50,
     "runtimeLuaFiles": 61
   },
-  "release": "1.6.10",
+  "release": "1.7.0",
   "supportedAddons": 51,
   "releaseRuntimeLuaFiles": 66,
   "moduleCoverage": {
@@ -950,5 +950,9 @@
     "Blizzard Skins+ activation toggles remain in their original location; 54 factories for 51 addons",
     "Native addon settings, profiles, map opacity and routing are not EUI AddonSkins preferences",
     "SPF has no existing reset handler; restore defaults with its existing value controls. No reset invented."
-  ]
+  ],
+  "approvedPreparation": {
+    "version": "1.6.10",
+    "commit": "5eebc7c6c5b4745ddd37be0414a201441a24519c"
+  }
 }

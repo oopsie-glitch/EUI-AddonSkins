@@ -20,7 +20,11 @@ for trial in range(5):
         env = dict(os.environ, POSTY_SKIN=skin, POSTY_AUDIT="1", POSTY_BENCH="1", POSTY_EXPECT_OPTIMIZED="1", POSTY_EXPECT_NATIVE_TEXT="0" if name=="published_v1.6.9" else "1", POSTY_EXPECT_QA="1" if name=="candidate" else "0")
         result = subprocess.run([sys.executable, "-c", runner], env=env, text=True, capture_output=True)
         if result.returncode:
-            print(result.stdout); print(result.stderr); raise SystemExit(result.returncode)
+            known = (name=="published_v1.6.9" and "POSTY_DECORATION:" in result.stderr
+                     and "POSTY_AUDIT warm-check-click " in result.stdout)
+            if not known:
+                print(result.stdout); print(result.stderr); raise SystemExit(result.returncode)
+            print("EXPECTED_PUBLISHED_DECORATION_FAILURE: timings collected before the verified final artwork assertion; baseline is not counted as a functional pass")
         for line in result.stdout.splitlines():
             if line.startswith("POSTY_VISUAL "):
                 visuals.setdefault(name, set()).add(line)

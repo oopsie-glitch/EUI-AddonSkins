@@ -23,7 +23,16 @@ local frames,timers,looks,settings={}, {}, {}, {}
 local registered=false
 local accent={0.1,0.65,0.8}
 local rootPath=assert(os.getenv("EUI_TEST_ROOT"))
+local renderedFrameTime=0
+env.GetTime=function() return renderedFrameTime end
 local function flush()
+    -- Core 1.18.4 batches public notifications by rendered-frame GetTime.
+    -- Advance a simulated frame, then dispatch only its anonymous hub frames.
+    renderedFrameTime=renderedFrameTime+1/60
+    for _,object in ipairs(frames) do
+        if object.kind=="Frame" and not object.parent and not object.hidden
+            and object.scripts.OnUpdate then object.scripts.OnUpdate(object,1/60) end
+    end
     local budget=0
     while #timers>0 do
         budget=budget+1;assert(budget<20,"discovery must never reschedule itself")

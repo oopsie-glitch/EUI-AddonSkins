@@ -2,6 +2,9 @@ name: Release 1.6.10 combined audit
 on:
   push:
     branches: [release/1.6.10]
+concurrency:
+  group: release-1.6.10-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
   actions: read

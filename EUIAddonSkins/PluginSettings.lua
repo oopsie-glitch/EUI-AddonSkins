@@ -5,6 +5,7 @@ local pages = {
     ["Meters and Alerts"] = {"Details", "AllTheThings", "RareScanner"},
     ["DBM"] = {"DBM"},
     ["Guides and Tools"] = {"RXPGuides", "KiwiFarm", "Spy"},
+    ["Shortest Path Forever"] = {"ShortestPathForeverTracker", "ShortestPathForeverCompass", "ShortestPathForeverUtilities"},
 }
 local pageFor = {}
 for page, ids in pairs(pages) do for _, id in ipairs(ids) do pageFor[id] = page end end
@@ -120,6 +121,11 @@ local function BuildOptions(page, parent, y)
             count = count + 1
         end
     end
+    if page == "Shortest Path Forever" and count > 0 then
+        local _, h = W:SectionHeader(parent, "Nearby Services", y,
+            "Uses the approved EUI appearance with no additional appearance preferences. Its existing toggle stays under Blizzard Skins+ > Window Skins > Third-Party Addons. Journey Stops and Farming share Window Background Opacity above. Native SPF settings are independent.")
+        y = y - h
+    end
     if count == 0 then
         local _, h = W:SectionHeader(parent, "No active configurable addons on this page", y,
             "Enable the target addon and its Blizzard Skins+ skin. Load-on-demand addons appear after they load.")
@@ -171,7 +177,7 @@ local function Register()
             {key = "Setup", title = "Setup", pages = {"Settings"},
                 description = "Collection controls and compatibility access. Individual skins remain under Blizzard Skins+.",
                 buildPage = BuildSetup},
-            {key = "Options", title = "Addon Options", pages = {"Meters and Alerts", "Guides and Tools", "DBM"},
+            {key = "Options", title = "Addon Options", pages = {"Meters and Alerts", "Guides and Tools", "DBM", "Shortest Path Forever"},
                 description = "Existing addon-specific settings. Only active, enabled integrations are shown. Uses the same saved preferences as the original menus.",
                 buildPage = BuildOptions,
                 onPageCacheRestore = function() ns.PluginSettingsChanged(false) end},

@@ -136,6 +136,30 @@ local function Setup(forever, old, db, late)
         self.ns.modules[#self.ns.modules+1]=m
         return m,values
     end
+    function h:AddSPF(id, storage, defaults)
+        self.loaded.ShortestPathForever=true
+        self.ns.skinCatalogByID[id]={targets={"ShortestPathForever"}}
+        local m={id=id,active=true}
+        m.settingsAppearance={
+            get=function(key)
+                local db=EUIAddonSkinsDB and EUIAddonSkinsDB[storage]
+                local v=db and db[key]
+                if v==nil then return defaults[key] end
+                return v
+            end,
+            set=function(key,value)
+                EUIAddonSkinsDB=EUIAddonSkinsDB or {}
+                EUIAddonSkinsDB[storage]=EUIAddonSkinsDB[storage] or {}
+                EUIAddonSkinsDB[storage][key]=value
+                self.counts.writes=self.counts.writes+1
+                self.ns.SettingsPreferenceChanged(id,key)
+            end,
+            canOpen=function() return not self.noOpen end,
+            open=function(command) self.openCommand=command end,
+        }
+        self.ns.modules[#self.ns.modules+1]=m
+        return m
+    end
     function h:Build(key,page,prebuild)
         self.rows,self.sections={},{}
         self.prebuild = prebuild or false
@@ -253,6 +277,74 @@ for _, forever in ipairs({false,true}) do
         assert(reloaded:Row("Style Tiny Threat").getValue()==true and EUIAddonSkinsDB==db)
     end
 end
+
+-- Integrated SPF page: original providers, independent storage, defaults,
+-- search prebuild, fallback routing and cached callbacks across other pages.
+for _,forever in ipairs({false,true}) do
+    local h=Setup(forever,false,nil)
+    h:Build("Options","Shortest Path Forever",true)
+    assert(#h.rows==0 and EUIAddonSkinsDB==nil)
+    if forever then
+        local nativeSPF={trackerOpacity=63,compassOpacity=82}
+        local tracker=h:AddSPF("ShortestPathForeverTracker","shortestPathTracker",{enabled=true,opacity=0})
+        local compass=h:AddSPF("ShortestPathForeverCompass","shortestPathCompass",{enabled=true,opacity=0})
+        local utility=h:AddSPF("ShortestPathForeverUtilities","shortestPathUtilities",{opacity=100})
+        h:Build("Options","Shortest Path Forever")
+        assert(#h.rows==7 and EUIAddonSkinsDB==nil and h.counts.writes==0)
+        local sliders={}
+        for _,r in ipairs(h.rows) do if r.type=="slider" then sliders[#sliders+1]=r end end
+        assert(#sliders==3 and sliders[1].getValue()==0 and sliders[2].getValue()==0 and sliders[3].getValue()==100,
+            "SPF independent inherited opacity defaults changed")
+        assert(h.ns.OpenAddonSettings("ShortestPathForeverCompass") and h.page=="Shortest Path Forever")
+        local trackerSwitch=h:Row("Skin Journey Tracker")
+        local compassSwitch=h:Row("Skin Compass")
+        for _,v in ipairs({0,25,75,100}) do
+            sliders[1].setValue(v)
+            assert(tracker.settingsAppearance.get("opacity")==v and compass.settingsAppearance.get("opacity")==0
+                and utility.settingsAppearance.get("opacity")==100)
+        end
+        compassSwitch.setValue(false)
+        assert(sliders[2].disabled() and not sliders[1].disabled())
+        local old=compass.settingsAppearance.get("opacity")
+        sliders[2].setValue(44);assert(compass.settingsAppearance.get("opacity")==old)
+        compassSwitch.setValue(true);sliders[2].setValue(25)
+        sliders[3].setValue(75)
+        h:Row("Open Journey Stops").onClick();assert(h.openCommand=="stops")
+        h:Row("Open Farming").onClick();assert(h.openCommand=="farm")
+        h.noOpen=true;assert(h:Row("Open Farming").disabled());h.noOpen=false
+        assert(nativeSPF.trackerOpacity==63 and nativeSPF.compassOpacity==82)
+        local db=EUIAddonSkinsDB
+        assert(db.shortestPathTracker.opacity==100 and db.shortestPathCompass.opacity==25
+            and db.shortestPathUtilities.opacity==75 and db.shortestPathCompass.enabled==true)
+        local labels={}
+        for _,r in ipairs(h.rows) do labels[r.text]=(labels[r.text]or 0)+1 end
+        h:Build("Options","Shortest Path Forever",true)
+        local indexed={}
+        for _,r in ipairs(h.rows) do indexed[r.text]=(indexed[r.text]or 0)+1 end
+        for label,count in pairs(labels) do assert(indexed[label]>=count,"SPF search omitted "..label) end
+        assert(EUIAddonSkinsDB==db)
+        h:Add("AllTheThings");h:Build("Options","Meters and Alerts")
+        sliders[2].setValue(50)
+        assert(db.shortestPathCompass.opacity==50 and h.ns.GetActiveSettingsModule("AllTheThings").settingsAppearance.get("opacity")==80)
+        h.combat=true
+        local writes=h.counts.writes
+        sliders[1].setValue(5);assert(h.counts.writes==writes)
+        h.combat=false;tracker.disabled=true
+        h:Build("Options","Shortest Path Forever")
+        for _,r in ipairs(h.rows) do assert(r.text~="Skin Journey Tracker") end
+        local reloaded=Setup(true,false,db)
+        reloaded:AddSPF("ShortestPathForeverTracker","shortestPathTracker",{enabled=true,opacity=0})
+        reloaded:AddSPF("ShortestPathForeverCompass","shortestPathCompass",{enabled=true,opacity=0})
+        reloaded:AddSPF("ShortestPathForeverUtilities","shortestPathUtilities",{opacity=100})
+        reloaded:Build("Options","Shortest Path Forever")
+        local n=0
+        for _,r in ipairs(reloaded.rows) do
+            if r.type=="slider" then n=n+1;assert(r.getValue()==({100,50,75})[n]) end
+        end
+        assert(EUIAddonSkinsDB==db)
+    end
+end
+print("PASS: combined SPF native settings coverage, 0/0/100 defaults, isolated storage/setters, search, combat, disabled adapters and reload")
 
 if os.getenv("PLUGIN_BENCH") then
     local samples={cold={},warm={},reads={},retained={}}

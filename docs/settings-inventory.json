@@ -2,8 +2,8 @@
   "baseline": "5648e521a89d4715128aaf7fa3c7427790203b5e",
   "tag": "v1.6.9",
   "runtimeLuaFiles": 61,
-  "persistentFields": 35,
-  "skinToggles": 50,
+  "persistentFields": 40,
+  "skinToggles": 54,
   "controls": [
     {
       "addon": "Collection",
@@ -378,6 +378,61 @@
       "default": "0.85",
       "original": "DBM Skin Options > Frames: Info background",
       "notes": "0–1 step .01"
+    },
+    {
+      "addon": "ShortestPathForeverTracker",
+      "page": "Shortest Path Forever",
+      "key": "enabled",
+      "storage": [
+        "shortestPathTracker.enabled"
+      ],
+      "default": true,
+      "original": "Existing PR #114 settings provider and adapter setter",
+      "notes": "Existing module appearance switch, independent of Blizzard Skins+ activation toggle"
+    },
+    {
+      "addon": "ShortestPathForeverTracker",
+      "page": "Shortest Path Forever",
+      "key": "opacity",
+      "storage": [
+        "shortestPathTracker.opacity"
+      ],
+      "default": 0,
+      "original": "Existing PR #114 settings provider and adapter setter",
+      "notes": "0–100%; EUI cosmetic background only; native SPF preferences untouched"
+    },
+    {
+      "addon": "ShortestPathForeverCompass",
+      "page": "Shortest Path Forever",
+      "key": "enabled",
+      "storage": [
+        "shortestPathCompass.enabled"
+      ],
+      "default": true,
+      "original": "Existing PR #114 settings provider and adapter setter",
+      "notes": "Existing module appearance switch, independent of Blizzard Skins+ activation toggle"
+    },
+    {
+      "addon": "ShortestPathForeverCompass",
+      "page": "Shortest Path Forever",
+      "key": "opacity",
+      "storage": [
+        "shortestPathCompass.opacity"
+      ],
+      "default": 0,
+      "original": "Existing PR #114 settings provider and adapter setter",
+      "notes": "0–100%; EUI cosmetic background only; native SPF preferences untouched"
+    },
+    {
+      "addon": "ShortestPathForeverUtilities",
+      "page": "Shortest Path Forever",
+      "key": "opacity",
+      "storage": [
+        "shortestPathUtilities.opacity"
+      ],
+      "default": 100,
+      "original": "Existing PR #114 settings provider and adapter setter",
+      "notes": "0–100%; EUI cosmetic background only; native SPF preferences untouched"
     }
   ],
   "actions": [
@@ -422,6 +477,18 @@
       "page": "Setup",
       "key": "fallback",
       "effect": "Existing Blizzard settings canvas, no preference migration"
+    },
+    {
+      "addon": "ShortestPathForeverUtilities",
+      "page": "Shortest Path Forever",
+      "key": "open_stops",
+      "effect": "Existing native window action via adapter; no new setting or reset"
+    },
+    {
+      "addon": "ShortestPathForeverUtilities",
+      "page": "Shortest Path Forever",
+      "key": "open_farm",
+      "effect": "Existing native window action via adapter; no new setting or reset"
     }
   ],
   "toggles": [
@@ -828,6 +895,60 @@
         "WorldQuestsList"
       ],
       "registration": "EUI AddonSkins - World Quests List"
+    },
+    {
+      "id": "ShortestPathForever",
+      "label": "Shortest Path Forever - Nearby Services",
+      "targets": [
+        "ShortestPathForever"
+      ],
+      "registration": "EUI AddonSkins - Shortest Path Forever - Nearby Services"
+    },
+    {
+      "id": "ShortestPathForeverCompass",
+      "label": "Shortest Path Forever - Compass",
+      "targets": [
+        "ShortestPathForever"
+      ],
+      "registration": "EUI AddonSkins - Shortest Path Forever - Compass"
+    },
+    {
+      "id": "ShortestPathForeverTracker",
+      "label": "Shortest Path Forever - Journey Tracker",
+      "targets": [
+        "ShortestPathForever"
+      ],
+      "registration": "EUI AddonSkins - Shortest Path Forever - Journey Tracker"
+    },
+    {
+      "id": "ShortestPathForeverUtilities",
+      "label": "Shortest Path Forever - Journey Stops and Farming",
+      "targets": [
+        "ShortestPathForever"
+      ],
+      "registration": "EUI AddonSkins - Shortest Path Forever - Journey Stops and Farming"
     }
+  ],
+  "publishedBaseline": {
+    "persistentFields": 35,
+    "controls": 34,
+    "actions": 7,
+    "skinToggles": 50,
+    "runtimeLuaFiles": 61
+  },
+  "release": "1.6.10",
+  "supportedAddons": 51,
+  "releaseRuntimeLuaFiles": 66,
+  "moduleCoverage": {
+    "NearbyServices": "Approved appearance; no standalone appearance preferences; existing Blizzard Skins+ toggle only",
+    "JourneyTracker": "Existing enabled/opacity; default true/0",
+    "Compass": "Existing enabled/opacity; default true/0",
+    "JourneyStops": "Shared utility opacity default100; native Open action",
+    "FarmingTour": "Same utility preference; native Open action"
+  },
+  "exclusions": [
+    "Blizzard Skins+ activation toggles remain in their original location; 54 factories for 51 addons",
+    "Native addon settings, profiles, map opacity and routing are not EUI AddonSkins preferences",
+    "SPF has no existing reset handler; restore defaults with its existing value controls. No reset invented."
   ]
 }

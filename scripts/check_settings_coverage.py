@@ -14,14 +14,14 @@ expected={"Core.lua","DetailsSettings.lua","SettingsUI.lua","Skins/AllTheThings.
           "Skins/Details.lua","Skins/ForeverCompanion.lua","Skins/KiwiFarm.lua","Skins/RXPGuides.lua",
           "Skins/RareScanner.lua","Skins/Spy.lua"}
 assert owners==expected, ("Unaccounted published preferences", owners^expected)
-fields={key for control in manifest["controls"] for key in control["storage"]}
-assert len(fields)==manifest["persistentFields"]==35
-assert len(manifest["controls"])==34 and len(manifest["actions"])==7
+fields={key for control in manifest["controls"] if not control["addon"].startswith("ShortestPathForever") for key in control["storage"]}
+assert len(fields)==manifest["publishedBaseline"]["persistentFields"]==35
+assert len([c for c in manifest["controls"] if not c["addon"].startswith("ShortestPathForever")])==34 and len([c for c in manifest["actions"] if not c["addon"].startswith("ShortestPathForever")])==7
 catalog=(baseline/"Loader.lua").read_text()
 actual_toggles=re.findall(r'\{id = "([^"]+)", label = "([^"]+)", targets = \{([^}]+)\}\}',catalog)
-assert len(actual_toggles)==manifest["skinToggles"]==50
+assert len(actual_toggles)==manifest["publishedBaseline"]["skinToggles"]==50
 assert [(key,label,re.findall(r'"([^"]+)"',targets)) for key,label,targets in actual_toggles]==[
-    (row["id"],row["label"],row["targets"]) for row in manifest["toggles"]]
+    (row["id"],row["label"],row["targets"]) for row in manifest["toggles"] if not row["id"].startswith("ShortestPathForever")]
 
 dbm=(baseline/"Skins/DBM.lua").read_text()
 block=re.search(r"local defaults = \{(.*?)\}\s+local normalized",dbm,re.S)[1]
@@ -65,3 +65,26 @@ negative("EUIAddonSkins/PluginSettings.lua",
          "setValue = function(value)\n            if Combat() then return end",
          "setValue = function(value)\n            if Combat() or value == (not (EUIAddonSkinsDB and EUIAddonSkinsDB.disabled)) then return end",
          "explicit collection enable")
+
+# Complete post-integration inventory: independent SPF key/provider enumeration.
+current=root/"EUIAddonSkins"
+all_fields={key for control in manifest["controls"] for key in control["storage"]}
+assert len(all_fields)==manifest["persistentFields"]==40
+assert len(list(current.rglob("*.lua")))==manifest["releaseRuntimeLuaFiles"]==66
+current_toggles=re.findall(r'\{id = "([^"]+)", label = "([^"]+)", targets = \{([^}]+)\}\}',(current/"Loader.lua").read_text())
+assert len(current_toggles)==len(manifest["toggles"])==manifest["skinToggles"]==54
+assert [(key,label,re.findall(r'"([^"]+)"',targets)) for key,label,targets in current_toggles]==[
+    (row["id"],row["label"],row["targets"]) for row in manifest["toggles"]]
+assert len({row["id"] if not row["id"].startswith("ShortestPathForever") else "ShortestPathForever" for row in manifest["toggles"]})==manifest["supportedAddons"]==51
+expected_spf={"shortestPathTracker.enabled","shortestPathTracker.opacity",
+              "shortestPathCompass.enabled","shortestPathCompass.opacity","shortestPathUtilities.opacity"}
+assert all_fields-fields==expected_spf
+for control in manifest["controls"]:
+    if control["addon"].startswith("ShortestPathForever"):
+        assert control["page"]=="Shortest Path Forever"
+        assert control["default"]==({"enabled":True,"opacity":100 if control["addon"].endswith("Utilities") else 0}[control["key"]])
+plugin=(current/"PluginSettings.lua").read_text()
+for provider in ("Tracker","Compass","Utilities"):
+    assert '"ShortestPathForever'+provider+'"' in plugin
+assert not re.search(r'Appearance\("(toggle|slider)",', (current/"SettingsUI.lua").read_text()),"unbound pre-plugin provider signature"
+print("PASS: combined inventory: 40 fields, 39 controls, 9 actions; 54 skin factories / 51 distinct addons; five SPF modules; no duplicate storage")

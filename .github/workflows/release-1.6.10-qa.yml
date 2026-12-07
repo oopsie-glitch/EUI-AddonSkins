@@ -653,6 +653,9 @@ jobs:
           from pathlib import Path
           import sys
           sys.path.insert(0,str(Path("scripts").resolve()))
+          import inspect_lfgforever
+          # The replacement attachment is byte-identical (same pinned SHA256).
+          inspect_lfgforever.URL="https://github.com/user-attachments/files/35919735/LFGForever.zip"
           code=Path("scripts/verify_release_sources.py").read_text()
           obsolete='subprocess.run([sys.executable,"scripts/check_release_1_6_8.py"],check=True)'
           assert code.count(obsolete)==1

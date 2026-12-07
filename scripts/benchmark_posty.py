@@ -5,15 +5,19 @@ BASE = "c5ce6fc516f174111e1c711426a795f008b27ef7"
 baseline = Path("/tmp/posty-approved.lua")
 baseline.write_bytes(urllib.request.urlopen(
     f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{BASE}/EUIAddonSkins/Skins/PostyForever.lua", timeout=30).read())
+published = Path("/tmp/posty-published-169.lua")
+published.write_bytes(urllib.request.urlopen(
+    "https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/5648e521a89d4715128aaf7fa3c7427790203b5e/EUIAddonSkins/Skins/PostyForever.lua",timeout=30).read())
 runner = Path("tests/run_lua.py").read_text()
 runner = re.sub(r"for test in \[.*?\]:", "for test in ['tests/posty_spec.lua']:", runner)
 values = {}
 visuals = {}
 for trial in range(5):
     order = [("approved", str(baseline)), ("candidate", "EUIAddonSkins/Skins/PostyForever.lua")]
+    order.append(("published_v1.6.9",str(published)))
     if trial % 2: order.reverse()
     for name, skin in order:
-        env = dict(os.environ, POSTY_SKIN=skin, POSTY_AUDIT="1", POSTY_BENCH="1", POSTY_EXPECT_OPTIMIZED="1", POSTY_EXPECT_NATIVE_TEXT="1", POSTY_EXPECT_QA="1" if name=="candidate" else "0")
+        env = dict(os.environ, POSTY_SKIN=skin, POSTY_AUDIT="1", POSTY_BENCH="1", POSTY_EXPECT_OPTIMIZED="1", POSTY_EXPECT_NATIVE_TEXT="0" if name=="published_v1.6.9" else "1", POSTY_EXPECT_QA="1" if name=="candidate" else "0")
         result = subprocess.run([sys.executable, "-c", runner], env=env, text=True, capture_output=True)
         if result.returncode:
             print(result.stdout); print(result.stderr); raise SystemExit(result.returncode)

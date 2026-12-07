@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.10
+
+- Added native EllesmereUI AddonSkins settings, with the original preferences and compatibility fallback preserved. Individual addon toggles remain in Blizzard Skins+.
+- Added Forever-only Shortest Path Forever styling for Nearby Services, Journey Tracker, Compass, Journey Stops and Farming Tour. Journey Tracker and Compass have independent EUI background opacity controls, defaulting to 0%; the direction arrow remains native.
+- Refined RareScanner Explorer, owned menus, alert controls and world-map search while preserving native rarity colors and alert behavior.
+- Preserved Posty Forever's native text and processing-state colors, and refined Quick Attach item borders without covering icons.
+- Fixed opaque decoration overlays on AtlasLoot Classic dropdowns and footer controls. Forever Bronze and Atlas Nav remain native.
+- Extended LFG Forever 2.12.0 Filters and Raid Manager coverage, including correct initial checkbox indicators and preserved raid-assignment artwork.
+- Known limitations: LFG dropdown fields can briefly show their native copper border. Certain first Farming Tour openings may need `/euiskins refresh`. RareScanner's previously reported startup rectangle is currently not reproducible; it is not claimed fixed.
+
 ## 1.6.9 — Posty Forever and compatibility improvements
 
 - Added Posty Forever styling for batch mail controls, Black Book and filter menus, Quick Attach, Quick Recipients, forwarding and copy windows.

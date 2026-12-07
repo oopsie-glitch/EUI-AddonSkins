@@ -1,5 +1,5 @@
 local ADDON, ns = ...
-ns.VERSION = "1.6.9"
+ns.VERSION = "1.6.10"
 ns.modules = {}
 
 local function Print(message)

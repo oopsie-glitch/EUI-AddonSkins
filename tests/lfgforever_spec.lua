@@ -500,6 +500,7 @@ if not LFG_SKIP_FIELD_FLASH then
    function f:OnEnter()self:OnButtonStateChanged()end
    f.OnMouseDown=f.OnEnter;f.OnMouseUp=f.OnEnter;f.OnLeave=f.OnEnter
   end
+  f.originalBackgroundSetter=f.Background.SetAtlas;f.originalArrowSetter=f.Arrow.SetAtlas
   return f
  end
  local names={"No groups with","Show groups with","Playstyle","Languages",
@@ -510,25 +511,27 @@ if not LFG_SKIP_FIELD_FLASH then
  local beforeHooks=stats.hooks
  local start=os.clock();module.refresh();local cold=(os.clock()-start)*1000
  local hooks=stats.hooks;local objects=stats.frames+stats.textures
+ -- A retained atlas is not a visible defect when alpha is zero. The former
+ -- asset-free invariant passed the experiment despite its confirmed live flash.
  local function noNative(f)
-  local clean=f.Background:GetAtlas()==nil and f.Arrow:GetAtlas()==nil
+  assert(f.Background:GetAlpha()==0 and f.Arrow:GetAlpha()==0,"LFG_FIELD_ALPHA: stable field styling regressed")
   if not compare then
-   assert(clean,"LFG_FIELD_NATIVE_ART: retained copper field atlas before display: "..f.fieldName)
-   assert(f.Background:GetAlpha()==0 and f.Arrow:GetAlpha()==0,"LFG_FIELD_ALPHA: field native artwork visible")
+   assert(f.Background.SetAtlas==f.originalBackgroundSetter and f.Arrow.SetAtlas==f.originalArrowSetter,
+    "INEFFECTIVE_FIELD_HOOK_RETAINED: native setter intercepted")
   end
-  return clean
+  return f.Background:GetAtlas()==nil and f.Arrow:GetAtlas()==nil
  end
- local failures=0
- for _,f in ipairs(fields)do if not noNative(f)then failures=failures+1 end end
+ local retainedAssetObservations=0
+ for _,f in ipairs(fields)do if not noNative(f)then retainedAssetObservations=retainedAssetObservations+1 end end
  local function openField(f)
   f:OnEnter();f:OnMouseDown()
   local a,b,c=f:GenerateMenu();assert(a=="generated"and b==nil and c==19)
   f:OnSizeChanged(f.width,24)
-  -- The field must already be neutral before popup creation/OnShow.
-  if not noNative(f)then failures=failures+1 end
+  -- Verify stable field alpha before popup construction; no rendering claim.
+  if not noNative(f)then retainedAssetObservations=retainedAssetObservations+1 end
   manager:OpenMenu(f)
   f:OnMouseUp();f:OnLeave()
-  if not noNative(f)then failures=failures+1 end
+  if not noNative(f)then retainedAssetObservations=retainedAssetObservations+1 end
  end
  local firstStart=os.clock();openField(fields[1]);local first=(os.clock()-firstStart)*1000
  for _,f in ipairs(fields)do openField(f)end
@@ -563,6 +566,11 @@ if not LFG_SKIP_FIELD_FLASH then
  timings.open=measured(function()openField(fields[1])end)
  timings.switch=measured(function(i)openField(fields[(i-1)%#fields+1])end)
  timings.selection=measured(function()fields[1]:OnButtonStateChanged()end)
+ timings.hover=measured(function()local f=fields[1];f:OnEnter();f:OnMouseDown();f:OnMouseUp();f:OnLeave()end)
+ timings.resize=measured(function(i)fields[1]:OnSizeChanged(i%2==0 and 90 or 210,24)end)
+ enabled=false
+ timings.disabled=measured(function()fields[1]:OnButtonStateChanged()end)
+ enabled=true
  local geometry={fields[1].width,fields[1].height}
  timings.theme=measured(function()module.refresh()end)
  assert(stats.frames+stats.textures==warmObjects and stats.hooks==warmHooks,"LFG_FIELD_GROWTH: warm objects/hooks")
@@ -579,10 +587,17 @@ if not LFG_SKIP_FIELD_FLASH then
  assert(a=="native-atlas"and b==nil and c==31 and old:GetAtlas()=="foreign-art")
  old.parent=f;f:OnButtonStateChanged();noNative(f)
  assert(stats.hooks==warmHooks,"state changes duplicated hooks")
+ collectgarbage("collect");local warmHeap=collectgarbage("count")
+ for i=1,2000 do openField(fields[(i-1)%#fields+1])end
+ collectgarbage("collect");local warmRetained=collectgarbage("count")-warmHeap
+ assert(stats.frames+stats.textures==warmObjects and stats.hooks==warmHooks,"extended field resource growth")
+ assert(math.abs(warmRetained)<4,"extended field retained-memory growth")
  manager.OpenMenu=originalOpen;S.Dropdown=normalDropdown
- LFG_FIELD_RESULT={cold=cold,first=first,failures=failures,hooks=hooks-beforeHooks,
+ LFG_FIELD_RESULT={cold=cold,first=first,retainedAssetObservations=retainedAssetObservations,hooks=hooks-beforeHooks,
+  warmRetained=warmRetained,extraWarmObjects=stats.frames+stats.textures-warmObjects,extraWarmHooks=stats.hooks-warmHooks,
   atlasWrites=writes.atlas,clears=writes.clear,alphaWrites=writes.alpha,objects=objects,
-  open=timings.open,switch=timings.switch,selection=timings.selection,theme=timings.theme}
+  open=timings.open,switch=timings.switch,selection=timings.selection,theme=timings.theme,
+  hover=timings.hover,resize=timings.resize,disabled=timings.disabled}
  if LFG_FIELD_BENCH then
   local function json(v)
    if type(v)~="table"then return tostring(v)end
@@ -592,7 +607,7 @@ if not LFG_SKIP_FIELD_FLASH then
   LFG_FIELD_RESULT_JSON=json(LFG_FIELD_RESULT)
  end
  assert(#errors==0,table.concat(errors,"\n"))
- print("PASS: owned dropdown field atlas neutralization, native state/size methods, pre-popup boundary, foreign/combat/disable, geometry and bounded resources")
+ print("PASS: approved field alpha/artwork/state behavior, no setter hooks, foreign/combat/disable, geometry and bounded resources; no live flash claim")
 end
 
 for _,k in ipairs(keys)do _G[k]=saved[k]end

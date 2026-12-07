@@ -8,6 +8,12 @@ def run():
     url='https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/'+BASE+'/EUIAddonSkins/Skins/LFGForever.lua'
     with urlopen(url,timeout=30) as r:baseline=r.read()
     old=Path('/tmp/lfgforever-audit-baseline.lua');old.write_bytes(baseline)
+    approved=Path('/tmp/lfgforever-audit-approved.lua')
+    approved.write_bytes(urlopen('https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/31f749dc01fc7db26ad330c1d4f9bb5aa2523288/EUIAddonSkins/Skins/LFGForever.lua',timeout=30).read())
+    published=Path('/tmp/lfgforever-audit-published.lua')
+    published.write_bytes(urlopen('https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/5648e521a89d4715128aaf7fa3c7427790203b5e/EUIAddonSkins/Skins/LFGForever.lua',timeout=30).read())
+    assert (root/'EUIAddonSkins/Skins/LFGForever.lua').read_bytes()==approved.read_bytes()
+
     fixture=(root/'tests/lfgforever_spec.lua').read_text()
     prefix=fixture[:fixture.index('assert(installed.available());installed.install(S,module)')]
     # Count the inspected adapter's reads/writes, while keeping the same native UI model.
@@ -68,10 +74,10 @@ end
     lua.lua_close.argtypes=[ctypes.c_void_p]
     workloads=(root/'benchmarks/lfgforever_coverage_workloads.lua').read_text()
     output={};visuals={}
-    for mode in ('native','baseline','candidate'):
+    for mode in ('native','published','approved','baseline','candidate'):
         records=[];visuals[mode]=set()
         os.environ['LFG_AUDIT_MODE']=mode
-        path=old if mode=='baseline' else root/'EUIAddonSkins/Skins/LFGForever.lua'
+        path={'baseline':old,'approved':approved,'published':published}.get(mode,root/'EUIAddonSkins/Skins/LFGForever.lua')
         source=(prefix.replace('ADAPTER_PATH',json.dumps(str(path)))+workloads+'\nend\n').encode()
         for trial in range(5):
             state=lua.luaL_newstate();lua.luaL_openlibs(state)
@@ -96,7 +102,7 @@ end
             if 'ms' in records[0][name]:
                 output[mode][name]['min_ms']=min(r[name]['ms'] for r in records)
                 output[mode][name]['max_ms']=max(r[name]['ms'] for r in records)
-    assert visuals['baseline']==visuals['candidate'],'Approved visual properties changed'
+    assert visuals['approved']==visuals['baseline']==visuals['candidate'],'Approved visual properties changed'
     artifact=root/'lfgforever-coverage-audit.json'
     artifact.write_text(json.dumps({'baseline':BASE,'trials':5,'environment':'Ubuntu 24.04 hosted Lua 5.4; source-shaped UI, public EUI primitive stubs; not live WoW','results':output,'visuals':{k:sorted(v) for k,v in visuals.items()}},indent=2)+'\n')
     for mode,data in output.items():

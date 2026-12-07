@@ -6,6 +6,7 @@ from pathlib import Path
 CLIENT="440c243e015489ff216f2f57a92530ee10643c2d"
 EUI="2bf8113866f68e389788e45d0c4ab622a7a3b749"
 BASE="31f749dc01fc7db26ad330c1d4f9bb5aa2523288"
+EXPERIMENT="a7846bfd6be7e003a87ec7ff4f44a787ece68861"
 def fetch(repo,ref,path):
  return urllib.request.urlopen(f"https://raw.githubusercontent.com/{repo}/{ref}/{path}",timeout=60).read().decode("utf-8-sig")
 def function(code,name):
@@ -96,29 +97,37 @@ def run(code,result=False):
    lib.lua_getglobal(state,b"LFG_FIELD_RESULT_JSON");return json.loads(lib.lua_tolstring(state,-1,None).decode())
  finally:lib.lua_close(state)
 runtime=Path("EUIAddonSkins/Skins/LFGForever.lua");candidate=runtime.read_bytes()
-baseline=fetch("oopsie-glitch/EUI-AddonSkins",BASE,runtime.as_posix()).encode()
+approved=fetch("oopsie-glitch/EUI-AddonSkins",BASE,runtime.as_posix()).encode()
+experiment=fetch("oopsie-glitch/EUI-AddonSkins",EXPERIMENT,runtime.as_posix()).encode()
+assert candidate==approved,"cleanup must restore exact approved adapter"
 menus=Path("EUIAddonSkins/Menus.lua")
 assert menus.read_bytes()==fetch("oopsie-glitch/EUI-AddonSkins",BASE,menus.as_posix()).encode(),"shared menu/checkbox runtime changed"
 try:
- runtime.write_bytes(baseline)
+ runtime.write_bytes(experiment)
  try:run(prefix+fixture)
  except RuntimeError as err:
-  assert "LFG_FIELD_NATIVE_ART" in str(err),str(err)
-  print("EXPECTED_FIELD_BASELINE_FAILURE",str(err))
- else:raise AssertionError("baseline passed retained-native-asset regression")
+  assert "INEFFECTIVE_FIELD_HOOK_RETAINED" in str(err),str(err)
+  print("EXPECTED_EXPERIMENT_CLEANUP_FAILURE",str(err))
+ else:raise AssertionError("experiment passed no-setter-hooks regression")
 finally:runtime.write_bytes(candidate)
 run(prefix+fixture)
-print("FIELD_SOURCE_PASS exact native field methods and public EUI Dropdown; popup helper byte-identical")
-results={}
+print("FIELD_SOURCE_PASS approved runtime restored exactly; native alpha/state contracts; popup/checkbox helper unchanged")
+samples={name:[]for name in ("approved","experiment","cleanup")}
+treatments={"approved":approved,"experiment":experiment,"cleanup":candidate}
 try:
- for name,data in (("baseline",baseline),("candidate",candidate)):
-  runtime.write_bytes(data)
-  trials=[run(prefix+"LFG_FIELD_BENCH=true;\n"+fixture,True)for _ in range(5)]
-  assert all(t["failures"]>0 if name=="baseline"else t["failures"]==0 for t in trials)
-  def summarize(values):
-   if isinstance(values[0],dict):return{k:summarize([v[k]for v in values])for k in values[0]}
-   return{"median":statistics.median(values),"min":min(values),"max":max(values)}
-  results[name]=summarize(trials)
- print("FIELD_FIVE_TRIAL_JSON",json.dumps(results,sort_keys=True))
+ for trial in range(5):
+  order=list(treatments)
+  if trial%2:order.reverse()
+  for name in order:
+   runtime.write_bytes(treatments[name])
+   result=run(prefix+"LFG_FIELD_BENCH=true;\n"+fixture,True)
+   assert result["hooks"]==(24 if name=="experiment"else 8)
+   assert (result["clears"]>0 if name=="experiment"else result["clears"]==0)
+   assert result["extraWarmObjects"]==0 and result["extraWarmHooks"]==0
+   samples[name].append(result)
+ def summarize(values):
+  if isinstance(values[0],dict):return{k:summarize([v[k]for v in values])for k in values[0]}
+  return{"median":statistics.median(values),"min":min(values),"max":max(values)}
+ print("FIELD_CLEANUP_FIVE_TRIAL_JSON",json.dumps({k:summarize(v)for k,v in samples.items()},sort_keys=True))
 finally:runtime.write_bytes(candidate)
-print("HOSTED LIMIT: asset-free field invariant and synchronous setter completion verified; native frame timing/animation, WoW FPS and live taint require in-game review.")
+print("HOSTED LIMIT: retained/cleared atlases are observations, not live flash failures/passes. User confirms experiment did not solve flash. No rendered-frame or FPS/taint proof.")

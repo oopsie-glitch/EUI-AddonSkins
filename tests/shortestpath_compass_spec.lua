@@ -304,3 +304,7 @@ else
     print(string.format("METRIC native navigation1000_ms=%.6f objects=%d first_open_ms=%.6f",warm,c.calls.objects,openingMs))
 end
 print("PASS actual compass construction, navigation, native rendering, scoped cosmetics, theme/opacity and resource lifecycle")
+
+if os.getenv("SPF_SETTINGS_BRIDGE") and module and mode~="native" and case=="early" then
+ assert(loadfile(rootPath.."/tests/spf_settings_bridge.lua"))()(env,module,rootPath)
+end

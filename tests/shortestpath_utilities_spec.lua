@@ -424,3 +424,7 @@ local function json(v)
 end
 print("METRICS "..json(result))
 print("PASS utility source lifecycle",kind,scenario,mode)
+
+if os.getenv("SPF_SETTINGS_BRIDGE") and module and mode~="native" and scenario=="early" then
+ assert(loadfile(root.."/tests/spf_settings_bridge.lua"))()(env,module,root)
+end

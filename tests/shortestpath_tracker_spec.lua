@@ -203,3 +203,7 @@ collectgarbage("collect");local retained=collectgarbage("count")-mem
 print(string.format("SPF_TRACKER_RESOURCE retained_delta_KiB=%.3f hooks=%d frames=%d textures=%d",retained,C.hooks,C.frames,C.textures))
 print(string.format("SPF_TRACKER: mode=%s source=%s hooks=%d extra_textures=2 native_header_updates1000_median_ms=%.3f",mode,source and "actual" or "fixture",hooks,trials[3]))
 print("PASS: SPF tracker ownership, attachment, header native data, viewport fill, settings, restoration, 2000 themes, combat and warm isolation")
+
+if os.getenv("SPF_SETTINGS_BRIDGE") and module then
+ assert(loadfile(rootPath.."/tests/spf_settings_bridge.lua"))()(env,module,rootPath)
+end

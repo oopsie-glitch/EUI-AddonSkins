@@ -1,6 +1,8 @@
 # LFG Forever: dropdown field copper-flash follow-up
 
-Status: field-local candidate for live first-open review, not a release.
+> **Historical experiment, superseded:** live testing confirmed that this correction did not eliminate the field flash. Its asset-free assertion was not a rendered-frame reproduction. The texture hooks have been removed; see [the final cleanup decision](LFG_FOREVER_FLASH_CLEANUP.md). Do not treat this report's former candidate or asset invariant as evidence that the flash was fixed.
+
+Status: historical field-flash experiment; superseded by cleanup.
 The user explicitly identified the flashing border as **the dropdown field
 itself**, not the expanded popup.
 

@@ -1,6 +1,6 @@
 -- Test-only bridge: native settings widgets delegate to an activated actual SPF adapter.
-return function(env,module,root)
- local id=module.id
+return function(env,module,root,id)
+ id=id or module.id
  local names={ShortestPathForeverTracker={"enabled","opacity"},ShortestPathForeverCompass={"enabled","opacity"},
   ShortestPathForeverUtilities={"opacity","open_stops","open_farm"}}
  local expected=assert(names[id],tostring(id))

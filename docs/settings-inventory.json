@@ -841,6 +841,38 @@
       "registration": "EUI AddonSkins - Scrap"
     },
     {
+      "id": "ShortestPathForever",
+      "label": "Shortest Path Forever - Nearby Services",
+      "targets": [
+        "ShortestPathForever"
+      ],
+      "registration": "EUI AddonSkins - Shortest Path Forever - Nearby Services"
+    },
+    {
+      "id": "ShortestPathForeverCompass",
+      "label": "Shortest Path Forever - Compass",
+      "targets": [
+        "ShortestPathForever"
+      ],
+      "registration": "EUI AddonSkins - Shortest Path Forever - Compass"
+    },
+    {
+      "id": "ShortestPathForeverTracker",
+      "label": "Shortest Path Forever - Journey Tracker",
+      "targets": [
+        "ShortestPathForever"
+      ],
+      "registration": "EUI AddonSkins - Shortest Path Forever - Journey Tracker"
+    },
+    {
+      "id": "ShortestPathForeverUtilities",
+      "label": "Shortest Path Forever - Journey Stops and Farming",
+      "targets": [
+        "ShortestPathForever"
+      ],
+      "registration": "EUI AddonSkins - Shortest Path Forever - Journey Stops and Farming"
+    },
+    {
       "id": "Simulationcraft",
       "label": "SimulationCraft",
       "targets": [
@@ -895,38 +927,6 @@
         "WorldQuestsList"
       ],
       "registration": "EUI AddonSkins - World Quests List"
-    },
-    {
-      "id": "ShortestPathForever",
-      "label": "Shortest Path Forever - Nearby Services",
-      "targets": [
-        "ShortestPathForever"
-      ],
-      "registration": "EUI AddonSkins - Shortest Path Forever - Nearby Services"
-    },
-    {
-      "id": "ShortestPathForeverCompass",
-      "label": "Shortest Path Forever - Compass",
-      "targets": [
-        "ShortestPathForever"
-      ],
-      "registration": "EUI AddonSkins - Shortest Path Forever - Compass"
-    },
-    {
-      "id": "ShortestPathForeverTracker",
-      "label": "Shortest Path Forever - Journey Tracker",
-      "targets": [
-        "ShortestPathForever"
-      ],
-      "registration": "EUI AddonSkins - Shortest Path Forever - Journey Tracker"
-    },
-    {
-      "id": "ShortestPathForeverUtilities",
-      "label": "Shortest Path Forever - Journey Stops and Farming",
-      "targets": [
-        "ShortestPathForever"
-      ],
-      "registration": "EUI AddonSkins - Shortest Path Forever - Journey Stops and Farming"
     }
   ],
   "publishedBaseline": {

@@ -20,7 +20,7 @@ are used. Plugin preferences remain in EUIAddonSkinsDB, not EUI profiles.
 | Existing setting/access | Native location | Storage/default and behavior |
 | --- | --- | --- |
 | /euiskins on/off | Setup: Enable AddonSkins | Existing disabled flag, enabled unless explicitly disabled; reload required |
-| Individual skin toggles (50 integrations) | Remain in Blizzard Skins+ > Window Skins > Third-Party Addons | Existing EUI Skin API toggles, unchanged |
+| Individual skin toggles (54 registrations / 51 addons) | Remain in Blizzard Skins+ > Window Skins > Third-Party Addons | Existing EUI Skin API toggles, unchanged |
 | /euiskins diagnostics | Setup: Loader diagnostics | Same on-demand report; no stored preferences |
 | /euiskins refresh/list | Existing commands retained | Same runtime refresh/status behavior |
 | Details menus, legacy meters, Tiny Threat | Meters and Alerts: Details! | Same details.menus/meter/tiny; defaults On/Off/Off (legacy tiny fallback follows meter) |
@@ -40,7 +40,7 @@ are used. Plugin preferences remain in EUIAddonSkinsDB, not EUI profiles.
 | Native Details Addonskins EUI selection | Remains exclusively inside Details | Not selected or migrated by this plugin |
 | Native addon settings (mail, inventory, meters, etc.) | Remain in their addons | Never copied into AddonSkins or changed by viewing options |
 
-The seven configurable addon groups appear only when their target and skin
+The original seven configurable addon groups and the three SPF appearance providers appear only when their target and skin
 are active. Missing, disabled, failed and unloaded targets have no controls.
 An empty page explains eligibility. Unsupported Forever choices are not offered
 on Retail; an existing saved choice remains readable and is not rewritten.
@@ -283,10 +283,52 @@ repeated events and existing fallback regressions. Hosted CPU/memory numbers
 are not FPS, native UI resource costs or proof of taint safety.
 
 In-game review:
-1. Open EllesmereUI, find AddonSkins; navigate all three option pages.
+1. Open EllesmereUI, find AddonSkins; navigate all four option pages.
 2. Search before visiting a page; select a result and edit the expected control.
 3. Compare saved choices with old menus; change each option, reopen and reload.
 4. Check Details defaults, KiwiFarm dependencies, RXP/Spy Forever availability,
    DBM preview/color/reset and disabled/missing targets.
 5. Verify Blizzard Skins+ toggles, fallback access, theme changes and combat
    recovery on Retail and Forever. Confirm no skin appearance changes.
+
+## v1.6.10 combined SPF integration
+
+The v1.6.9 inventory above remains the published-baseline audit. The complete
+combined inventory is [settings-inventory.json](settings-inventory.json):
+**40 persistent preference fields, 39 value controls and 9 actions/access controls**.
+There are **54 skin registrations for 51 distinct third-party addons**. SPF's
+four existing registrations cover five modules; these are not five new addons.
+
+Native location: **EllesmereUI → AddonSkins → Addon Options → Shortest Path Forever**.
+The approved categorized layout, fallback canvas and all previous providers remain.
+
+| Module | Existing provider / storage | Default and native presentation |
+| --- | --- | --- |
+| Nearby Services | No independent appearance preference | Read-only coverage note; approved look and existing Blizzard Skins+ toggle |
+| Journey Tracker | `ShortestPathForeverTracker`; `shortestPathTracker.enabled`, `shortestPathTracker.opacity` | On; **0%** EUI background; slider disabled when module appearance is off |
+| Compass | `ShortestPathForeverCompass`; `shortestPathCompass.enabled`, `shortestPathCompass.opacity` | On; **0%** EUI background; independent dependency |
+| Journey Stops | `ShortestPathForeverUtilities`; `shortestPathUtilities.opacity` | Shared utility background **100%**; existing Open Journey Stops action |
+| Farming Tour | Same utility provider and same existing opacity key | Same control, not a duplicate setting; existing Open Farming action |
+
+All opacity values use 0–100%, step 1. Saved valid values take priority over
+inherited defaults. Reading/searching never initializes preferences. Existing
+module appearance switches retain their original semantics and storage; they
+are not duplicates of EUI Skin API activation toggles.
+
+No SPF reset handler exists, so none is invented. Restoring its defaults means
+setting the existing controls to the values above. Original RXP, KiwiFarm, Spy
+and DBM resets remain unchanged. No SPF native SavedVariables are read, copied,
+synchronized or written by these controls.
+
+The integrated code binds each SPF provider to its own adapter ID, replacing
+the obsolete helper calling convention left by an otherwise clean merge.
+Utility actions bind the same explicit ID. Callbacks cached on another page
+therefore cannot write another module's opacity.
+
+The updated native fixture covers both API/client shapes, missing/disabled
+adapters, initial 0/0/100 values, 0/25/75/100 edits, original module switches,
+cross-page cached callbacks, combat, persistence and search prebuild. Additional
+source-backed bridge tests attach the frontend to actual activated SPF adapter
+getters/setters. Existing full fallback navigation tests remain mandatory.
+These checks simulate reload/relogin persistence; real client logout/login and
+native taint verification remain in-game checks.

@@ -283,7 +283,8 @@ end
 for _,forever in ipairs({false,true}) do
     local h=Setup(forever,false,nil)
     h:Build("Options","Shortest Path Forever",true)
-    assert(#h.rows==0 and EUIAddonSkinsDB==nil)
+    assert(EUIAddonSkinsDB==nil)
+    for _,r in ipairs(h.rows) do assert(r.text~="Skin Compass" and r.text~="Skin Journey Tracker") end
     if forever then
         local nativeSPF={trackerOpacity=63,compassOpacity=82}
         local tracker=h:AddSPF("ShortestPathForeverTracker","shortestPathTracker",{enabled=true,opacity=0})

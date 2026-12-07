@@ -623,3 +623,68 @@ jobs:
             shortestpath-nearby-release-audit.json
           retention-days: 14
           if-no-files-found: error
+
+  spf_latest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y luajit
+          python3 scripts/check_release_1_6_10_upstream.py
+  package:
+    needs: [settings, posty, rare, atlas, lfg, spf_nearby, spf_tracker, spf_compass, spf_utilities, spf_current, spf_performance, spf_latest]
+    runs-on: ubuntu-24.04
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+          python3 scripts/package.py
+          python3 scripts/check_release_1_6_10.py
+          git diff --exit-code
+      - name: Stage verified installation only
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile("EUIAddonSkins-1.6.10.zip") as z: z.extractall("/tmp/release1610-install")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: package
+        with:
+          name: EUIAddonSkins-1.6.10-RC-${{ github.sha }}
+          path: /tmp/release1610-install
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Release-1.6.10-package-manifest-${{ github.sha }}
+          path: release-1.6.10-package.json
+          retention-days: 14
+  verify_uploaded:
+    needs: package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+          python3 scripts/package.py
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/release1610-verify
+          merge-multiple: true
+      - run: python3 scripts/check_release_1_6_10.py

@@ -1,10 +1,22 @@
 -- RareScanner secure-alert cosmetics, Explorer and reversible shared Ace options.
+local benchOnly = os.getenv('RS_BENCH') == '1'
+local finalAudit = os.getenv('RS_FINAL_AUDIT') == '1'
 local enabled, combat, allocated, hookCount = true, false, 0, 0
 local errors, timers, looks, events, handlers = {}, {}, {}, {}, {}
 local menuBindings, dialogStyles=0,0
 local module, factory, fontFace, accent = nil, nil, 'EUI', 0.25
 local fontWrites, checkboxPaints, colourWrites = 0, 0, 0
+local vertexWrites, textureWrites, geometryWrites = 0, 0, 0
 local childReads, regionReads, parentReads = 0, 0, 0
+local objectCounts, scriptHooks, viewCallbacks = {}, 0, 0
+local function AuditStage(name,fn)
+ if not finalAudit then return fn() end
+ collectgarbage('collect')
+ local memory,objects,hooks=collectgarbage('count'),allocated,hookCount+scriptHooks
+ local start=os.clock();fn();local elapsed=(os.clock()-start)*1000
+ collectgarbage('collect')
+ print(string.format('RS_STAGE %s ms=%.4f retained_KiB=%.3f objects=%d hooks=%d',name,elapsed,collectgarbage('count')-memory,allocated-objects,hookCount+scriptHooks-hooks))
+end
 local ns = {IsEnabled = function() return enabled end}
 ns.RegisterSkinDefinition = function(id, fn) assert(id == 'RareScanner'); factory = fn end
 ns.RegisterModule = function(id, _, available, install) module = {id=id, available=available, install=install} end
@@ -34,6 +46,7 @@ local function Flush()
 end
 local function Object(kind, parent)
     allocated = allocated + 1
+    local objectKind = kind or "Frame"; objectCounts[objectKind] = (objectCounts[objectKind] or 0) + 1
     local f = {kind=kind or 'Frame', parent=parent, regions={}, children={}, scripts={}, shown=true, alpha=1,
         path='Native', size=13, flags='', color={0.2,0.8,0.1,1}, width=16, height=20}
     function f:GetObjectType() return self.kind end
@@ -82,15 +95,21 @@ local function Object(kind, parent)
         colourWrites=colourWrites+1; self.color[1],self.color[2],self.color[3],self.color[4]=r,g,b,a
     end
     function f:SetVertexColor(r,g,b,a)
+        vertexWrites=vertexWrites+1
         self.vertex=self.vertex or {}; self.vertex[1],self.vertex[2],self.vertex[3],self.vertex[4]=r,g,b,a
     end
     function f:SetGradientAlpha(...) self.gradient={...} end
     function f:SetRotation(v) self.rotation=v end
-    function f:SetTexture(v) self.texture=v end
+    function f:SetAtlas(v) self.atlas=v;self.texture=nil end
+    function f:SetTexture(v) textureWrites=textureWrites+1;self.texture=v end
     if kind=='Texture' then function f:GetTexture() return self.texture end end
     function f:SetTexCoord(...) self.coords={...} end
     function f:SetText(v) self.text=v end
-    function f:SetPoint(...) self.point={...} end
+    function f:GetText() return self.text end
+    function f:SetAutoFocus(v) self.autoFocus=v end
+    function f:SetFocus() self.focused=true end
+    function f:ClearFocus() self.focused=false end
+    function f:SetPoint(...) geometryWrites=geometryWrites+1;self.point={...} end
     function f:ClearAllPoints() self.point=nil end
     function f:SetAllPoints(p) self.anchor=p end
     function f:SetFrameLevel(v) self.level=v end
@@ -100,9 +119,10 @@ local function Object(kind, parent)
     function f:SetHeight(v) self.height=v end
     function f:GetWidth() return self.width end
     function f:GetHeight() return self.height end
-    function f:SetSize(w,h) self.width,self.height=w,h end
+    function f:SetSize(w,h) geometryWrites=geometryWrites+1;self.width,self.height=w,h end
     function f:GetDrawLayer() return self.layer end
     function f:IsShown() return self.shown end
+    function f:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
     function f:Show() self.shown=true; if self.scripts.OnShow then self.scripts.OnShow(self) end end
     function f:Hide() self.shown=false; if self.scripts.OnHide then self.scripts.OnHide(self) end end
     function f:IsEnabled() return self.enabled ~= false end
@@ -117,10 +137,11 @@ local function Object(kind, parent)
     function f:RegisterEvent(e) self.events=self.events or {}; self.events[e]=true end
     function f:SetScript(k, fn) self.scripts[k]=fn end
     function f:HookScript(k, fn)
+        scriptHooks = scriptHooks + 1
         local old=self.scripts[k]; self.scripts[k]=function(...) if old then old(...) end; fn(...) end
     end
     function f:CreateTexture(_,layer)
-        local t=Object('Texture'); t.layer=layer; self.regions[#self.regions+1]=t; return t
+        local t=Object('Texture'); t.parent=self; t.layer=layer; self.regions[#self.regions+1]=t; return t
     end
     function f:CreateFontString()
         local t=Object('FontString'); t.parent=self; self.regions[#self.regions+1]=t; return t
@@ -138,7 +159,18 @@ local S = {GetFont=function() return fontFace,'' end, GetAccentColor=function() 
     GetPanelColor=function() return 0.06,0.06,0.07,0.95 end, OnLooksChanged=function(fn) looks[#looks+1]=fn end}
 S.SquareIcon=function(t) t:SetTexCoord(0.08,0.92,0.08,0.92) end
 S.Font=function(f,r,g,b) assert(not combat); fontWrites=fontWrites+1; f:SetFont(fontFace, f.size, ''); if r then f:SetTextColor(r,g,b,1) end end
-S.Panel=function(f) if not f.panel then f.panel=true; f:CreateTexture(nil,'BACKGROUND') end end
+S.Panel=function(f)
+    if f.panel then return end
+    f.panel=true
+    if f.kind=='EditBox' then
+        f.input=true
+        for _,region in ipairs(f.regions) do region:SetAlpha(0) end
+        f.mapFill=f:CreateTexture(nil,'BACKGROUND');f.mapFill:SetColorTexture(S.GetPanelColor());f.mapFill:SetAllPoints(f)
+        f.mapFill.surface='panel'
+        local border=Object('Frame',f);f.mapBorder=border
+        for i=1,4 do local edge=border:CreateTexture(nil,'BORDER');edge:SetColorTexture(0.2,0.2,0.2,1) end
+    else f:CreateTexture(nil,'BACKGROUND') end
+end
 S.Inset=function(f) f.inset=true end
 S.FadeNineSlice=function(f) f.faded=true end
 S.Tab=function(f)
@@ -160,23 +192,34 @@ S.Checkbox=function(f)
     f.check=true; f.checkFill=f:CreateTexture(nil,'BACKGROUND'); f.checkHover=f:CreateTexture(nil,'HIGHLIGHT')
     f.checkBorder=Object('Frame',f)
 end
-S.Button=function(f)
+S.Button=function(f,keepKeys)
+    local keep={};for _,key in ipairs(keepKeys or {}) do keep[f[key]]=true end
+    for _,getter in ipairs({'GetNormalTexture','GetPushedTexture','GetDisabledTexture','GetHighlightTexture'}) do
+        local region=f[getter](f);if region and not keep[region] then region:SetAlpha(0) end
+    end
     f.button=true
     if not f.buttonBorder then
         f.buttonBorder=Object('Frame',f)
         for i=1,4 do local edge=f.buttonBorder:CreateTexture(nil,'BORDER'); edge.width=1; edge.height=20 end
     end
 end
-S.EditBox=function(f) f.input=true end
+S.EditBox=function(f,opts)
+    f.input=true
+    if not (opts and opts.padInput==false) or f.mapFill then return end
+    for _,region in ipairs(f.regions) do region:SetAlpha(0) end
+    f.mapFill=f:CreateTexture(nil,'BACKGROUND');f.mapFill:SetColorTexture(0.02,0.02,0.02,1);f.mapFill:SetAllPoints(f)
+    local border=Object('Frame',f)
+    for i=1,4 do border:CreateTexture(nil,'BORDER') end
+end
 S.Dropdown=function(f) f.dropdown=true end
 S.StateButtonLabel=function(f) f.stateLabel=true end
 S.PageButton=function(f,glyph) f.glyph=glyph end
 assert(loadfile('EUIAddonSkins/Widgets.lua'))('EUIAddonSkins',ns)
 
-assert(loadfile('EUIAddonSkins/Skins/RareScanner.lua'))('EUIAddonSkins',ns)
+AuditStage('definition_load',function() assert(loadfile(os.getenv('RARESCANNER_ADAPTER') or 'EUIAddonSkins/Skins/RareScanner.lua'))('EUIAddonSkins',ns) end)
 RARESCANNER_BUTTON,RSExplorerFrame=nil,nil
 assert(factory and not module)
-local before=allocated; factory(); assert(not module.available() and before==allocated)
+local before=allocated; AuditStage('register_absent',factory); assert(not module.available() and before==allocated)
 UIParent=Object('Frame')
 local function Button(parent)
     local f=Object('Button',parent); f.Text=Text(f); f.Text.color={0.9,0.9,0.9,1}
@@ -184,16 +227,30 @@ local function Button(parent)
 end
 RARESCANNER_BUTTON=Object('Button',UIParent)
 local scanner=RARESCANNER_BUTTON
+scanner:Hide()
+scanner.WantedHeart=scanner:CreateTexture(nil,'OVERLAY'); scanner.WantedHeart:SetTexture('native-wanted-heart'); scanner.WantedHeart:Hide()
+scanner.WantedBackground=scanner:CreateTexture(nil,'OVERLAY'); scanner.WantedBackground:Hide()
 scanner.protected=true; scanner.attributes={type1='macro',macrotext='/targetexact rare'}
 function scanner:SetAttribute() error('skin touched secure attributes') end
 function scanner:GetChildren() error('secure alert hierarchy traversed') end
 scanner.backdrop={edgeFile='native'}; scanner.normal=scanner:CreateTexture(nil,'BACKGROUND'); scanner.normal:SetTexture('native-paper')
 scanner.Title=Text(scanner); scanner.Title.text='Native rare title'
 scanner.CloseButton=Button(scanner)
+scanner.CloseButton:SetSize(16,16);scanner.CloseButton:SetPoint('BOTTOMRIGHT',scanner,-4,4)
+for _,key in ipairs({'normal','pushed','disabled','highlight'}) do scanner.CloseButton[key]=scanner.CloseButton:CreateTexture(nil,'ARTWORK');scanner.CloseButton[key]:SetTexture('native-close-'..key) end
 scanner.FilterEntityButton=Button(scanner); scanner.FilterEntityButton:SetNormalTexture('native-stop')
 scanner.UnFilterEntityButton=Button(scanner); scanner.UnFilterEntityButton:SetNormalTexture('native-skull')
+for i,button in ipairs({scanner.FilterEntityButton,scanner.UnFilterEntityButton}) do
+    button:SetSize(16,16);button:SetPoint('BOTTOMLEFT',scanner,5,5)
+    button.normal:SetTexCoord(i==1 and 0 or 0.36,i==1 and 0.3 or 0.65,0,0.3)
+    button.pushed=button:CreateTexture(nil,'ARTWORK');button.pushed:SetTexture(i==1 and 'native-stop-pressed' or 'native-go-pressed')
+    button.pushed:SetTexCoord(i==1 and 0 or 0.36,i==1 and 0.3 or 0.65,0.65,0.95)
+    button.disabled=button:CreateTexture(nil,'ARTWORK');button.disabled:SetTexture('template-disabled-x')
+    button.highlight=button:CreateTexture(nil,'HIGHLIGHT');button.highlight:SetTexture('template-decorative-glow')
+end
 for _,k in ipairs({'PreviousButton','NextButton'}) do
     scanner[k]=Object('Frame',scanner); scanner[k]:SetSize(32,32); scanner[k].Texture=scanner[k]:CreateTexture(nil,'ARTWORK')
+    scanner[k].HighlightTexture=scanner[k]:CreateTexture(nil,'HIGHLIGHT');scanner[k].HighlightTexture:SetTexture('native-blue-arrow')
     scanner[k].scripts.OnMouseDown=function() return 'native-navigation' end
 end
 scanner.ModelView=Object('PlayerModel',scanner); scanner.ModelView.displayID=123
@@ -243,7 +300,7 @@ explorer.RareNPCList=Object('Frame',explorer)
 explorer.RareNPCList.scrollBox=Object('Frame',explorer.RareNPCList)
 explorer.RareNPCList.scrollBar=Object('Frame',explorer.RareNPCList)
 local listView={}
-function listView:RegisterCallback(event,fn,owner) assert(event=='OnInitializedFrame' and not self.fn); self.fn,self.owner=fn,owner end
+function listView:RegisterCallback(event,fn,owner) assert(event=='OnInitializedFrame' and not self.fn); self.fn,self.owner=fn,owner; viewCallbacks=viewCallbacks+1 end
 function explorer.RareNPCList.scrollBox:GetView() return self.view end
 function explorer.RareNPCList:Initialize() self.scrollBox.view=listView; return 'native-list-init' end
 local row=Object('Button',explorer.RareNPCList.scrollBox)
@@ -274,6 +331,38 @@ function explorer:Initialize() return 'native-explorer' end
 local loot=Object('Frame',explorer.RareInfo); loot.Icon=loot:CreateTexture(); loot.Icon:SetTexture('native-item')
 loot.IconOverlay=loot:CreateTexture(); loot.IconOverlay.color={1,0.1,0.1,1}
 explorer.lootItemsPool={EnumerateActive=function() return next,{[loot]=true},nil end}
+
+-- Source-owned controls absent from the earlier Retail-shaped fixture.
+local sort=Button(explorer.RareNPCList);explorer.RareNPCList.OrderByDropDown=sort
+sort.SetupMenu=function() return 'native-sort-setup' end
+sort.OnMenuOpened=function() return 'native-sort-opened' end
+sort.nativeArt=sort:CreateTexture(nil,'BACKGROUND');sort.nativeArt:SetTexture('native-bronze')
+filters.WantedButton=Button(filters);filters.WantedButton.Heart=filters.WantedButton:CreateTexture(nil,'OVERLAY')
+filters.WantedButton.Heart:SetTexture('native-heart')
+filters.ToggleLootButton=Button(filters);filters.ToggleLootButton.Arrow=filters.ToggleLootButton:CreateTexture(nil,'OVERLAY')
+filters.ToggleLootButton.Arrow:SetTexture('native-back-arrow')
+explorer.RareLoot=Object('Frame',explorer)
+local rareLoot=explorer.RareLoot
+rareLoot.background=rareLoot:CreateTexture(nil,'BACKGROUND');rareLoot.background:SetTexture('native-tauren-art')
+rareLoot.FilterDropDown=Button(rareLoot);rareLoot.FilterDropDown.SetupMenu=function() end
+rareLoot.FilterDropDown.OnMenuOpened=function() end
+rareLoot.FilterAllCheck=NativeCheck(rareLoot)
+rareLoot.scrollBox=Object('Frame',rareLoot)
+local lootView={RegisterCallback=listView.RegisterCallback}
+rareLoot.scrollBox.GetView=function() return lootView end
+local lootRow=Button(rareLoot.scrollBox);lootRow.Icon=lootRow:CreateTexture(nil,'ARTWORK')
+lootRow.Icon:SetTexture('native-loot-icon');lootRow.Name=lootRow.Text;lootRow.Name.color={0.1,0.5,1,1}
+lootRow.BG=lootRow:CreateTexture(nil,'BACKGROUND');lootRow.Highlight=lootRow:CreateTexture(nil,'HIGHLIGHT')
+lootRow.FilterCheck=NativeCheck(lootRow);lootRow.Upgrade=lootRow:CreateTexture(nil,'OVERLAY')
+function rareLoot.scrollBox:ForEachFrame(fn) fn(lootRow) end
+function rareLoot:Initialize() return 'native-loot-list' end
+function rareLoot:OnElementInitialize(r) return 'native-loot-row' end
+-- Native compositor rows may be parented below owned controls. Their layout
+-- and fonts must not enter the generic widget scanner.
+local managed=Button(sort)
+function managed:GetElementDescription() return {} end
+local nativeManagedFont=managed.Text.path
+
 local gui={Release=function(_,widget) if widget.OnRelease then widget:OnRelease() end; widget.frame:Hide(); widget.frame:SetParent(UIParent); return 'native-release' end}
 local dialog={OpenFrames={},BlizOptions={['RareScanner General']={}}}
 function dialog:FeedGroup(id,_,container) self.feeds=(self.feeds or 0)+1; return 'native-feed',container,id end
@@ -297,8 +386,213 @@ LibStub=function(id,silent)
     assert(silent)
     if id=='AceConfigRegistry-3.0' then return registry elseif id=='AceConfigDialog-3.0' then return dialog elseif id=='AceGUI-3.0' then return gui elseif id=='LibDialog-1.0RS' then return libDialog elseif id=='AceAddon-3.0' then return {GetAddon=function(_,id,quiet) assert(id=='RareScanner' and quiet); return targetApp end} end
 end
+local mapSearchTest=assert(loadfile('tests/rarescanner_map_search_fixture.lua'))()({
+ Object=Object,S=S,app=targetApp,bench=benchOnly,
+ combat=function(value) combat=value end,enabled=function(value) enabled=value end,
+ recover=function() module.refresh();Flush() end,
+ counts=function() return {objects=allocated,hooks=hookCount+scriptHooks,children=childReads,regions=regionReads,fonts=fontWrites,textures=textureWrites,geometry=geometryWrites} end
+})
 RSLootMixin={AddItem=function(self,id) self.itemID=id; return 'native-item' end}
-assert(module.available()); module.install(S,module); Flush()
+local alertGeometry,alertScripts={},{}
+for _,key in ipairs({'CloseButton','FilterEntityButton','UnFilterEntityButton','PreviousButton','NextButton'}) do
+ local f=scanner[key];alertGeometry[key]={f.width,f.height,f.point};alertScripts[key]=f.scripts.OnClick or f.scripts.OnMouseDown
+end
+local secretUV={}
+local nativeUVReads=0
+local secretBefore=issecretvalue
+local getCoordsBefore=scanner.UnFilterEntityButton.normal.GetTexCoord
+scanner.UnFilterEntityButton.normal.GetTexCoord=function() nativeUVReads=nativeUVReads+1;return secretUV,0.65,0,0.3 end
+issecretvalue=function(value) return value==secretUV end
+assert(module.available()); AuditStage('cold_activation',function() module.install(S,module); Flush() end)
+if finalAudit then AuditStage('first_open',function() scanner:ShowButton();explorer:Show();Flush() end) end
+mapSearchTest.run()
+issecretvalue=secretBefore
+scanner.UnFilterEntityButton.normal.GetTexCoord=getCoordsBefore
+if not benchOnly then
+ for key,geometry in pairs(alertGeometry) do
+  local f=scanner[key]
+  assert(f.width==geometry[1] and f.height==geometry[2] and f.point==geometry[3],'native alert geometry changed: '..key)
+  assert((f.scripts.OnClick or f.scripts.OnMouseDown)==alertScripts[key],'native alert action replaced')
+ end
+ local off='Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-invisible.png'
+ local on='Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-visible.png'
+ local EUI=_G.EllesmereUI
+ off=EUI and EUI.EYE_INVISIBLE_ICON or off;on=EUI and EUI.EYE_VISIBLE_ICON or on
+ assert(scanner.FilterEntityButton.normal.texture==off,'No more notifications must use visibility-off artwork')
+ assert(scanner.UnFilterEntityButton.normal.texture==on,'Restore notifications must use visibility-on artwork')
+ assert(nativeUVReads==0,'modern owned artwork must not read inherited sprite UVs')
+ for _,button in ipairs({scanner.FilterEntityButton,scanner.UnFilterEntityButton}) do
+  local path=button==scanner.FilterEntityButton and off or on
+  for i,region in ipairs({button.normal,button.pushed,button.disabled}) do
+   assert(region.texture==path and region.width==10 and region.height==10 and region.coords[1]==0 and region.coords[2]==1)
+   assert(region.vertex[1]==accent and region.vertex[4]==(i==3 and 0.35 or i==2 and 1 or 0.8))
+  end
+ end
+
+ assert(scanner.CloseButton.normal.atlas=='uitools-icon-close' and scanner.CloseButton.normal.width==10)
+ assert(not scanner.CloseButton.closeGlyph and not scanner.FilterEntityButton.buttonBorder,'duplicate alert chrome allocated')
+ assert(scanner.CloseButton.pushed.vertex[4]==1 and scanner.CloseButton.disabled.vertex[4]==0.35)
+
+ assert(scanner.NextButton.HighlightTexture.alpha==1 and scanner.NextButton.HighlightTexture.texture==scanner.NextButton.Texture.texture)
+end
+
+if not benchOnly then
+ assert(not scanner:IsShown(), 'skin exposed the native hidden startup alert')
+ for _,r in ipairs(scanner.regions) do assert(not r:IsVisible(),'alert background escaped hidden parent') end
+ assert(scanner.WantedHeart.alpha==1 and not scanner.WantedHeart:IsShown(),'wanted state was erased')
+ assert(managed.Text.path==nativeManagedFont and not managed.button,'generic traversal styled a compositor row')
+ assert(sort.dropdown and sort.nativeArt.alpha==0 and sort.popupOwner,'sort dropdown was missed')
+ assert(rareLoot.FilterDropDown.dropdown and rareLoot.FilterAllCheck.checked,'loot filter controls missed')
+ assert(rareLoot.background.alpha==0 and lootView.fn and lootRow.Name.color[3]==1,'loot panel/semantic colour changed')
+ assert(filters.WantedButton.Heart.alpha==1 and filters.ToggleLootButton.Arrow.alpha==1,'semantic action artwork faded')
+ assert(sort.scripts.OnClick()=='native-action' and rareLoot:Initialize()=='native-loot-list')
+end
+local auditStop,auditGo
+local sourceDir=os.getenv('RARESCANNER_SOURCE')
+local sourceClient=os.getenv('RS_SOURCE_CLIENT') or 'Forever'
+if sourceDir then
+ local file=assert(io.open(sourceDir..'/'..sourceClient..'/RareScanner.lua')); local actual=file:read('*a');file:close()
+ local body=assert(actual:gsub('\r\n','\n'):match('(function scanner_button:HideButton%(%)%s.-\nend)'))
+ local savedHide=scanner.HideButton
+ local modelClears=0
+ scanner.ModelView.ClearModel=function() modelClears=modelClears+1 end
+ assert(load(body,'@upstream/HideButton','t',{scanner_button=scanner,InCombatLockdown=InCombatLockdown}))()
+ scanner:Show();combat=false;scanner:HideButton();assert(not scanner:IsShown() and modelClears==1)
+ combat=true;scanner:Show();scanner:HideButton();assert(scanner:IsShown() and scanner.pendingToHide)
+ combat=false;scanner:HideButton();assert(not scanner:IsShown())
+ scanner.HideButton=savedHide
+ print('SOURCE PASS: actual '..sourceClient..' HideButton visibility and native combat deferral')
+ -- The four-radio OrderBy/filter contracts below are Forever-specific.
+ -- Retail has a different Explorer schema; do not substitute its methods.
+ if sourceClient~='Forever' then
+  local file=assert(io.open(sourceDir..'/Forever/RareScanner.lua'));actual=file:read('*a');file:close()
+ end
+ local file=assert(io.open(sourceDir..'/Forever/RSExplorerMixin.lua'));local source=file:read('*a'):gsub('\r\n','\n');file:close()
+ local setup=assert(source:match('(local orderByValues%s*=.-)\nend'))
+ local constants={EXPLORER_ORDER_BY_NPC_LEVEL=1,EXPLORER_ORDER_BY_ALPHABETICALLY=2,EXPLORER_ORDER_BY_MISSING_COLLECTIBLE=3,EXPLORER_ORDER_BY_FAVOURITE=4}
+ local selected,radioRows=1,{}
+ sort.SetSelectionTranslator=function(_,fn) sort.translator=fn end
+ sort.SetupMenu=function(_,fn)
+  fn(sort,{CreateRadio=function(_,label,isSelected,response,data)
+   radioRows[#radioRows+1]={label=label,isSelected=isSelected,response=response,data=data}
+  end})
+ end
+ explorer.RareNPCList.dataProvider={SetSortComparator=function(_,fn) assert(fn=='native-comparator') end}
+ assert(load(setup,'@upstream/OrderBy','t',{self=explorer.RareNPCList,RSConstants=constants,
+  AL=setmetatable({},{__index=function(_,k) return k end}),
+  RSConfigDB={GetExplorerOrderBy=function() return selected end,SetExplorerOrderBy=function(v) selected=v end},
+  GetOrderByComparator=function() return 'native-comparator' end,ipairs=ipairs}))()
+ assert(#radioRows==4 and radioRows[1].isSelected(1))
+ radioRows[2].response(2);assert(selected==2 and radioRows[2].isSelected(2))
+ assert(sort.translator({text='Native selected label'}):find('Native selected label',1,true))
+
+ local oldStop,oldGo=scanner.FilterEntityButton.scripts.OnClick,scanner.UnFilterEntityButton.scripts.OnClick
+ local priorID,priorAtlas=scanner.entityID,scanner.atlasName
+ local default,filtered,refreshes='worldmap',{},0
+ local env=setmetatable({scanner_button=scanner,
+  RSConstants={ENTITY_FILTER_WORLDMAP='worldmap',ENTITY_FILTER_ALL='all',IsNpcAtlas=function(a) return a=='npc' end},
+  RSConfigDB={GetDefaultNpcFilter=function() return default end,SetNpcFiltered=function(id,mode) filtered[id]=mode or 'default' end,
+   DeleteNpcFiltered=function(id) filtered[id]=nil end},
+  RSLogger={PrintMessage=function() end},AL={ENTITY_FILTERED='%s filtered'},RSMinimap={RefreshAllData=function(all) assert(all);refreshes=refreshes+1 end}
+ },{__index=_G})
+ for _,name in ipairs({'FilterEntityButton','UnFilterEntityButton'}) do
+  local a=assert(actual:find('scanner_button.'..name..':SetScript("OnClick"',1,true))
+  local b=assert(actual:find('scanner_button.'..name..':SetScript("OnEnter"',a,true))
+  assert(load(actual:sub(a,b-1),'@upstream/'..name..'-click','t',env))()
+ end
+ local stop,go=scanner.FilterEntityButton.scripts.OnClick,scanner.UnFilterEntityButton.scripts.OnClick
+ auditStop,auditGo=stop,go
+ scanner.entityID=17075;scanner.atlasName='npc'
+ for _,mode in ipairs({'worldmap','alerts'}) do
+  default=mode
+  local stopArt,goArt=scanner.FilterEntityButton.normal.texture,scanner.UnFilterEntityButton.normal.texture
+  stop(scanner.FilterEntityButton)
+  assert(scanner.FilterEntityButton.normal.texture==stopArt and scanner.UnFilterEntityButton.normal.texture==goArt,'native filtering overwrote cosmetic artwork')
+  assert(filtered[17075]==(mode=='worldmap' and 'all' or 'default'))
+  assert(scanner.UnFilterEntityButton:IsShown() and not scanner.FilterEntityButton:IsShown())
+  module.refresh()
+  assert(scanner.FilterEntityButton.scripts.OnClick==stop and scanner.UnFilterEntityButton.scripts.OnClick==go)
+  go(scanner.UnFilterEntityButton)
+  assert(scanner.FilterEntityButton.normal.texture==stopArt and scanner.UnFilterEntityButton.normal.texture==goArt,'native restoration overwrote cosmetic artwork')
+  assert(filtered[17075]==nil and scanner.FilterEntityButton:IsShown() and not scanner.UnFilterEntityButton:IsShown())
+ end
+ scanner.entityID=nil;stop(scanner.FilterEntityButton);go(scanner.UnFilterEntityButton)
+ assert(next(filtered)==nil and refreshes==2)
+ scanner.entityID,scanner.atlasName=priorID,priorAtlas
+ scanner.FilterEntityButton.scripts.OnClick,scanner.UnFilterEntityButton.scripts.OnClick=oldStop,oldGo
+ print('SOURCE PASS: actual Forever filter/unfilter callbacks preserve both NPC filter modes, visibility, refresh and nil-entity guards')
+ print('SOURCE PASS: actual Forever HideButton and four-radio OrderBy constructor/selection')
+
+end
+if os.getenv('RS_BENCH') then
+ if finalAudit then
+  assert(explorer.RareNPCList:Initialize()=='native-list-init')
+  assert(custom:Initialize()=='native-group-init')
+  assert(rareLoot:Initialize()=='native-loot-list')
+ end
+ print(string.format('RS_INVENTORY frames=%d textures=%d fonts=%d hooks=%d view_callbacks=%d',allocated-(objectCounts.Texture or 0)-(objectCounts.FontString or 0),objectCounts.Texture or 0,objectCounts.FontString or 0,hookCount+scriptHooks,viewCallbacks))
+ local function measure(name,fn)
+  fn();collectgarbage('collect')
+  local mem=collectgarbage('count');local a,h,c,r,w,p,v,tw,gw=allocated,hookCount+scriptHooks,childReads,regionReads,fontWrites,colourWrites,vertexWrites,textureWrites,geometryWrites
+  local start=os.clock();for i=1,1000 do fn(i) end;local elapsed=(os.clock()-start)*1000
+  collectgarbage('collect')
+  print(string.format('RS_BENCH %s ms=%.3f retained_KiB=%.3f objects=%d hooks=%d children=%d regions=%d fonts=%d colours=%d vertices=%d textures=%d geometry=%d',
+   name,elapsed,collectgarbage('count')-mem,allocated-a,hookCount+scriptHooks-h,childReads-c,regionReads-r,fontWrites-w,colourWrites-p,vertexWrites-v,textureWrites-tw,geometryWrites-gw))
+  if finalAudit then
+   assert(allocated==a and hookCount+scriptHooks==h,'audit workload accumulated UI objects/hooks: '..name)
+   collectgarbage('collect');collectgarbage('stop')
+   local gross=collectgarbage('count')
+   for i=1,100 do fn(i) end
+   gross=collectgarbage('count')-gross
+   collectgarbage('restart');collectgarbage('collect')
+   print(string.format('RS_ALLOC %s cycles=100 noGC_KiB=%.3f',name,gross))
+  end
+ end
+ measure('map_reopen_search_tooltip',mapSearchTest.cycle)
+ measure('warm_alert_explorer',function() scanner:ShowButton();explorer:Show() end)
+ measure('pooled_loot_row',function() rareLoot:OnElementInitialize(lootRow); if lootView.fn then lootView.fn(lootView.owner,lootRow) end end)
+ measure('theme',function() module.refresh() end)
+ if finalAudit then
+  local list=Object('Frame',UIParent);list.dropdown=filters.ContinentDropDown
+  function list:GetOwnerRegion() return self.dropdown end
+  local desc={IsRadio=function() return true end}
+  function desc:AddInitializer(fn) self.fn=fn;self.count=(self.count or 0)+1 end
+  local item=Object('Button',list)
+  function item:GetElementDescription() return desc end
+  item.leftTexture1=item:CreateTexture(nil,'ARTWORK');item.leftTexture1:SetTexture('native-radio')
+  item.leftTexture2=item:CreateTexture(nil,'ARTWORK');item.leftTexture2:SetTexture('native-mark')
+  function list:EnumerateElementDescriptions(fn) fn(nil,desc) end
+  explorerMenuManager.list=list
+  measure('owned_menu_open_close',function() list:Show();explorerMenuManager:OpenMenu();list:Hide() end)
+  assert(desc.count==1,'menu initializer accumulated')
+  explorerMenuManager.list=nil
+  measure('warm_alert_only',function() scanner:ShowButton();scanner:Hide() end)
+  measure('warm_explorer_only',function() explorer:Show();explorer:Hide() end)
+  measure('rare_row_refresh',function() explorer.RareNPCList:OnElementInitialize(row); if listView.fn then listView.fn(listView.owner,row) end end)
+  if auditStop then
+   measure('native_filter_restore',function()
+    scanner.entityID=17075;scanner.atlasName='npc'
+    auditStop(scanner.FilterEntityButton);auditGo(scanner.UnFilterEntityButton)
+   end)
+  end
+  measure('combat_recovery',function()
+   combat=true;module.refresh();combat=false
+   for _,event in ipairs(events) do if event.events and event.events.PLAYER_REGEN_ENABLED then event.scripts.OnEvent(event,'PLAYER_REGEN_ENABLED') end end
+  end)
+  measure('alternating_theme_2000',function()
+   for i=1,2 do accent=accent==0.25 and 0.75 or 0.25;module.refresh() end
+  end)
+  enabled=false
+  measure('disabled_callbacks',function() module.refresh();scanner:ShowButton();explorer:Show() end)
+  enabled=true
+ end
+ explorer:Hide();scanner:Hide()
+ measure('closed_addon_event',function()
+  for _,e in ipairs(events) do if e.events and e.events.ADDON_LOADED then e.scripts.OnEvent(e,'ADDON_LOADED','Unrelated') end end
+ end)
+end
+if finalAudit then assert(#errors==0,table.concat(errors,'\\n'));return end
+
 assert(#errors==0 and rowPasses==0, 'cold Explorer must not iterate ScrollBoxes without a view')
 assert(not listView.fn and not groupView.fn, 'callbacks must wait for native views')
 assert(explorer.RareNPCList:Initialize()=='native-list-init')
@@ -321,17 +615,23 @@ end
 local mainFill=AlertFill(scanner)
 local previousFill,nextFill=AlertFill(scanner.PreviousButton),AlertFill(scanner.NextButton)
 assert(mainFill and previousFill and nextFill)
-assert(mainFill.color[4]==.8 and previousFill.color[4]==.8 and nextFill.color[4]==.8)
+local navWeight=previousFill.color[4]/mainFill.color[4]
+assert(mainFill.color[4]==.8 and nextFill.color[4]==.8*navWeight)
+if not benchOnly then
+ assert(navWeight==0.55 and previousFill.point[5]==4,'navigation fill must be lower contrast and inset vertically')
+ assert(AlertFill(scanner.CloseButton).color[4]==.8*0.55)
+ assert(scanner.CloseButton.highlight.color[4]==.06*.8)
+end
 assert(scanner.alpha==1 and scanner.Title.alpha==1 and scanner.ModelView.alpha==1,'background opacity faded alert content')
 assert(scanner.NextButton.width==32 and nextFill.point[4]==-4,'native navigation hit width changed')
-assert(scanner.NextButton.Texture.width==16 and scanner.NextButton.Texture.height==12)
+assert(scanner.NextButton.Texture.width==(benchOnly and scanner.NextButton.Texture.width or 14) and scanner.NextButton.Texture.height==(benchOnly and scanner.NextButton.Texture.height or 10))
 local opacity=displayOptions.args.euiAddonSkinsBackgroundOpacity
 assert(opacity and opacity.type=='range' and opacity.min==0 and opacity.max==100 and opacity.get()==80)
 assert(displayOptions.args.scale==nativeScale and nativeScale.get()==1,'native display settings replaced')
 local oc,orr,oa,oh,of=childReads,regionReads,allocated,hookCount,fontWrites
 for _,value in ipairs({0,25,50,80,100}) do
     opacity.set(nil,value)
-    assert(mainFill.color[4]==value/100 and previousFill.color[4]==value/100 and nextFill.color[4]==value/100)
+    assert(mainFill.color[4]==value/100 and previousFill.color[4]==value/100*navWeight and nextFill.color[4]==value/100*navWeight)
 end
 assert(childReads==oc and regionReads==orr and allocated==oa and hookCount==oh and fontWrites==of,'opacity drag scanned or rebuilt UI')
 assert(scanner.alpha==1 and scanner.Title.alpha==1 and scanner.ModelView.alpha==1)
@@ -340,7 +640,7 @@ opacity.set(nil,150);assert(opacity.get()==100)
 opacity.set(nil,-5);assert(opacity.get()==0)
 combat=true;opacity.set(nil,35);assert(mainFill.color[4]==0,'combat touched secure alert cosmetics')
 combat=false;for _,event in ipairs(events) do if event.events and event.events.PLAYER_REGEN_ENABLED then event.scripts.OnEvent(event,'PLAYER_REGEN_ENABLED') end end
-Flush();assert(mainFill.color[4]==.35 and previousFill.color[4]==.35)
+Flush();assert(mainFill.color[4]==.35 and previousFill.color[4]==.35*navWeight)
 local savedOpacity=displayOptions.args.euiAddonSkinsBackgroundOpacity
 for _=1,10 do assert(targetApp:SetupOptions()=='native-setup') end
 assert(displayOptions.args.euiAddonSkinsBackgroundOpacity==savedOpacity and registry.notifications==1,'settings insertion duplicated')
@@ -362,7 +662,7 @@ assert(childReads==ac and regionReads==ar and allocated==aa and hookCount==ah an
     'warm opacity slider updates must remain cosmetic and constant-size')
 opacity.set(nil,80)
 assert(scanner.ModelView.displayID==123 and scanner.CloseButton.scripts.OnClick()=='native-action')
-assert(scanner.FilterEntityButton.normal.texture=='native-stop' and scanner.NextButton.scripts.OnMouseDown()=='native-navigation')
+assert(scanner.NextButton.scripts.OnMouseDown()=='native-navigation')
 assert(explorer.Border.art.alpha==0 and explorer.RareInfo.Mounts.Texture.alpha==1)
 assert(row.Name.color[1]==1 and row.Name.color[2]==0.1 and row.Selected.shown==false and row.MountTexture.texture=='native-collectible')
 assert(listView.fn and explorer.RareNPCList.scrollBar.scroll and loot.Icon.coords[1]==0.08 and loot.IconOverlay.color[2]==0.1)
@@ -405,6 +705,17 @@ explorerMenuManager.list=menuList
 assert(explorerMenuManager:OpenMenu()=='native-menu')
 assert(menuRow.leftTexture2.width==7 and menuRow.leftTexture2.color[1]==accent and not menuRow.leftTexture2:IsShown())
 assert(menuRow.arrow.texture:find('eui%-arrow%-right'))
+
+if not benchOnly then
+ for _,launcher in ipairs({sort,rareLoot.FilterDropDown}) do
+  menuList:Hide();menuList.dropdown=launcher;menuList:Show()
+  local width,height=menuRow.width,menuRow.height
+  explorerMenuManager:OpenMenu()
+  assert(menuRow.leftTexture2.width==7 and menuRow.width==width and menuRow.height==height)
+  assert(menuRow.GetElementDescription()==desc and not menuRow.leftTexture2:IsShown())
+ end
+ menuList:Hide();menuList.dropdown=filters.ContinentDropDown;menuList:Show();explorerMenuManager:OpenMenu()
+end
 -- A native response clears cosmetics and runs the appended initializer again.
 menuRow.leftTexture1:SetTexture('native-radio-circle');menuRow.leftTexture2:SetTexture('native-radio-mark')
 for _,fn in ipairs(desc.initializers) do fn(menuRow,desc,menuList) end
@@ -621,6 +932,10 @@ action:SetDisabled(false)
 check:SetDisabled(false)
 accent=0.75; fontFace='EUI-new'; for _,fn in ipairs(looks) do fn() end; Flush()
 assert(row.Name.path=='EUI-new' and row.Name.color[2]==0.1 and check.check.color[1]==0.75)
+if not benchOnly then
+ assert(scanner.FilterEntityButton.normal.vertex[1]==accent and scanner.UnFilterEntityButton.normal.vertex[1]==accent,'notification glyphs missed live accent')
+ assert(scanner.FilterEntityButton.pushed.vertex[4]==1 and scanner.UnFilterEntityButton.disabled.vertex[4]==0.35)
+end
 combat=true
 local oldCalls=fontWrites; module.refresh(); scanner:ShowButton(); listView.fn(listView.owner,newRow); Flush()
 assert(fontWrites==oldCalls,'combat styling occurred')
@@ -633,5 +948,7 @@ assert(gui:Release(action)=='native-release' and check.text.path=='Native' and a
 action:SetDisabled(false); action.text:SetTextColor(0.2,0.3,0.4,1); assert(action.text.color[1]==0.2)
 local objects=allocated; module.refresh(); scanner:ShowButton(); explorer:Show(); Flush(); assert(allocated==objects)
 assert(#errors==0,table.concat(errors,'\n'))
+enabled=true; combat=false; module.refresh(); Flush()
+assert(loadfile("tests/settings_coverage.lua"))()("RareScanner", ns, module, Flush)
 RARESCANNER_BUTTON,RSExplorerFrame,RSLootMixin=nil,nil,nil
 print('PASS: RareScanner secure alert/Explorer, page activation after Ace replacement, LSM sound menus/scrollbars, keybindings, native actions/pool restoration, themes/combat/disable')

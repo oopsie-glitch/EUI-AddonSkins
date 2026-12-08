@@ -92,6 +92,7 @@ end
 options[#options].func()
 assert(EUIAddonSkinsDB.kiwiFarm==nil and EUIAddonSkinsDB.other.preserved)
 assert(settings.get("useEUIFont") and text.path=="eui-third")
+assert(loadfile("tests/settings_coverage.lua"))()("KiwiFarm", ns, context.module, nil)
 for _, key in ipairs(keys) do _G[key]=original[key] end
 print("PASS: KiwiFarm native and centralized settings, font ownership, no repeated writes, and reset")
 end

@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.7.0
+
+### New integration
+
+- Added WoW Forever support for Shortest Path Forever: Nearby Services, Journey Tracker, Compass, Journey Stops and Farming Tour. These are five modules within one addon; the direction arrow remains native.
+- Journey Tracker and Compass have independent EUI background-opacity controls, both defaulting to 0%. Native Shortest Path settings remain independent.
+
+### Native EllesmereUI settings
+
+- Added an integrated AddonSkins settings section with native controls and settings search.
+- Preserved existing preferences, defaults and compatibility menus. Individual skin activation toggles remain under Blizzard Skins+ → Window Skins → Third-Party Addons.
+
+### Improvements and fixes
+
+- Refined RareScanner Explorer, owned filter menus, alert controls, notification icons and world-map search while preserving native colors and alert behavior.
+- Preserved Posty Forever's native text and mail-processing colors. Updated Quick Attach item slots with clean square borders and visible icons, without dark overlays.
+- Fixed opaque decoration overlays on AtlasLoot Classic dropdowns and footer controls. Forever Bronze and Atlas Nav remain native.
+- Expanded LFG Forever 2.12.0 Filters and Raid Manager styling, including correct initial checkbox indicators and preserved raid-assignment graphics and interactions.
+
+### Compatibility and known limitations
+
+- Supports Retail and WoW Forever where the target addon supports that client.
+- LFG dropdown fields may briefly show their native copper border.
+- Some first Farming Tour openings may require `/euiskins refresh`; the compass may briefly appear native during lazy initialization.
+- RareScanner's previously reported startup rectangle is currently not reproducible and is not claimed fixed.
+- The current ForeverCore version creates native notification frames on Journey Stops reopening, equally with and without this skin. The integration does not add to that object growth.
+
+Thanks to the original addon authors and contributors, including **goldenpipes**.
+
 ## 1.6.9 — Posty Forever and compatibility improvements
 
 - Added Posty Forever styling for batch mail controls, Black Book and filter menus, Quick Attach, Quick Recipients, forwarding and copy windows.

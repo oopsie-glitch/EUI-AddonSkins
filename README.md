@@ -47,6 +47,7 @@ EllesmereUI skins for World of Warcraft addons.
 - RCLootCouncil
 - RestedXP Guides
 - Scrap
+- Shortest Path Forever (Nearby Services, optional Journey Tracker, Compass, Journey Stops and Farming; WoW Forever)
 - SimulationCraft
 - Spy
 - Talent Loadout Manager
@@ -69,7 +70,9 @@ Install the addons you want to skin separately. Client support varies by target 
 
 Toggle individual skins in **Blizzard Skins+ > Window Skins > Third-Party Addons**.
 
-Open **Options > AddOns > EUI AddonSkins** for a searchable list of active configurable addons. The panel shows only the controls each integration supports. **Legacy options** remains available for the original shared page.
+Open **EllesmereUI > AddonSkins** (or `/euiskins settings`) for native EUI settings and integrated search. **Setup** contains the collection switch and compatibility access. **Addon Options** groups active integrations into **Meters and Alerts**, **Guides and Tools**, **DBM**, and **Shortest Path Forever**. Individual skin toggles stay under Blizzard Skins+.
+
+Older EUI versions without the public Plugin API retain **Options > AddOns > EUI AddonSkins** and the original menus. The fallback canvas is also available from Setup. Both interfaces use the same saved settings; opening or searching them does not reset preferences.
 
 - Details! exposes **Legacy Details! Styling**, the older automatic meter styling method, separately from Tiny Threat and menus/options. Fresh defaults are Off / Off / On; saved preferences are preserved. Use the meter settings icon or `/euidetails` for quick access. The optional native **Addonskins EUI** skin is selected only through **Details! > Options > Skins > Skin Selection** and does not require legacy styling.
 - Spy offers Automatic, EUI Standard and EUI Forever, decorative background opacity and Reset Appearance. Use its right-click **EUI AddonSkins** menu or `/euispy` for quick access. The Forever look requires the supported Forever client and EUI appearance API.
@@ -81,6 +84,7 @@ Skins follow EUI's theme and accent settings. Run `/reload` after disabling a sk
 ## Commands
 
 - `/euiskins` — show version and skin status.
+- `/euiskins settings` — open the native AddonSkins section, with a compatibility fallback.
 - `/euiskins on` or `/euiskins off` — enable or disable the collection; then `/reload`.
 - `/euiskins refresh` — refresh loaded skins.
 - `/euiskins diagnostics` — show copyable target and activation status.
@@ -95,7 +99,7 @@ ItemRack’s secure equipment buttons and Attune’s quest graph/map retain thei
 
 PallyPower support targets the Forever beta layout. Its original lock button, secure actions, status colours and native layout are preserved.
 
-DBM timer and range/radar/info appearance can be adjusted through **Skin Options** beside its options window. DBM controls positioning, size and spacing; encounter warning colours and behaviour remain native.
+DBM timer and range/radar/info appearance can be adjusted under **AddonSkins > Addon Options > DBM**, or through **Skin Options** beside its options window (the original panel remains the compatibility fallback). DBM controls positioning, size and spacing; encounter warning colours and behaviour remain native.
 
 ## Development
 
@@ -116,3 +120,5 @@ EUI AddonSkins integrates with EllesmereUI's public skinning API. EllesmereUI an
 ## Addon authors
 
 If you are an addon author and have any concerns regarding an EUI AddonSkins integration, please contact me through CurseForge or GitHub.
+
+Shortest Path Forever offers independent Journey Tracker and Compass EUI background opacity (both default 0%), their existing module appearance switches, and shared Journey Stops/Farming window opacity. Native SPF backgrounds and preferences remain independent. Direction Arrow stays native. Certain first Farming Tour openings may require `/euiskins refresh`.

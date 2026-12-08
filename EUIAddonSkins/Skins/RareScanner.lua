@@ -10,11 +10,13 @@ end, function(S, module)
     local pooledButtons, dropdownArrows, closeGlyphs, nativeChecks, pooledThumbs = {}, {}, {}, {}, {}
     local fills, skinArt, tracks, arrows, labels = {}, {}, {}, {}, {}
     local lifts, views = {}, {}
-    local alertBackgrounds, alertHovers = {}, {}
+    local wantedArt, backArt = {"Heart"}, {"Arrow"}
+    local alertBackgrounds, alertHovers, alertWeights = {}, {}, {}
+    local alertFilterGlyphs = {}
     local optionGroups, libraryHooks, mediaRecords = {}, {}, {}
     local explorerControls, menuContexts, menuMarks = {}, setmetatable({}, {__mode = "k"}), {}
     local generation, waiting, applying = 1, false, false
-    local Walk, PaintWidget, Refresh, Pullout, Options, BindGroup, MediaPopup, ExplorerControls, ExplorerMenu
+    local Walk, PaintWidget, Refresh, Pullout, Options, BindGroup, MediaPopup, ExplorerControls, ExplorerMenu, MapSearch
     local events = CreateFrame("Frame")
     events:RegisterEvent("PLAYER_REGEN_ENABLED")
     events:RegisterEvent("ADDON_LOADED")
@@ -33,7 +35,7 @@ end, function(S, module)
         if not Ready() then return end
         local opacity = BackgroundOpacity()
         local r, g, b = S.GetPanelColor()
-        for _, texture in pairs(alertBackgrounds) do texture:SetColorTexture(r, g, b, opacity) end
+        for host, texture in pairs(alertBackgrounds) do texture:SetColorTexture(r, g, b, opacity * (alertWeights[host] or 1)) end
         for _, texture in pairs(alertHovers) do texture:SetColorTexture(1, 1, 1, 0.06 * opacity) end
     end
     local function GetOpacity()
@@ -81,6 +83,8 @@ end, function(S, module)
         return kind == "PlayerModel" or kind == "ModelScene" or kind == "GameTooltip"
             or root and root.RareInfo and f == root.RareInfo.Map
             or type(f.GetView) == "function" -- virtualized rows use initialization callbacks
+            or type(f.GetOwnerRegion) == "function" or type(f.GetElementDescription) == "function"
+            -- Compositor-owned menus retain native measurement, fonts and row layout.
     end
     local function LibraryHook(object, key, callback, cleanup)
         if type(object) ~= "table" or type(object[key]) ~= "function" then return end
@@ -110,7 +114,7 @@ end, function(S, module)
             if H.Texture(r) and not skinArt[r] and r ~= keep then r:SetAlpha(0) end
         end
     end
-    local function Panel(f, keep)
+    local function Panel(f, keep, reading)
         if not H.Allowed(f) then return end
         local fill = fills[f]
         if not fill then
@@ -125,6 +129,7 @@ end, function(S, module)
             if H.Texture(r) and r ~= keep and not skinArt[r] and (layer == "BACKGROUND" or layer == "BORDER") then r:SetAlpha(0) end
         end
         local r, g, b = S.GetPanelColor()
+        if reading then r, g, b = math.min(1, r + 0.025), math.min(1, g + 0.025), math.min(1, b + 0.025) end
         fill:SetColorTexture(r, g, b, 0.98); fill:SetAlpha(1)
     end
     local function Lift(f)
@@ -406,6 +411,8 @@ end, function(S, module)
         for _ = 1, 12 do
             if not owner then return false end
             if filters and (owner == filters.FilterDropDown or owner == filters.ContinentDropDown) then return true end
+            if root and ((root.RareNPCList and owner == root.RareNPCList.OrderByDropDown)
+                or (root.RareLoot and owner == root.RareLoot.FilterDropDown)) then return true end
             owner = owner.GetOwnerRegion and owner:GetOwnerRegion() or owner.GetParent and owner:GetParent()
         end
         return false
@@ -479,7 +486,7 @@ end, function(S, module)
         local root = _G.RSExplorerFrame
         if not root then return end
         local filters, controls = root.Filters, root.Control
-        local function Action(button, dropdown)
+        local function Action(button, dropdown, keepKeys)
             if not H.Allowed(button) then return end
             local state = explorerControls[button]
             if not state then
@@ -488,15 +495,19 @@ end, function(S, module)
                 -- enable and show. Keep native art hidden through those resets.
                 local native = H.Regions(button)
                 if dropdown then soft.Dropdown(button)
-                else soft.Button(button); if S.StateButtonLabel then S.StateButtonLabel(button) end end
-                for _, texture in ipairs(native) do if H.Texture(texture) then H.Fade(texture) end end
+                else soft.Button(button, keepKeys); if S.StateButtonLabel then S.StateButtonLabel(button) end end
+                for _, texture in ipairs(native) do
+                    local keep = false
+                    for _, key in ipairs(keepKeys or {}) do if texture == button[key] then keep = true end end
+                    if H.Texture(texture) and not keep then H.Fade(texture) end
+                end
                 if dropdown then
                     if ns.BindPopupOwner then ns.BindPopupOwner(S, module, button) end
                     H.Hook(button, "OnMenuOpened", function(_, list) ExplorerMenu(list) end)
                 end
             end
             if state.generation ~= generation then
-                if dropdown then soft.Dropdown(button) else soft.Button(button) end
+                if dropdown then soft.Dropdown(button) else soft.Button(button, keepKeys) end
                 state.generation = generation
             end
             Font(button.GetFontString and button:GetFontString())
@@ -537,6 +548,12 @@ end, function(S, module)
         if filters then
             Action(filters.FilterDropDown, true); Action(filters.ContinentDropDown, true)
             NativeCheck(filters.LockCurrentZoneCheckButton); Action(filters.RestartScanningButton)
+            Action(filters.WantedButton, false, wantedArt); Action(filters.ToggleLootButton, false, backArt)
+        end
+        Action(root.RareNPCList and root.RareNPCList.OrderByDropDown, true)
+        if root.RareLoot then
+            Action(root.RareLoot.FilterDropDown, true)
+            NativeCheck(root.RareLoot.FilterAllCheck)
         end
         if controls then
             NativeCheck(controls.AutoFilterCheckButton); NativeCheck(controls.CreateProfilesBackupCheckButton)
@@ -812,6 +829,7 @@ end, function(S, module)
         local ace = LibStub and LibStub("AceAddon-3.0", true)
         local target = ace and ace.GetAddon and ace:GetAddon("RareScanner", true)
         H.Hook(target, "SetupOptions", function() Options(true) end)
+        H.Hook(target, "OnInitialize", function() MapSearch() end)
         local gui = LibStub and LibStub("AceGUI-3.0", true)
         WatchRelease(gui)
         local dialog = LibStub and LibStub("AceConfigDialog-3.0", true)
@@ -838,12 +856,110 @@ end, function(S, module)
             end
         end
     end
+    local mapSearchBox
+    MapSearch = function()
+        if mapSearchBox or not Ready() then return end
+        local world = _G.WorldMapFrame
+        local search, box = _G.RSSearchMixin, _G.RSSearchBoxMixin
+        if not world or type(world.GetChildren) ~= "function"
+            or world.IsForbidden and world:IsForbidden()
+            or type(search) ~= "table" or type(box) ~= "table" then return end
+        -- Forever creates an anonymous, private template child during
+        -- RareScanner:OnInitialize. Inspect only direct map children, once;
+        -- never skin the map itself or the shared Blizzard search widgets.
+        for _, host in ipairs(H.Children(world)) do
+            if H.Allowed(host) and host.OnLoad == search.OnLoad then
+                local edit = host.EditBox
+                if H.Allowed(edit) and edit:GetParent() == host
+                    and edit.RefreshAll == box.RefreshAll and edit.OnEnterPressed == box.OnEnterPressed then
+                    -- EditBox paints an opaque 2% black slab. Panel uses the
+                    -- public theme surface/opacity and the same subtle border,
+                    -- without touching native font, insets, focus or geometry.
+                    S.Panel(edit)
+                    mapSearchBox = edit
+                    return
+                end
+            end
+        end
+    end
     local alertGeneration, explorerGeneration
     local function Visual(f)
         -- This exception is limited to known alert cosmetics. Never walk the
         -- secure action button or alter attributes, scripts, anchors or scale.
         return (type(f) == "table" or type(f) == "userdata") and f.GetObjectType
             and not (f.IsForbidden and f:IsForbidden())
+    end
+    local function AlertTexture(texture)
+        return Visual(texture) and texture:GetObjectType() == "Texture" and texture or nil
+    end
+    local function AlertControlSurface(button, inset)
+        if alertBackgrounds[button] then return end
+        -- Explicitly owned secure-alert cosmetics only. The public button
+        -- primitive adds opaque chrome and fades the native pressed sprite.
+        local fill = button:CreateTexture(nil, "BACKGROUND", nil, -7)
+        fill:SetPoint("TOPLEFT", button, "TOPLEFT", inset, -inset)
+        fill:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -inset, inset)
+        alertBackgrounds[button], alertWeights[button] = fill, 0.55
+        local hover = button.GetHighlightTexture and AlertTexture(button:GetHighlightTexture())
+        if hover then
+            hover:SetColorTexture(1, 1, 1, 0.06)
+            hover:ClearAllPoints(); hover:SetAllPoints(fill)
+            alertHovers[button] = hover
+        end
+    end
+    local function AlertAction(button, close)
+        if not Visual(button) or alertBackgrounds[button] then return end
+        local normal = button.GetNormalTexture and AlertTexture(button:GetNormalTexture())
+        local pushed = button.GetPushedTexture and AlertTexture(button:GetPushedTexture())
+        local disabled = button.GetDisabledTexture and AlertTexture(button:GetDisabledTexture())
+        local highlight = button.GetHighlightTexture and AlertTexture(button:GetHighlightTexture())
+        for _, texture in ipairs(H.Regions(button)) do
+            if AlertTexture(texture) and texture ~= normal and texture ~= pushed
+                and texture ~= disabled and texture ~= highlight then H.Fade(texture) end
+        end
+        if close then
+            -- Reuse native state regions, rather than adding an EUI glyph over
+            -- the 16x16 template. Only artwork changes; all control geometry stays native.
+            for i, texture in pairs({normal, pushed, disabled}) do
+                texture:SetAtlas("uitools-icon-close")
+                texture:ClearAllPoints(); texture:SetPoint("CENTER", button, "CENTER")
+                texture:SetSize(10, 10)
+                texture:SetVertexColor(1, 1, 1, i == 3 and 0.35 or i == 2 and 1 or 0.8)
+            end
+        end
+        AlertControlSurface(button, 0)
+    end
+    local function AlertFilter(button, restore)
+        if not Visual(button) then return end
+        local glyphs = alertFilterGlyphs[button]
+        if not glyphs then
+            AlertAction(button)
+            glyphs = {}
+            alertFilterGlyphs[button] = glyphs
+            for i, getter in ipairs({"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture"}) do
+                local texture = button[getter] and AlertTexture(button[getter](button))
+                if texture then
+                    glyphs[i] = texture
+                    -- Reuse native state regions for the action: suppress this
+                    -- entity's notifications, or restore them. Never touch sound/detection.
+                    texture:ClearAllPoints(); texture:SetPoint("CENTER", button, "CENTER")
+                    texture:SetSize(10, 10)
+                    texture:SetTexCoord(0, 1, 0, 1)
+                    texture:SetVertexColor(1, 1, 1, 1)
+                    local EUI = _G.EllesmereUI
+                    local path = restore and (EUI and EUI.EYE_VISIBLE_ICON)
+                        or not restore and (EUI and EUI.EYE_INVISIBLE_ICON)
+                    texture:SetTexture(path or (restore
+                        and "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-visible.png"
+                        or "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-invisible.png"))
+                end
+            end
+        end
+        local r, g, b = S.GetAccentColor()
+        for i, texture in pairs(glyphs) do
+            local alpha = i == 3 and 0.35 or i == 2 and 1 or 0.8
+            texture:SetVertexColor(r, g, b, alpha)
+        end
     end
     local function Alert()
         if not Ready() then return end
@@ -859,43 +975,38 @@ end, function(S, module)
                 fill:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -(inset or 0), 0)
                 alertBackgrounds[host] = fill
                 for _, region in ipairs(H.Regions(host)) do
-                    if region ~= fill and Visual(region) and region:GetObjectType() == "Texture" then H.Fade(region) end
+                    if region ~= fill and region ~= host.WantedBackground and region ~= host.WantedHeart
+                        and Visual(region) and region:GetObjectType() == "Texture" then H.Fade(region) end
                 end
             end
         end
         Surface(f)
         if f.SetBackdrop then f:SetBackdrop(nil) end
         for _, text in ipairs(H.Regions(f)) do Font(text) end
-        if Visual(f.CloseButton) then S.CloseButton(f.CloseButton) end
-        for _, key in ipairs({"FilterEntityButton", "UnFilterEntityButton"}) do
-            local button = f[key]
-            if Visual(button) then
-                button._addonSkinIcon = button.GetNormalTexture and button:GetNormalTexture()
-                S.Button(button, {"_addonSkinIcon"})
-            end
+        AlertAction(f.CloseButton, true)
+        for i, key in ipairs({"FilterEntityButton", "UnFilterEntityButton"}) do
+            AlertFilter(f[key], i == 2)
         end
         for i, key in ipairs({"PreviousButton", "NextButton"}) do
             local button = f[key]
             if Visual(button) and H.Texture(button.Texture) then
                 if not alertBackgrounds[button] then
-                    -- Native navigation frames are 32px wide. Inset the painted
-                    -- background to 24px while retaining their native hit box.
-                    local fill = button:CreateTexture(nil, "BACKGROUND", nil, -7)
-                    fill:SetPoint("TOPLEFT", button, "TOPLEFT", 4, 0)
-                    fill:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -4, 0)
-                    alertBackgrounds[button] = fill
-                    local hover = button:CreateTexture(nil, "HIGHLIGHT")
-                    hover:SetPoint("TOPLEFT", button, "TOPLEFT", 4, 0)
-                    hover:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -4, 0)
-                    alertHovers[button] = hover
-                    if H.Texture(button.HighlightTexture) then H.Fade(button.HighlightTexture) end
+                    -- A 24x24 painted surface inside the native 32x32 hit area.
+                    AlertControlSurface(button, 4)
+                    for _, texture in ipairs({button.Texture, button.HighlightTexture}) do
+                        if AlertTexture(texture) then
+                            texture:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.png")
+                            texture:SetSize(14, 10)
+                            if texture.SetRotation then texture:SetRotation(i == 1 and -math.pi / 2 or math.pi / 2) end
+                        end
+                    end
+                    -- Frame navigation uses its native HIGHLIGHT arrow; do not
+                    -- add a second hover wash or replace native mouse scripts.
+                    alertHovers[button] = nil
                 end
-                button.Texture:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.png")
-                -- The down-chevron is rotated sideways, so its pre-rotation
-                -- height controls the visible horizontal width.
-                button.Texture:SetSize(16, 12)
-                if button.Texture.SetRotation then button.Texture:SetRotation(i == 1 and -math.pi / 2 or math.pi / 2) end
-                button.Texture:SetVertexColor(S.GetAccentColor())
+                local r, g, b = S.GetAccentColor()
+                button.Texture:SetVertexColor(r, g, b, 0.85)
+                if AlertTexture(button.HighlightTexture) then button.HighlightTexture:SetVertexColor(r, g, b, 1) end
             end
         end
         ApplyAlertOpacity()
@@ -910,11 +1021,13 @@ end, function(S, module)
     local function ExplorerRow(row)
         if not Ready() or not H.Allowed(row) then return end
         -- Preserve collection, rarity, dead/filtered and selected visibility.
-        if H.Texture(row.BG) then row.BG:SetColorTexture(0.055, 0.055, 0.065, 0.94) end
+        if H.Texture(row.BG) then local r, g, b = S.GetPanelColor(); row.BG:SetColorTexture(r, g, b, 0.94) end
         if H.Texture(row.Highlight) then row.Highlight:SetColorTexture(1, 1, 1, 0.09) end
-        if H.Texture(row.NameBG) then row.NameBG:SetColorTexture(0.08, 0.08, 0.09, 0.92) end
+        if H.Texture(row.NameBG) then local r, g, b = S.GetPanelColor(); row.NameBG:SetColorTexture(r, g, b, 0.65) end
         if H.Texture(row.Selected) then local r, g, b = S.GetAccentColor(); row.Selected:SetColorTexture(r, g, b, 0.16) end
         for _, key in ipairs({"Name", "Text"}) do Font(row[key]) end
+        if H.Texture(row.Icon) then S.SquareIcon(row.Icon) end
+        if H.Allowed(row.FilterCheck) then Check(row.FilterCheck) end
         -- Portrait masks, collectible symbols and item overlays remain native.
     end
     local function List(list)
@@ -938,9 +1051,9 @@ end, function(S, module)
         if explorerGeneration ~= generation then
             Panel(root); Lift(root)
             if root.Border then Strip(root.Border) end
-            for _, f in ipairs({root.RareInfo, root.RareNPCList, root.CustomLoot}) do
+            for _, f in pairs({root.RareInfo, root.RareNPCList, root.RareLoot, root.CustomLoot}) do
                 if H.Allowed(f) then
-                    Panel(f)
+                    Panel(f, nil, true)
                     if f.Border then Strip(f.Border) end
                     if f.BaseFrameBackground then H.Fade(f.BaseFrameBackground) end
                     if f.BoardDropShadow then H.Fade(f.BoardDropShadow) end
@@ -951,6 +1064,7 @@ end, function(S, module)
             explorerGeneration = generation
         end
         List(root.RareNPCList)
+        List(root.RareLoot)
         List(root.CustomLoot and root.CustomLoot.GroupList)
         Loot(root.lootItemsPool)
         Loot(root.CustomLoot and root.CustomLoot.GroupInfo and root.CustomLoot.GroupInfo.lootItemsPool)
@@ -974,7 +1088,7 @@ end, function(S, module)
         end)
     end
     local function Discover()
-        Alert(); Explorer(); Options(); Dialogs()
+        Alert(); Explorer(); Options(); Dialogs(); MapSearch()
         ExplorerMenu()
         soft.RefreshSoftBorders()
     end
@@ -997,6 +1111,8 @@ end, function(S, module)
     H.Hook(rareList, "OnElementSelectionChanged", function()
         if root then Loot(root.lootItemsPool) end
     end)
+    local rareLoot = root and root.RareLoot
+    H.Hook(rareLoot, "Initialize", Explorer)
     local custom = root and root.CustomLoot
     H.Hook(custom, "Initialize", Explorer)
     H.Hook(custom, "OnElementInitialize", function(_, row) ExplorerRow(row) end)

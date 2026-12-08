@@ -750,6 +750,7 @@ EllesmereUI.IS_FOREVER=false
 assert(appearance.get("style")=="forever" and appearance.effectiveStyle()=="EUI Standard")
 assert(EUIAddonSkinsDB.restedXP.style=="forever" and EUIAddonSkinsDB.rxp.arrow==savedArrow)
 appearance.reset(); flush()
+assert(loadfile("tests/settings_coverage.lua"))()("RXPGuides", ns, m, flush)
 EllesmereUI = oldEUI
 ns.CreateSkinHelper=baseScan;LibStub=previousLibStub
 print('PASS: RXP page-local options, native actions/values/branding, dropdown pool cleanup, input alignment, no warm objects/font writes, themes, disabled state and combat deferral')

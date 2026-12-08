@@ -807,6 +807,7 @@ end, function(S, module)
     }
     local function OpenSettings()
         if Locked() then return end
+        if ns.OpenAddonSettings and ns.OpenAddonSettings("Spy") then return end
         local registry = LibStub and LibStub("AceConfigRegistry-3.0", true)
         local dialog = LibStub and LibStub("AceConfigDialog-3.0", true)
         if not (registry and registry.RegisterOptionsTable and dialog and dialog.Open) then return end

@@ -1,0 +1,109 @@
+name: SPF Compass experimental visual pass
+on:
+  push:
+    branches: [skin/shortest-path-nearby-experiment]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0 luajit
+          python3 scripts/package.py
+      - name: Fetch exact upstream sources privately and verify approved modules unchanged
+        run: python3 scripts/fetch_shortestpath_compass_source.py
+      - name: Prior backdrop fails the new compact bounds regression
+        run: |
+          python3 - <<'PY'
+          import os,subprocess
+          from pathlib import Path
+          from urllib.request import urlopen
+          source=Path("/tmp/spf-compass-wide.lua")
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/e6d9f89fde73cf82580987e840efadd900605eb4/EUIAddonSkins/Skins/ShortestPathForeverCompass.lua",timeout=40) as r:
+              source.write_bytes(r.read())
+          env=dict(os.environ,EUI_TEST_ROOT=str(Path.cwd()),SPF_COMPASS_SOURCE="/tmp/spf-compass-157",FOREVER_CORE="/tmp/spf-compass-core-180",SPF_COMPASS_NATIVE="/tmp/spf-compass-native",SPF_COMPASS_SKIN=str(source))
+          result=subprocess.run(["luajit",str(Path.cwd()/"tests/shortestpath_compass_spec.lua")],cwd=env["SPF_COMPASS_SOURCE"],env=env,capture_output=True,text=True)
+          assert result.returncode!=0 and "compact compass anchors" in result.stderr,result.stderr[-2000:]
+          print("Confirmed prior full-frame backdrop fails compact bounds regression")
+          PY
+      - name: Native compass, arrow and settings regressions
+        run: |
+          for version in 154 155 157 1520; do
+            cd "/tmp/spf-compass-$version"
+            FOREVER_CORE=/tmp/spf-compass-core-181 luajit tests/compass_spec.lua
+            FOREVER_CORE=/tmp/spf-compass-core-181 luajit tests/arrow_spec.lua
+          done
+      - name: Owned lifecycle, rendering, discovery cleanup and combat across supported sources
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_COMPASS_NATIVE=/tmp/spf-compass-native
+          for version in 154 155 157 1520; do
+            export SPF_COMPASS_SOURCE="/tmp/spf-compass-$version"
+            for core in 178 179 180 181; do
+              export FOREVER_CORE="/tmp/spf-compass-core-$core"
+              cd "$SPF_COMPASS_SOURCE"
+              for scenario in early late worldlate nativeoff combat incomplete optional protected saved future disabled retail; do
+                SPF_COMPASS_CASE="$scenario" luajit "$EUI_TEST_ROOT/tests/shortestpath_compass_spec.lua"
+              done
+            done
+          done
+      - name: Five-trial initial workload and resource comparison
+        run: python3 scripts/benchmark_shortestpath_compass.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SPF-Compass-measurements-${{ github.sha }}
+          path: shortestpath-compass-initial.json
+          retention-days: 14
+      - name: Stage installable runtime only
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile("EUIAddonSkins.zip") as z:
+              z.extractall("/tmp/spf-compass-install")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: package
+        with:
+          name: SPF-Compass-test-${{ github.sha }}
+          path: /tmp/spf-compass-install
+          retention-days: 14
+          if-no-files-found: error
+  verify_uploaded:
+    needs: verify
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+          python3 scripts/package.py
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.verify.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/spf-compass-downloaded
+          merge-multiple: true
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          root=Path("/tmp/spf-compass-downloaded")
+          with ZipFile("EUIAddonSkins.zip") as z:
+              expected=set(z.namelist())
+              actual={p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+              assert expected==actual
+              for name in expected:
+                  assert z.read(name)==(root/name).read_bytes(),name
+              print("Verified exact installed files",len(expected),"commit","${{ github.sha }}")
+          PY

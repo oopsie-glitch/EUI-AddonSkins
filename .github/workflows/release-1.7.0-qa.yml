@@ -1,0 +1,734 @@
+name: Release 1.7.0 combined audit
+on:
+  push:
+    branches: [release/1.6.10] # PR #117's original preparation branch; historical release/1.7.0 is unrelated.
+concurrency:
+  group: release-1.7.0-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  settings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify pinned public Plugin API and search builders
+        run: python3 scripts/check_plugin_api.py
+      - name: Install Lua runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+      - name: Full regressions, actual registration and search code, packaging
+        env:
+          EUI_PLUGIN_SOURCE: /tmp/eui-plugin-api.lua
+          EUI_SEARCH_SOURCE: /tmp/eui-plugin-search.lua
+          EUI_CLIENT_SOURCE: /tmp/eui-plugin-client.lua
+          PLUGIN_BENCH: '1'
+        run: python3 scripts/package.py
+      - name: Checkout released baseline for paired UI benchmarks
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 5648e521a89d4715128aaf7fa3c7427790203b5e
+          path: .baseline
+          persist-credentials: false
+      - name: Published settings inventory and negative regressions
+        run: python3 scripts/check_settings_coverage.py
+      - name: Five paired fallback navigation benchmark trials
+        run: python3 scripts/benchmark_settings.py
+
+  posty:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify exact Posty 1.0.15 source
+        run: python3 scripts/inspect_posty.py
+      - name: Install Lua runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+      - name: Full regressions, exact-source dropdown and packaging
+        env:
+          POSTY_SOURCE: /tmp/posty-source
+          POSTY_EUI_LABEL_SOURCE: /tmp/posty-source/eui-state-label.lua
+          POSTY_EUI_BUTTON_SOURCE: /tmp/posty-source/eui-button-panel.lua
+        run: python3 scripts/package.py
+      - name: Five fresh-state hosted performance trials
+        env:
+          POSTY_SOURCE: /tmp/posty-source
+          POSTY_EUI_LABEL_SOURCE: /tmp/posty-source/eui-state-label.lua
+          POSTY_EUI_BUTTON_SOURCE: /tmp/posty-source/eui-button-panel.lua
+          POSTY_BENCH: '1'
+        run: python3 scripts/benchmark_posty.py
+
+  rare:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Inspect version and relevant lifecycle excerpts only
+        run: python3 scripts/inspect_rarescanner.py
+      - name: Inspect native navigation test entry points
+        run: python3 scripts/inspect_rarescanner_navigation.py
+      - name: Install Lua runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+      - name: Validate temporary macro with actual upstream navigation
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+          RS_CHILD: '1'
+          RS_TEST: tests/rarescanner_navigation_spec.lua
+        run: python3 scripts/benchmark_rarescanner.py
+      - name: Full regression and package checks
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+        run: python3 scripts/package.py
+      - name: Private map search load-order and combat lifecycle
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+          RS_CHILD: '1'
+        run: |
+          for order in early late combat disabled; do
+            RS_MAP_ORDER="$order" python3 scripts/benchmark_rarescanner.py
+          done
+      - name: Regression sensitivity and five-trial comparison
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+        run: python3 scripts/benchmark_rarescanner.py
+      - name: Published-release versus candidate cold/warm final audit
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+        run: python3 scripts/audit_rarescanner_release.py
+      - name: Retail native HideButton and shared cosmetic regressions
+        env:
+          RARESCANNER_SOURCE: /tmp/rarescanner-source
+          RS_SOURCE_CLIENT: Retail
+          RS_CHILD: '1'
+        run: python3 scripts/benchmark_rarescanner.py
+
+  atlas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install hosted Lua library
+        run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - name: Compare exact archives and run both native mode/background lifecycles
+        run: python3 scripts/test_atlasloot_13051.py
+      - name: Full regressions and package validation
+        run: python3 scripts/package.py
+
+
+  lfg:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install hosted Lua library
+        run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - name: Inspect exact sources and execute construction lifecycle
+        run: python3 scripts/test_lfgforever_coverage.py
+      - name: Inspect exact native initial-selection contracts
+        run: python3 scripts/inspect_lfgforever_initial_checks.py
+      - name: Exact-source field behavior and ineffective-hook cleanup
+        run: python3 scripts/test_lfgforever_field_flash.py
+      - name: Complete regressions and package validation
+        run: python3 scripts/package.py
+      - name: Five-trial native / released / candidate comparison
+        env:
+          LFG_AUDIT_BASE: a7846bfd6be7e003a87ec7ff4f44a787ece68861
+        run: python3 benchmarks/run_lfgforever_coverage.py
+
+  spf_nearby:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SPF_VISUAL_ONLY: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install isolated Lua runtimes
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0 luajit
+      - name: Full regression and package validation
+        run: python3 scripts/package.py
+      - name: Fetch and verify pinned public source (no source logging)
+        run: python3 scripts/fetch_shortestpath_source.py
+      - name: Checkbox regression fails on previous candidate and passes on corrected skin
+        run: |
+          python3 - <<'PY'
+          import os, subprocess
+          from pathlib import Path
+          root=Path.cwd()
+          base=dict(os.environ,EUI_TEST_ROOT=str(root),SPF_SOURCE="/tmp/spf-nearby-source",SPF_CHECKBOX_REGRESSION_ONLY="1")
+          command=["luajit",str(root/"tests/shortestpath_source_spec.lua")]
+          result=subprocess.run(command,cwd=base["SPF_SOURCE"],env=dict(base,SPF_SKIN_SOURCE=base["SPF_SOURCE"]+"/original-checkbox-skin.lua"),capture_output=True,text=True)
+          assert result.returncode!=0 and "checkbox normal mask preserved" in result.stderr, result.stderr[-1000:]
+          print("Confirmed original candidate fails checkbox mask preservation regression")
+          result=subprocess.run(command,cwd=base["SPF_SOURCE"],env=dict(base,SPF_SKIN_SOURCE=base["SPF_SOURCE"]+"/prior-chrome-skin.lua"),capture_output=True,text=True)
+          assert result.returncode!=0 and "owned ornament art removed" in result.stderr, result.stderr[-1000:]
+          print("Confirmed approved baseline fails requested chrome regression")
+          subprocess.run(command,cwd=base["SPF_SOURCE"],env=base,check=True)
+          PY
+      - name: Observed live artwork regressions fail independently on previous skin
+        run: |
+          python3 - <<'PY'
+          import os,subprocess
+          from pathlib import Path
+          root=Path.cwd()
+          base=dict(os.environ,EUI_TEST_ROOT=str(root),SPF_SOURCE="/tmp/spf-nearby-source",SPF_CHECKBOX_REGRESSION_ONLY="1")
+          command=["luajit",str(root/"tests/shortestpath_source_spec.lua")]
+          for case,message in (("search","native search border hidden"),("ornament","owned ornament art removed")):
+              env=dict(base,SPF_ART_CASE=case)
+              failed=subprocess.run(command,cwd=env["SPF_SOURCE"],env=dict(env,SPF_SKIN_SOURCE=env["SPF_SOURCE"]+"/art-baseline-eui-skin.lua"),capture_output=True,text=True)
+              assert failed.returncode!=0 and message in failed.stderr,failed.stderr[-1500:]
+              print("Confirmed observed",case,"contract fails pre-fix skin")
+              subprocess.run(command,cwd=env["SPF_SOURCE"],env=env,check=True)
+          PY
+      - name: Compatibility gate regression and upstream gamepad lifecycle
+        run: |
+          python3 scripts/audit_update_compatibility.py
+          python3 - <<'PY'
+          import os, subprocess
+          from pathlib import Path
+          root=Path.cwd()
+          base=dict(os.environ,EUI_TEST_ROOT=str(root),SPF_SOURCE="/tmp/spf-nearby-source",SPF_CASE="version",SPF_CHECKBOX_REGRESSION_ONLY="1")
+          command=["luajit",str(root/"tests/shortestpath_source_spec.lua")]
+          result=subprocess.run(command,cwd=base["SPF_SOURCE"],env=dict(base,SPF_SKIN_SOURCE=base["SPF_SOURCE"]+"/previous-eui-skin.lua"),capture_output=True,text=True)
+          assert result.returncode!=0 and "only owned content height" in result.stderr, result.stderr[-1000:]
+          print("Confirmed prior PR head rejects future compatible version before UI discovery")
+          subprocess.run(command,cwd=base["SPF_SOURCE"],env=base,check=True)
+          PY
+          cd /tmp/spf-upstream-155
+          FOREVER_CORE=/tmp/spf-forever-core luajit tests/nearby_gamepad_spec.lua
+      - name: Actual upstream panel spec with experimental skin
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_SOURCE=/tmp/spf-nearby-source
+          cd "$SPF_SOURCE"
+          for order in early late delayed explicit embedded; do
+            SPF_ORDER="$order" luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
+          done
+          SPF_BAR=oribos luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
+          for scenario in combat disabled missing retail protected secret version helpersmissing wrongowner surfacechanged searchchanged barchanged listchanged; do
+            SPF_CASE="$scenario" luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
+          done
+      - name: Published 1.51.5 panel and future compatible contract
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_SOURCE=/tmp/spf-nearby-source-155
+          export SPF_VERSION=v1.51.5
+          cd "$SPF_SOURCE"
+          for order in early late delayed explicit embedded; do
+            SPF_ORDER="$order" luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
+          done
+          SPF_CASE=version luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
+      - name: Upstream Nearby and optional-map compatibility contracts
+        run: |
+          cd /tmp/spf-upstream-155
+          export FOREVER_CORE=/tmp/spf-forever-core
+          for spec in nearby_combat_spec nearby_questie_spec nearby_failure_spec openmap_spec companion_maps_spec; do
+            luajit "tests/$spec.lua"
+          done
+      - name: Matching native ForeverCore integration specs
+        run: |
+          cd /tmp/spf-forever-core
+          luajit tests/quest_log_tabs_spec.lua
+          luajit tests/safe_call_spec.lua
+          luajit tests/map_canvas_spec.lua
+      # Nearby Services is unchanged; retain its approved audit at 5e4139ca.
+      # This tracker visual pass runs regressions, not another final performance audit.
+      - name: Five-trial final source-backed performance and resource audit
+        if: false
+        run: python3 scripts/benchmark_shortestpath_final.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: false
+        with:
+          name: SPF-audit-results-${{ github.sha }}
+          path: shortestpath-final-audit.json
+          retention-days: 14
+
+  spf_tracker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0 luajit
+          python3 scripts/package.py
+      - name: Forever-only and absent target guards
+        run: |
+          SPF_TRACKER_CASE=retail luajit tests/shortestpath_tracker_spec.lua
+          SPF_TRACKER_CASE=missing luajit tests/shortestpath_tracker_spec.lua
+          SPF_TRACKER_CASE=initialcombat luajit tests/shortestpath_tracker_spec.lua
+          SPF_TRACKER_CASE=savedopacity luajit tests/shortestpath_tracker_spec.lua
+      - name: Previous candidate fails the requested background regressions
+        run: |
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from pathlib import Path
+          import os,subprocess
+          target=Path("/tmp/prior-spf-tracker.lua")
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/a5e9b91bc177206d2086a62de5b2e60d6ad486f3/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua",timeout=40) as r:
+              target.write_bytes(r.read())
+          for case,message in (("normal","default or saved tracker opacity"),("savedopacity","fill follows measured native viewport")):
+              env=dict(os.environ,SPF_TRACKER_SKIN_SOURCE=str(target),SPF_TRACKER_CASE=case)
+              result=subprocess.run(["luajit","tests/shortestpath_tracker_spec.lua"],env=env,capture_output=True,text=True)
+              assert result.returncode!=0 and message in result.stderr,result.stderr[-2000:]
+              print("Confirmed prior candidate fails",case,"background regression")
+          PY
+      - name: Fetch pinned tracker and core sources without source logging
+        run: python3 scripts/fetch_shortestpath_tracker_source.py
+      - name: Compare native, approved and corrected row geometry
+        run: |
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from pathlib import Path
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/7f212e69eb68cdd696d379f8000d5aea7afef923/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua",timeout=40) as r:
+              Path("/tmp/spf-layout-approved.lua").write_bytes(r.read())
+          PY
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          for version in 154 155; do
+            for core in 178 179; do
+              export SPF_TRACKER_SOURCE="/tmp/spf-tracker-$version"
+              export SPF_TRACKER_CORE="/tmp/spf-tracker-core-$core"
+              SPF_LAYOUT_MODE=native luajit tests/shortestpath_tracker_layout_spec.lua
+              SPF_LAYOUT_MODE=baseline SPF_LAYOUT_SKIN=/tmp/spf-layout-approved.lua luajit tests/shortestpath_tracker_layout_spec.lua
+              SPF_LAYOUT_MODE=candidate luajit tests/shortestpath_tracker_layout_spec.lua
+              SPF_LAYOUT_MODE=late luajit tests/shortestpath_tracker_layout_spec.lua
+            done
+          done
+      - name: Native scrollbar and header cosmetic lifecycle
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          export EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from pathlib import Path
+          import os,subprocess
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/b29f081670b13b8a88d70d0ca7949d98afd98c85/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua",timeout=40) as r:
+              Path("/tmp/spf-chrome-approved.lua").write_bytes(r.read())
+          env=dict(os.environ,SPF_TRACKER_SOURCE="/tmp/spf-tracker-155",SPF_TRACKER_CORE="/tmp/spf-tracker-core-179",SPF_CHROME_SKIN="/tmp/spf-chrome-approved.lua")
+          r=subprocess.run(["luajit","tests/shortestpath_tracker_chrome_spec.lua"],env=env,capture_output=True,text=True)
+          assert r.returncode!=0 and "current EUI accent" in r.stderr,r.stderr[-2000:]
+          print("Confirmed approved candidate fails new header accent regression")
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/2c515e5218c24c9587ba5b7b008858b1890d4389/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua",timeout=40) as r:
+              Path("/tmp/spf-chrome-unrounded.lua").write_bytes(r.read())
+          env.update(SPF_CHROME_SKIN="/tmp/spf-chrome-unrounded.lua",SPF_CHROME_ROUND_COLORS="1")
+          r=subprocess.run(["luajit","tests/shortestpath_tracker_chrome_spec.lua"],env=env,capture_output=True,text=True)
+          assert r.returncode!=0 and "unchanged explicit refresh" in r.stderr,r.stderr[-2000:]
+          print("Confirmed exact colour comparison fails native precision round-trip regression")
+          PY
+          for version in 154 155; do
+            for core in 178 179; do
+              SPF_TRACKER_SOURCE="/tmp/spf-tracker-$version" SPF_TRACKER_CORE="/tmp/spf-tracker-core-$core" luajit tests/shortestpath_tracker_chrome_spec.lua
+            done
+          done
+      - name: Rounded native colour channels remain idempotent
+        run: |
+          EUI_TEST_ROOT="$GITHUB_WORKSPACE" SPF_TRACKER_SOURCE=/tmp/spf-tracker-155 SPF_TRACKER_CORE=/tmp/spf-tracker-core-179 SPF_TRACKER_NATIVE=/tmp/spf-tracker-native EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua SPF_CHROME_ROUND_COLORS=1 luajit tests/shortestpath_tracker_chrome_spec.lua
+      - name: Canonical header atlases and cosmetic right padding
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          export EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from pathlib import Path
+          import os,subprocess
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/093332045d06d230497e457eb9733905091557b7/EUIAddonSkins/Skins/ShortestPathForeverTracker.lua",timeout=40) as r:
+              Path("/tmp/spf-edge-approved.lua").write_bytes(r.read())
+          env=dict(os.environ,SPF_TRACKER_SOURCE="/tmp/spf-tracker-155",SPF_TRACKER_CORE="/tmp/spf-tracker-core-179")
+          for test,extra,message in (
+              ("tests/shortestpath_tracker_chrome_spec.lua",dict(SPF_CHROME_SKIN="/tmp/spf-edge-approved.lua",SPF_CHROME_CANONICAL_ATLAS="1"),"current EUI accent"),
+              ("tests/shortestpath_tracker_edge_spec.lua",dict(SPF_EDGE_SKIN="/tmp/spf-edge-approved.lua"),"visual right padding"),
+          ):
+              r=subprocess.run(["luajit",test],env=dict(env,**extra),capture_output=True,text=True)
+              assert r.returncode!=0 and message in r.stderr,r.stderr[-2000:]
+              print("Confirmed approved baseline fails",message)
+          PY
+          for version in 154 155; do
+            for core in 178 179; do
+              export SPF_TRACKER_SOURCE="/tmp/spf-tracker-$version"
+              export SPF_TRACKER_CORE="/tmp/spf-tracker-core-$core"
+              SPF_CHROME_CANONICAL_ATLAS=1 luajit tests/shortestpath_tracker_chrome_spec.lua
+              luajit tests/shortestpath_tracker_edge_spec.lua
+            done
+          done
+      - name: Optional cosmetic component ownership guards
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_TRACKER_SOURCE=/tmp/spf-tracker-155
+          export SPF_TRACKER_CORE=/tmp/spf-tracker-core-179
+          export SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          export EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua
+          for case in foreignbar protectedbar unknownart buttonart; do
+            SPF_CHROME_CASE="$case" luajit tests/shortestpath_tracker_chrome_spec.lua
+          done
+      - name: Actual SPF initializer and core section across supported releases
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          for version in 154 155; do
+            for core in 178 179; do
+              export SPF_TRACKER_SOURCE="/tmp/spf-tracker-$version"
+              export SPF_TRACKER_CORE="/tmp/spf-tracker-core-$core"
+              for order in early late; do
+                SPF_TRACKER_ORDER="$order" luajit tests/shortestpath_tracker_spec.lua
+              done
+            done
+          done
+      - name: Native tracker lifecycle and menu behavior
+        run: |
+          for version in 154 155; do
+            cd "/tmp/spf-tracker-$version"
+            FOREVER_CORE=/tmp/spf-tracker-core-178 luajit tests/tracker_lifecycle_spec.lua
+            FOREVER_CORE=/tmp/spf-tracker-core-178 luajit tests/tracker_menu_spec.lua
+          done
+          for core in 178 179; do
+            cd "/tmp/spf-tracker-core-$core"
+            luajit tests/tracker_section_spec.lua
+            luajit tests/tracker_host_spec.lua
+            EUI_TEST_ROOT="$GITHUB_WORKSPACE" luajit "$GITHUB_WORKSPACE/tests/shortestpath_tracker_padding_source_spec.lua"
+          done
+      - name: Preserve approved Nearby Services adapter exactly
+        run: |
+          python3 - <<'PY'
+          from urllib.request import urlopen
+          from pathlib import Path
+          pin="5e4139ca086b12b518b42d98b950a431cee44984"
+          name="EUIAddonSkins/Skins/ShortestPathForever.lua"
+          with urlopen(f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{pin}/{name}",timeout=40) as r:
+              assert r.read()==Path(name).read_bytes()
+          print("Approved Nearby Services runtime byte-for-byte unchanged")
+          PY
+      - name: Five-trial Journey Tracker source-backed performance and resource audit
+        run: SPF_CHROME_CANONICAL_ATLAS=1 SPF_BENCH_BASELINE=/tmp/spf-edge-approved.lua EUI_SCROLL_SOURCE=/tmp/spf-tracker-native/EUI.lua python3 scripts/benchmark_shortestpath_tracker.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SPF-JourneyTracker-audit-${{ github.sha }}
+          path: shortestpath-tracker-audit.json
+          retention-days: 14
+
+  spf_compass:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0 luajit
+          python3 scripts/package.py
+      - name: Fetch exact upstream sources privately and verify approved modules unchanged
+        run: python3 scripts/fetch_shortestpath_compass_source.py
+      - name: Prior backdrop fails the new compact bounds regression
+        run: |
+          python3 - <<'PY'
+          import os,subprocess
+          from pathlib import Path
+          from urllib.request import urlopen
+          source=Path("/tmp/spf-compass-wide.lua")
+          with urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/e6d9f89fde73cf82580987e840efadd900605eb4/EUIAddonSkins/Skins/ShortestPathForeverCompass.lua",timeout=40) as r:
+              source.write_bytes(r.read())
+          env=dict(os.environ,EUI_TEST_ROOT=str(Path.cwd()),SPF_COMPASS_SOURCE="/tmp/spf-compass-157",FOREVER_CORE="/tmp/spf-compass-core-180",SPF_COMPASS_NATIVE="/tmp/spf-compass-native",SPF_COMPASS_SKIN=str(source))
+          result=subprocess.run(["luajit",str(Path.cwd()/"tests/shortestpath_compass_spec.lua")],cwd=env["SPF_COMPASS_SOURCE"],env=env,capture_output=True,text=True)
+          assert result.returncode!=0 and "compact compass anchors" in result.stderr,result.stderr[-2000:]
+          print("Confirmed prior full-frame backdrop fails compact bounds regression")
+          PY
+      - name: Native compass, arrow and settings regressions
+        run: |
+          for version in 154 155 157 1520; do
+            cd "/tmp/spf-compass-$version"
+            FOREVER_CORE=/tmp/spf-compass-core-181 luajit tests/compass_spec.lua
+            FOREVER_CORE=/tmp/spf-compass-core-181 luajit tests/arrow_spec.lua
+          done
+      - name: Owned lifecycle, rendering, discovery cleanup and combat across supported sources
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_COMPASS_NATIVE=/tmp/spf-compass-native
+          for version in 154 155 157 1520; do
+            export SPF_COMPASS_SOURCE="/tmp/spf-compass-$version"
+            for core in 178 179 180 181; do
+              export FOREVER_CORE="/tmp/spf-compass-core-$core"
+              cd "$SPF_COMPASS_SOURCE"
+              for scenario in early late worldlate nativeoff combat incomplete optional protected saved future disabled retail; do
+                SPF_COMPASS_CASE="$scenario" luajit "$EUI_TEST_ROOT/tests/shortestpath_compass_spec.lua"
+              done
+            done
+          done
+      - name: Five-trial initial workload and resource comparison
+        run: python3 scripts/benchmark_shortestpath_compass.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SPF-Compass-measurements-${{ github.sha }}
+          path: shortestpath-compass-initial.json
+          retention-days: 14
+
+  spf_utilities:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0 luajit
+          python3 scripts/package.py
+      - name: Fetch pinned sources privately and verify approved modules unchanged
+        run: python3 scripts/fetch_shortestpath_utilities_source.py
+      - name: Native Journey Stops and Farming regression suites
+        run: |
+          for version in 154 155 157 1520; do
+            cd "/tmp/spf-utility-$version"
+            FOREVER_CORE=/tmp/spf-utility-core-181 luajit tests/journey_stops_ui_spec.lua
+            FOREVER_CORE=/tmp/spf-utility-core-181 luajit tests/farming_ui_spec.lua
+          done
+      - name: Source lifecycle, controls, cosmetics, ownership and compatibility
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export SPF_UTILITIES_NATIVE=/tmp/spf-utility-native
+          for version in 154 155 157 1520; do
+            export SPF_UTILITIES_SOURCE="/tmp/spf-utility-$version"
+            for core in 178 179 180 181; do
+              export FOREVER_CORE="/tmp/spf-utility-core-$core"
+              cd "$SPF_UTILITIES_SOURCE"
+              for kind in stops farm; do
+                for scenario in early late map boot combat warmcombat incomplete optional saved future disabled retail; do
+                  SPF_UTILITIES_CASE="$scenario" SPF_UTILITIES_KIND="$kind" luajit "$EUI_TEST_ROOT/tests/shortestpath_utilities_spec.lua"
+                done
+              done
+              SPF_UTILITIES_CASE=combined SPF_UTILITIES_KIND=stops luajit "$EUI_TEST_ROOT/tests/shortestpath_utilities_spec.lua"
+            done
+          done
+      - name: Five-trial native versus skinned workload and resource comparison
+        run: python3 scripts/benchmark_shortestpath_utilities.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SPF-Utilities-measurements-${{ github.sha }}
+          path: shortestpath-utilities-initial.json
+          retention-days: 14
+
+  spf_current:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0 luajit
+          python3 scripts/package.py
+      - name: Fetch exact historical and current sources privately
+        run: python3 scripts/fetch_shortestpath_audit_source.py
+      - name: Coordinated five-module stress in one Lua VM
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE" SPF_INTEGRATION_AUDIT=1
+          export FOREVER_CORE=/tmp/spf-audit-core-latest
+          export SPF_TRACKER_SOURCE=/tmp/spf-audit-latest SPF_TRACKER_CORE=/tmp/spf-audit-core-latest SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          export SPF_COMPASS_SOURCE=/tmp/spf-audit-latest SPF_COMPASS_NATIVE=/tmp/spf-compass-native
+          export SPF_UTILITIES_SOURCE=/tmp/spf-audit-latest SPF_UTILITIES_NATIVE=/tmp/spf-utility-native
+          export SPF_SOURCE=/tmp/spf-audit-latest SPF_VERSION=v1.52.2
+          cd /tmp/spf-audit-latest
+          luajit -joff "$EUI_TEST_ROOT/tests/shortestpath_mixed_audit.lua"
+      - name: Latest native functional suites
+        run: |
+          cd /tmp/spf-audit-latest
+          export FOREVER_CORE=/tmp/spf-audit-core-latest
+          for test in tracker_lifecycle tracker_menu compass arrow journey_stops_ui farming_ui services_panel nearby_gamepad; do
+            luajit "tests/${test}_spec.lua"
+          done
+          cd "$FOREVER_CORE"
+          for test in tracker_section tracker_host quest_log_tabs safe_call map_canvas api_kit; do
+            if test -f "tests/${test}_spec.lua"; then luajit "tests/${test}_spec.lua"; else echo "SKIP unavailable native test: $test"; fi
+          done
+      - name: Latest skinned ownership, geometry, discovery, combat and settings
+        run: |
+          export EUI_TEST_ROOT="$GITHUB_WORKSPACE"
+          export FOREVER_CORE=/tmp/spf-audit-core-latest
+          export SPF_TRACKER_SOURCE=/tmp/spf-audit-latest SPF_TRACKER_CORE=/tmp/spf-audit-core-latest SPF_TRACKER_NATIVE=/tmp/spf-tracker-native
+          export SPF_COMPASS_SOURCE=/tmp/spf-audit-latest SPF_COMPASS_NATIVE=/tmp/spf-compass-native
+          export SPF_UTILITIES_SOURCE=/tmp/spf-audit-latest SPF_UTILITIES_NATIVE=/tmp/spf-utility-native
+          export SPF_SOURCE=/tmp/spf-audit-latest SPF_VERSION=v1.52.2
+          SPF_LAYOUT_MODE=candidate luajit tests/shortestpath_tracker_layout_spec.lua
+          SPF_CHROME_CANONICAL_ATLAS=1 luajit tests/shortestpath_tracker_chrome_spec.lua
+          luajit tests/shortestpath_tracker_edge_spec.lua
+          cd /tmp/spf-audit-latest
+          for case in early late worldlate nativeoff combat incomplete optional protected saved future disabled retail; do
+            SPF_COMPASS_CASE="$case" luajit "$EUI_TEST_ROOT/tests/shortestpath_compass_spec.lua"
+          done
+          for kind in stops farm; do
+            for case in early late map boot combat warmcombat incomplete optional saved future disabled retail; do
+              SPF_UTILITIES_KIND="$kind" SPF_UTILITIES_CASE="$case" luajit "$EUI_TEST_ROOT/tests/shortestpath_utilities_spec.lua"
+            done
+          done
+          SPF_UTILITIES_KIND=stops SPF_UTILITIES_CASE=subscribe luajit "$EUI_TEST_ROOT/tests/shortestpath_utilities_spec.lua"
+          SPF_UTILITIES_KIND=stops SPF_UTILITIES_CASE=combined luajit "$EUI_TEST_ROOT/tests/shortestpath_utilities_spec.lua"
+          for order in early late delayed explicit; do
+            SPF_VISUAL_ONLY=1 SPF_ORDER="$order" luajit "$EUI_TEST_ROOT/tests/shortestpath_source_spec.lua"
+          done
+      - name: Prior approved head misses first private Journey Stops opening
+        run: |
+          python3 - <<'PY'
+          import os,subprocess
+          from pathlib import Path
+          root=Path.cwd()
+          env=dict(os.environ,EUI_TEST_ROOT=str(root),FOREVER_CORE="/tmp/spf-audit-core-latest",
+            SPF_UTILITIES_SOURCE="/tmp/spf-audit-latest",SPF_UTILITIES_NATIVE="/tmp/spf-utility-native",
+            SPF_UTILITIES_KIND="stops",SPF_UTILITIES_CASE="map",
+            SPF_UTILITIES_SKIN="/tmp/spf-audit-approved/ShortestPathForeverUtilities.lua")
+          r=subprocess.run(["luajit",str(root/"tests/shortestpath_utilities_spec.lua")],cwd="/tmp/spf-audit-latest",env=env,capture_output=True,text=True)
+          assert r.returncode!=0 and "first private Journey Stops opening" in r.stderr,r.stderr[-2500:]
+          print("Confirmed approved head fails automatic first private Journey Stops discovery; candidate passes above")
+          PY
+
+  spf_performance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y luajit
+          python3 scripts/fetch_shortestpath_audit_source.py
+      - name: Matched cross-module five-trial measurements
+        run: python3 scripts/benchmark_shortestpath_integration.py
+      - name: Nearby Services small, large-pool, hidden and retained-state measurements
+        run: python3 scripts/benchmark_shortestpath_nearby_release.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SPF-final-audit-measurements-${{ github.sha }}
+          path: |
+            shortestpath-cross-module-benchmarks.json
+            shortestpath-nearby-release-audit.json
+          retention-days: 14
+          if-no-files-found: error
+
+  spf_latest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y luajit
+          python3 scripts/check_release_1_7_0_upstream.py
+
+  baseline_sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+          sys.path.insert(0,str(Path("scripts").resolve()))
+          import inspect_lfgforever
+          # The replacement attachment is byte-identical (same pinned SHA256).
+          inspect_lfgforever.URL="https://github.com/user-attachments/files/35919735/LFGForever.zip"
+          code=Path("scripts/verify_release_sources.py").read_text()
+          obsolete='subprocess.run([sys.executable,"scripts/check_release_1_6_8.py"],check=True)'
+          assert code.count(obsolete)==1
+          # Retain every native regression; the old release-byte allowlist is
+          # superseded by check_release_1_7_0.py, not a source behavior check.
+          exec(compile(code.replace(obsolete,""),"scripts/verify_release_sources.py","exec"))
+          PY
+  publication_preflight:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Validate release automation and existing publication credentials
+        env:
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+        run: |
+          python3 -m py_compile scripts/publish_release_1_7_0.py
+          python3 - <<'PY'
+          import os
+          assert os.environ.get("WAGO_API_TOKEN"), "Existing Wago publication credential is unavailable; stop before tagging"
+          print("Existing Wago credential configured; token not exposed")
+          PY
+  package:
+    needs: [settings, posty, rare, atlas, lfg, spf_nearby, spf_tracker, spf_compass, spf_utilities, spf_current, spf_performance, spf_latest, baseline_sources, publication_preflight]
+    runs-on: ubuntu-24.04
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+          python3 scripts/package.py
+          python3 scripts/check_release_1_7_0.py
+          git diff --exit-code
+      - name: Stage verified installation only
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile("EUIAddonSkins-1.7.0.zip") as z: z.extractall("/tmp/release170-install")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: package
+        with:
+          name: EUIAddonSkins-1.7.0-RC-${{ github.sha }}
+          path: /tmp/release170-install
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Release-1.7.0-package-manifest-${{ github.sha }}
+          path: release-1.7.0-package.json
+          retention-days: 14
+  verify_uploaded:
+    needs: package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y liblua5.4-0
+          python3 scripts/package.py
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/release170-verify
+          merge-multiple: true
+      - run: python3 scripts/check_release_1_7_0.py

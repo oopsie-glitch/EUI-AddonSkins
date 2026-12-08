@@ -19,9 +19,9 @@ Posty augments the native mailbox; it has no independent main mail window. Its o
 | Recipient popout | Public Panel using current EUI theme, with native class-colored names and icons |
 | Posty-only dropdowns | Public Panel container, reused native highlight/check/uncheck regions; no row boxes, replacement menu, visibility or callback changes |
 | About/Copy | Public Shell without a top stripe, native edit/copy behavior, close and scrollbar helpers |
-| Typography | Guarded existing font size with current EUI font; no text/content or class-color rewriting |
+| Typography | Entirely native: Posty owns all text, fonts, sizes, colours and processing states; no EUI state-label helper or text-builder hook |
 
-Private menus are built by PostyDDM_Toggle -> initialize -> AddButton -> Layout -> Show. One addon-specific post-hook styles the completed active level. A private AddButton post-hook applies fonts before native Layout measures widths; no menu geometry is imposed. An already-open menu at late activation keeps its existing font until its next native rebuild, and font-theme changes reach menu text on the next rebuild so measurement stays native. Rows reuse native check visibility and native hover behavior; a row click repairs only the check artwork reset by native UpdateCheck. Current active rows alone are visited. Nested menu anchors, dismissal, radio values and callbacks remain native.
+Private menus are built by PostyDDM_Toggle -> initialize -> AddButton -> Layout -> Show. One addon-specific post-hook styles the completed active level. Posty's AddButton and Layout own all text and width measurement; no text-builder hook or font override is installed. Rows reuse native check visibility and native hover behavior; a row click repairs only the check artwork reset by native UpdateCheck. Current active rows alone are visited. Nested menu anchors, dismissal, radio values and callbacks remain native.
 
 Completed module OnEnable paths discover a fixed set of verified owned controls. QR.Refresh inspects only its direct recipient pool after native entries are assigned. CarbonCopy and About have narrow first-construction hooks. No mail data/update/processing paths, global frame constructors, mailbox layout, shared dropdowns or OnUpdate handlers are hooked.
 
@@ -46,3 +46,32 @@ In WoW Forever with Posty 1.0.15:
 4. Check class-colored names, tooltips and native autocomplete; verify other mailbox addons stay unaffected.
 5. Change theme/accent, opacity and UI scale; test combat entry/recovery and disabling the skin with reload.
 6. Review screenshots, Lua errors and taint logging before approval. No live validation is claimed.
+
+## Native text ownership correction
+
+The published 1.6.9 adapter changed fonts on owned action buttons, checkbox
+labels, recipients, the About edit box and private menu entries. It also opted
+action buttons into EUI StateButtonLabel, which writes white/gray text at setup
+and on native enable/disable transitions. These writes compete with Posty's
+native text-state colours during bulk mail processing. The report establishes
+the ownership conflict; hosted fixtures cannot visually prove every reported
+flicker comes from it.
+
+Remove the local Font helper/callers, StateButtonLabel opt-in, and private
+PostyDDM_AddButton text hook. Keep every other cosmetic function and lifecycle.
+Public EUI Button/Shell/Panel/Checkbox primitives retain native text; the optional
+StateButtonLabel helper is intentionally not invoked. No replacement colours,
+font snapshots/restoration, settings migration, timers or new hooks are added.
+
+An isolated regression models repeated native processing enable/disable colours
+and font customization; source CI runs EUI's actual state-label helper to
+demonstrate the published override. Private Posty 1.0.15 dropdown tests keep
+native menu fonts/measurements, class strings and actions. Theme and ordinary
+refreshes must not write font tuples or text colours. Surfaces/checkmarks/icons
+continue following EUI themes. Mail body, status text, native semantic colours
+and user text preferences are Posty's responsibility.
+
+Install the test ZIP then /reload to discard the previous session's hooks.
+Check Open All/batch selection with safe test mail, status/button colours,
+disabled/enabled states, private menus, recipients, About/Copy and theme changes.
+Actual mail processing, rendering and taint need WoW Forever verification.

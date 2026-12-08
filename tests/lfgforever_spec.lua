@@ -1,10 +1,18 @@
 -- LFG Forever 2.6.0 source-shaped UI; no target business logic is replaced.
 do
-local keys={"CreateFrame","InCombatLockdown","hooksecurefunc","geterrorhandler","LFGForeverFrame","LFGForever_ToggleWindow","LFGForever_OnAddonCompartmentClick","LFGForeverMinimapButton","LFGForeverSearchKeyButton","LFGForeverBlizzardTab","SlashCmdList","Menu"}
+local keys={"CreateFrame","InCombatLockdown","hooksecurefunc","geterrorhandler","LFGForeverFrame","LFGForever_ToggleWindow","LFGForever_OnAddonCompartmentClick","LFGForeverMinimapButton","LFGForeverSearchKeyButton","LFGForeverBlizzardTab","SlashCmdList","Menu","EventRegistry"}
 local saved={};for _,k in ipairs(keys)do saved[k]=_G[k]end
 local combat,enabled=false,true
 local stats={frames=0,textures=0,hooks=0,fonts=0,colors=0,reads=0,popup=0}
 local errors,looks,events={},{},{}
+EventRegistry={callbacks={}}
+function EventRegistry:RegisterCallback(event,fn,owner)
+ self.callbacks[event]=self.callbacks[event]or{}
+ self.callbacks[event][owner]=fn
+end
+function EventRegistry:TriggerEvent(event,...)
+ for owner,fn in pairs(self.callbacks[event]or{})do fn(owner,...)end
+end
 local function texture()
     stats.textures=stats.textures+1
     local t={alpha=1,width=14,height=14}
@@ -147,6 +155,7 @@ function manager:GetOpenMenu()self.reads=(self.reads or 0)+1;return self.current
 function manager:OpenMenu(owner)
     local popup=frame("Frame");popup.openOwner=owner
     function popup:GetOwnerRegion()return self.openOwner end
+    EventRegistry:TriggerEvent("MenuProxy.OnShow",popup)
     self.current=popup;return "native-menu"
 end
 manager.OpenContextMenu=manager.OpenMenu
@@ -249,6 +258,58 @@ if engineSource then
     end
 end
 
+
+-- Updated 2.12.0: completed constructor precedes parent publication; page show discovers it.
+do
+ local raid=frame("Frame",p);p.RaidManager=raid;raid.shown=false
+ local nativeGrid
+ local function CompleteRaid(self)
+  if not self.LootRules then
+   self.AutoRespondButton=button(self);self.SendLootRulesButton=button(self)
+   self.ScrollBar=frame("Frame",self)
+   self.LootRules=frame("Frame",self)
+   local config=self.LootRules
+   config.SizeDropdown=frame("DropdownButton",config)
+   config.NoteBox=frame("EditBox",config)
+   function config.NoteBox:GetFont()return "native",12,""end
+   function config.NoteBox:GetTextColor()return .1,.7,.3,1 end
+   function config.NoteBox:SetTextColor()end
+   function config.NoteBox:SetFont()end
+   config.NoteCopy=button(config);config.NoteHelp=button(config)
+   for _,key in ipairs({"MsOsCheck","SoftReserveCheck","HardReserveCheck","LootCouncilCheck"})do
+    local check=frame("CheckButton",config);check.Checked=texture();check.value=false
+    check.scripts.OnClick=function(self)self.value=not self.value end
+    config[key]=check
+   end
+   self.Grid=frame("Frame",self)
+   local slot=button(self.Grid)
+   slot.Fill=texture();slot.Misfit=texture();slot.Role=texture();slot.Name=slot.Text
+   slot.Fill:SetColorTexture(.3,.5,.9,1)
+   slot.scripts.OnDragStart=function(self)self.dragging=true end
+   nativeGrid=slot
+  end
+ end
+ CompleteRaid(raid)
+ function raid:ShowControls()return "raid-native",nil,43 end
+ module.refresh()
+ assert(raid.scripts.OnShow,"Raid manager page was not observed")
+ raid:Show()
+ local a,b,c=raid:ShowControls()
+ assert(a=="raid-native" and b==nil and c==43)
+ assert(raid.LootRules.NoteCopy.button and raid.LootRules.NoteBox.editArt and raid.LootRules.SizeDropdown.dropdown,
+  "lazy raid controls missed completed ShowControls")
+ assert(raid.LootRules.MsOsCheck.checkArt and raid.ScrollBar.scrollArt)
+ assert(not nativeGrid.button and nativeGrid.Text.path=="native" and nativeGrid.Fill.color[3]==.9,
+  "semantic raid grid was treated as ordinary controls")
+ local fill=nativeGrid.Fill.color;nativeGrid.scripts.OnDragStart(nativeGrid);assert(nativeGrid.dragging)
+ local frames,textures,hooks=stats.frames,stats.textures,stats.hooks
+ local reads=stats.reads
+ for _=1,1000 do raid:ShowControls()end
+ assert(stats.frames==frames and stats.textures==textures and stats.hooks==hooks,"raid reopen grew resources")
+ assert(nativeGrid.Fill.color==fill and not nativeGrid.button,"raid state art changed")
+ print("LFG_RAID_WARM",stats.reads-reads,"getter traversals / 1000 completed page opens")
+end
+
 p.star.scripts.OnClick(p.star);assert(p.star.rating==3)
 p.dropdown.scripts.OnMouseDown(p.dropdown);assert(p.dropdown.opened)
 p.check.scripts.OnClick(p.check);assert(not p.check.checked)
@@ -343,5 +404,211 @@ assert(#errors==0,table.concat(errors,"\n"))
 for _,e in ipairs(events)do assert(not e.callbacks.LFG_LIST_ACTIVE_ENTRY_UPDATE,"idle listing listener was retained")end
 print(("LFG_RESOURCES native_and_skin_frames=%d textures=%d hooks=%d view_callbacks=%d; 100 warm reopens: zero UI allocations/font/color writes; no polling"):format(stats.frames,stats.textures,stats.hooks,callbacks))
 print("PASS: LFG Forever optional lazy activation, three tabs, native actions/returns, semantic stars/icons/colors, virtual rows/replacements, warm reuse, menu ownership, theme, disabled/combat recovery")
+
+-- Live Forever controls expose Button, while retaining the public dropdown API.
+do
+ local dropdown=frame("Button",p);dropdown.Background=texture();dropdown.Arrow=texture()
+ local desc={};local generated=0
+ function dropdown:SetupMenu()end
+ function dropdown:GenerateMenu()generated=generated+1;self:RegisterMenu(desc)end
+ function dropdown:GetMenuDescription()return desc end
+ function dropdown:RegisterMenu(description)desc=description;return "registered",nil,17 end
+ local prepared=0
+ ns.PreparePopupDescription=function(_,m,owner,description,options)
+  assert(owner==dropdown and description==desc and options.modernChecks)
+  prepared=prepared+1
+ end
+ module.refresh()
+ assert(dropdown.dropdown and not dropdown.button,"Forever Button-typed dropdown took the generic button path")
+ local value,empty,count=dropdown:RegisterMenu(desc)
+ assert(value=="registered"and empty==nil and count==17 and prepared>=2)
+ local oldCurrent=manager.current
+ local result=manager:OpenMenu(dropdown)
+ assert(result=="native-menu"and manager.current.eui,"owned menu missed completed first-show boundary")
+ -- The native manager publishes its menu only AFTER OnShow. Styling must not
+ -- depend on that list, an old menu, a delayed callback or a later interaction.
+ manager.current=oldCurrent
+ local first=frame("Frame");first.openOwner=dropdown
+ function first:GetOwnerRegion()return self.openOwner end
+ EventRegistry:TriggerEvent("MenuProxy.OnShow",first)
+ assert(first.eui,"menu still native before first render/manager publication")
+ local section=frame("Frame",p);section.Content=frame("Frame",section);section.Title=label(section)
+ section.Header=button(section);section.Header.Icon=texture()
+ local action=section.Header.scripts.OnClick
+ module.refresh()
+ assert(not section.Header.button,"section collapse header received a boxed button plate")
+ assert(section.Header.scripts.OnClick==action and section.Header.Icon.alpha==1)
+ local foreignListing=frame("Frame")
+ local role=frame("CheckButton",foreignListing);role.Checked=texture()
+ local nativeDropdown=frame("Button",foreignListing);nativeDropdown.SetupMenu=dropdown.SetupMenu
+ nativeDropdown.GenerateMenu=dropdown.GenerateMenu;nativeDropdown.GetMenuDescription=dropdown.GetMenuDescription
+ module.refresh()
+ assert(not role.checkArt and not nativeDropdown.dropdown,"native Blizzard listing page was skinned")
+ local counts={stats.frames,stats.textures,stats.hooks}
+ for _=1,1000 do EventRegistry:TriggerEvent("MenuProxy.OnShow",first)end
+ assert(stats.frames==counts[1]and stats.textures==counts[2]and stats.hooks==counts[3])
+ ns.PreparePopupDescription=nil
+end
+
+
+-- LFG dropdown FIELD chrome: distinct from the popup and its checkbox pool.
+-- Native source CI supplies real state/size mixins and public EUI Dropdown.
+if not LFG_SKIP_FIELD_FLASH then
+ local fields={}
+ local compare=LFG_FIELD_BENCH==true
+ local writes={atlas=0,clear=0,alpha=0}
+ local sourceDropdown=LFG_FIELD_EUI_DROPDOWN and LFG_FIELD_EUI_DROPDOWN(frame,texture,S)
+ local normalDropdown=S.Dropdown
+ local function nativeArt(owner,atlas)
+  local t=texture();t.parent=owner;t.atlas=atlas
+  function t:GetParent()return self.parent end
+  function t:GetAtlas()return self.atlas end
+  function t:GetTexture()return self.path end
+  function t:SetAtlas(value)
+   writes.atlas=writes.atlas+1;self.atlas=value;self.path=value
+   return "native-atlas",nil,31
+  end
+  function t:SetTexture(value)
+   writes.clear=writes.clear+1;self.path=value;self.atlas=nil
+  end
+  function t:SetAlpha(value)writes.alpha=writes.alpha+1;self.alpha=value end
+  return t
+ end
+ S.Dropdown=function(f)
+  if not f.fieldTest then return normalDropdown(f)end
+  if sourceDropdown then sourceDropdown(f);f.dropdown=true;return end
+  if f.dropdown then return end
+  f.dropdown=true;f.Background:SetAlpha(0);f.Arrow:SetAlpha(0)
+  f.euiArrow=f:CreateTexture()
+ end
+ local function buildField(name,parent)
+  local f=frame("Button",parent);f.fieldTest=true;f.fieldName=name;f.Text=label(f)
+  f.width=210
+  f.Background=nativeArt(f,"common-dropdown-classic-textholder")
+  f.Arrow=nativeArt(f,"common-dropdown-classic-a-buttonDown")
+  f.regions[#f.regions+1]=f.Background;f.regions[#f.regions+1]=f.Arrow
+  f.description={};f.enabled=true
+  function f:SetupMenu()end
+  function f:GetMenuDescription()return self.description end
+  function f:RegisterMenu(description)self.description=description;return "registered",nil,17 end
+  function f:GenerateMenu()self:RegisterMenu(self.description);return "generated",nil,19 end
+  function f:IsEnabled()return self.enabled end
+  if LFG_FIELD_NATIVE then LFG_FIELD_NATIVE(f)
+  else
+   function f:OnButtonStateChanged()self.Arrow:SetAtlas("common-dropdown-classic-a-buttonDown")end
+   function f:OnSizeChanged()self.Background:SetAtlas("common-dropdown-classic-textholder")end
+   function f:OnEnter()self:OnButtonStateChanged()end
+   f.OnMouseDown=f.OnEnter;f.OnMouseUp=f.OnEnter;f.OnLeave=f.OnEnter
+  end
+  f.originalBackgroundSetter=f.Background.SetAtlas;f.originalArrowSetter=f.Arrow.SetAtlas
+  return f
+ end
+ local names={"No groups with","Show groups with","Playstyle","Languages",
+  "Dungeons","Activity","Raid size","Saved filter"}
+ for _,name in ipairs(names)do fields[#fields+1]=buildField(name,p)end
+ -- A foreign lookalike is not a skin target.
+ local foreign=buildField("Other addon",frame())
+ local beforeHooks=stats.hooks
+ local start=os.clock();module.refresh();local cold=(os.clock()-start)*1000
+ local hooks=stats.hooks;local objects=stats.frames+stats.textures
+ -- A retained atlas is not a visible defect when alpha is zero. The former
+ -- asset-free invariant passed the experiment despite its confirmed live flash.
+ local function noNative(f)
+  assert(f.Background:GetAlpha()==0 and f.Arrow:GetAlpha()==0,"LFG_FIELD_ALPHA: stable field styling regressed")
+  if not compare then
+   assert(f.Background.SetAtlas==f.originalBackgroundSetter and f.Arrow.SetAtlas==f.originalArrowSetter,
+    "INEFFECTIVE_FIELD_HOOK_RETAINED: native setter intercepted")
+  end
+  return f.Background:GetAtlas()==nil and f.Arrow:GetAtlas()==nil
+ end
+ local retainedAssetObservations=0
+ for _,f in ipairs(fields)do if not noNative(f)then retainedAssetObservations=retainedAssetObservations+1 end end
+ local function openField(f)
+  f:OnEnter();f:OnMouseDown()
+  local a,b,c=f:GenerateMenu();assert(a=="generated"and b==nil and c==19)
+  f:OnSizeChanged(f.width,24)
+  -- Verify stable field alpha before popup construction; no rendering claim.
+  if not noNative(f)then retainedAssetObservations=retainedAssetObservations+1 end
+  manager:OpenMenu(f)
+  f:OnMouseUp();f:OnLeave()
+  if not noNative(f)then retainedAssetObservations=retainedAssetObservations+1 end
+ end
+ local firstStart=os.clock();openField(fields[1]);local first=(os.clock()-firstStart)*1000
+ for _,f in ipairs(fields)do openField(f)end
+ if LFG_FIELD_NATIVE then
+  fields[1].enabled=false;fields[1]:OnButtonStateChanged();noNative(fields[1])
+  assert(fields[1].Text.color[1]==.5,"disabled native label color changed")
+  fields[1].enabled=true;fields[1]:OnButtonStateChanged();noNative(fields[1])
+ end
+ local function measured(fn)
+  collectgarbage("collect");local heap=collectgarbage("count");collectgarbage("stop")
+  local start=os.clock()
+  for i=1,1000 do fn(i)end
+  local elapsed=(os.clock()-start)*1000;local allocated=collectgarbage("count")-heap
+  collectgarbage("restart");collectgarbage("collect")
+  return {ms=elapsed,churn=allocated,retained=collectgarbage("count")-heap}
+ end
+ local timings={}
+ -- Pool the native popup here, as the real manager does. This fixture does not
+ -- change shared menu helpers or emulate their compositor/font machinery.
+ local originalOpen=manager.OpenMenu
+ manager.OpenMenu=function(self,owner)
+  local popup=self.fieldPool
+  if not popup then
+   popup=frame("Frame");self.fieldPool=popup
+   function popup:GetOwnerRegion()return self.openOwner end
+  end
+  popup.openOwner=owner;EventRegistry:TriggerEvent("MenuProxy.OnShow",popup)
+  self.current=popup;return "native-menu"
+ end
+ openField(fields[1])
+ local warmObjects,warmHooks=stats.frames+stats.textures,stats.hooks
+ timings.open=measured(function()openField(fields[1])end)
+ timings.switch=measured(function(i)openField(fields[(i-1)%#fields+1])end)
+ timings.selection=measured(function()fields[1]:OnButtonStateChanged()end)
+ timings.hover=measured(function()local f=fields[1];f:OnEnter();f:OnMouseDown();f:OnMouseUp();f:OnLeave()end)
+ timings.resize=measured(function(i)fields[1]:OnSizeChanged(i%2==0 and 90 or 210,24)end)
+ enabled=false
+ timings.disabled=measured(function()fields[1]:OnButtonStateChanged()end)
+ enabled=true
+ local geometry={fields[1].width,fields[1].height}
+ timings.theme=measured(function()module.refresh()end)
+ assert(stats.frames+stats.textures==warmObjects and stats.hooks==warmHooks,"LFG_FIELD_GROWTH: warm objects/hooks")
+ assert(fields[1].width==geometry[1]and fields[1].height==geometry[2],"field geometry changed")
+ foreign:OnSizeChanged(210,24);foreign:OnButtonStateChanged()
+ assert(foreign.Background:GetAtlas()and foreign.Arrow:GetAtlas(),"foreign field artwork removed")
+ local f=fields[1]
+ enabled=false;f:OnSizeChanged(210,24);assert(f.Background:GetAtlas(),"disabled hook erased native field asset")
+ enabled=true;combat=true;f:OnSizeChanged(210,24);assert(f.Background:GetAtlas(),"combat hook mutated artwork")
+ combat=false;module.refresh();noNative(f)
+ -- A recycled texture reparented to a foreign control must retain its asset.
+ local old=f.Arrow;old.parent=foreign
+ local a,b,c=old:SetAtlas("foreign-art")
+ assert(a=="native-atlas"and b==nil and c==31 and old:GetAtlas()=="foreign-art")
+ old.parent=f;f:OnButtonStateChanged();noNative(f)
+ assert(stats.hooks==warmHooks,"state changes duplicated hooks")
+ collectgarbage("collect");local warmHeap=collectgarbage("count")
+ for i=1,2000 do openField(fields[(i-1)%#fields+1])end
+ collectgarbage("collect");local warmRetained=collectgarbage("count")-warmHeap
+ assert(stats.frames+stats.textures==warmObjects and stats.hooks==warmHooks,"extended field resource growth")
+ assert(math.abs(warmRetained)<4,"extended field retained-memory growth")
+ manager.OpenMenu=originalOpen;S.Dropdown=normalDropdown
+ LFG_FIELD_RESULT={cold=cold,first=first,retainedAssetObservations=retainedAssetObservations,hooks=hooks-beforeHooks,
+  warmRetained=warmRetained,extraWarmObjects=stats.frames+stats.textures-warmObjects,extraWarmHooks=stats.hooks-warmHooks,
+  atlasWrites=writes.atlas,clears=writes.clear,alphaWrites=writes.alpha,objects=objects,
+  open=timings.open,switch=timings.switch,selection=timings.selection,theme=timings.theme,
+  hover=timings.hover,resize=timings.resize,disabled=timings.disabled}
+ if LFG_FIELD_BENCH then
+  local function json(v)
+   if type(v)~="table"then return tostring(v)end
+   local out={};for k,n in pairs(v)do out[#out+1]=string.format('"%s":%s',k,json(n))end
+   return "{"..table.concat(out,",").."}"
+  end
+  LFG_FIELD_RESULT_JSON=json(LFG_FIELD_RESULT)
+ end
+ assert(#errors==0,table.concat(errors,"\n"))
+ print("PASS: approved field alpha/artwork/state behavior, no setter hooks, foreign/combat/disable, geometry and bounded resources; no live flash claim")
+end
+
 for _,k in ipairs(keys)do _G[k]=saved[k]end
 end

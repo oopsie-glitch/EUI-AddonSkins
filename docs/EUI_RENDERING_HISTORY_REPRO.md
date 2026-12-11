@@ -1,6 +1,6 @@
 # Historical rendering probe
 
-Research only. Extract the Python fence to a temporary file and run from this repository with Python 3 and liblua5.4. No package or upstream source is modified. Sources use immutable commits. PixelPerfect/client frame construction is modeled; this is not live rendering, FPS or taint proof.
+Research only. Extract the Python fence to a temporary file and run from this repository with Python 3 and liblua5.4. No package or upstream source is modified. Existing adapter scripts temporarily substitute historical adapters on the isolated runner and restore them in `finally`; this is not a change to released code. Sources use immutable commits. PixelPerfect/client frame construction is modeled; this is not live rendering, FPS or taint proof.
 
 ```python
 """Read-only historical research; sources/fixtures stay on this runner."""
@@ -139,5 +139,45 @@ for v in versions:
  print("PROBE",v["tag"],json.dumps(probes),flush=True)
 Path("/tmp/eui-render-history-results.json").write_text(json.dumps(rows,indent=2))
 print("PASS historical public primitives + actual v1.7.0 Widgets/Scoped; modeled PixelPerfect/client topology. No live rendering claim.")
+
+# Execute the actual scoped registrations as well as the generic shared path,
+# with source-shaped owned controls (not the whole target addon).
+latest=rows[-1]
+e=fetch(latest["sha"],newpath)
+parts=[fn(e,"WSkin.CompleteSetup"),fn(e,"ButtonBorder"),fn(e,"ApplyButton"),fn(e,"WSkin.Button"),fn(e,"WSkin.Panel"),fn(e,"WSkin.ItemButton")]
+for addon in ("Attune","WhatsTraining"):
+ registration="ns.RegisterScopedSkin('Audit','Audit',{softBorders=true,roots=function()return{{frame=root,mode='controls'}}end})"
+ replacement="_G.Attune={};_G.Attune_MainFrame=root;_G.WhatsTrainingFrame=root; assert(loadfile('EUIAddonSkins/Skins/"+addon+".lua'))('EUIAddonSkins',ns)"
+ result=run("EXPECT_RAISED=true;EMPTY_BG=true;\n"+prefix+prelude+"\n"+"\n".join(parts)+"\n"+test.replace(registration,replacement))
+ assert result["false_panels"]==2
+ print("ACTUAL_ADAPTER_SHARED_PATH",addon,json.dumps(result),flush=True)
+
+# The existing regression scripts execute approved adapters against native
+# AtlasLoot/Posty sources. Only source pins/hashes are changed in runner memory.
+# All original behavior and baseline-failure assertions remain enabled.
+default_urlopen=urllib.request.urlopen
+def bounded_urlopen(url,*args,**kwargs):
+ if "timeout" not in kwargs:kwargs["timeout"]=40
+ return default_urlopen(url,*args,**kwargs)
+urllib.request.urlopen=bounded_urlopen
+for tag in ("v10.0","v10.0.7","v10.1.2"):
+ row=next(v for v in rows if v["tag"]==tag)
+ code=Path("scripts/test_atlasloot_13051.py").read_text()
+ code=code.replace('eui_ref="44c74fc651717777ece607c8c044e81c7a810a80"','eui_ref="'+row["sha"]+'"')
+ code=code.replace("8437f0846d32154f85aa800b9e69523f5be24046b8157e71c49e5ecded2ffec6",row["engine_sha256"]).replace("d7a2650e28fc3e97412afd9d744a31b7eb2465e783cc6788ad3c96d8e0ab5a4e",row["pixel_sha256"])
+ exec(compile(code,"historical-atlas-"+tag,"exec"),{"__name__":"__main__"})
+ print("ATLAS_CORRECTION_PASS",tag,flush=True)
+code=Path("scripts/inspect_posty.py").read_text().replace('CURRENT_EUI_REF="2bf8113866f68e389788e45d0c4ab622a7a3b749"','CURRENT_EUI_REF="'+latest["sha"]+'"')
+exec(compile(code,"current-posty-inspector","exec"),{"__name__":"__main__"})
+os.environ.update(POSTY_SOURCE="/tmp/posty-source",POSTY_EUI_LABEL_SOURCE="/tmp/posty-source/eui-state-label.lua",POSTY_EUI_BUTTON_SOURCE="/tmp/posty-source/eui-button-panel.lua")
+# This fixture is self-contained and asserts its own resources/states.
+run_code=Path("tests/posty_spec.lua").read_text()
+s=lua.luaL_newstate();lua.luaL_openlibs(s)
+try:
+ b=run_code.encode();rc=lua.luaL_loadbufferx(s,b,len(b),b"@latest-posty-compat",None)
+ if not rc:rc=lua.lua_pcallk(s,0,0,0,0,None)
+ if rc:raise RuntimeError(lua.lua_tolstring(s,-1,None).decode())
+finally:lua.lua_close(s)
+print("POSTY_CORRECTION_PASS",latest["tag"],flush=True)
 
 ```

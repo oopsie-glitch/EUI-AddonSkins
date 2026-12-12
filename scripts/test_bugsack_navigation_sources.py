@@ -40,7 +40,8 @@ root=Path("/tmp/bugsack-navigation");root.mkdir(exist_ok=True)
 eui_files=[];pins=[]
 for tag,sha,p in EUIS:
  text=fetch("EllesmereGaming/EllesmereUI",sha,p).decode()
- pieces=[fn(text,"WSkin.CompleteSetup")]
+ pieces=[line for line in text.splitlines()if line.startswith(("local BG_ASPECT =", "local BASE_L,", "local BASE_U,"))]
+ pieces.append(fn(text,"WSkin.CompleteSetup"))
  if "local function ButtonBorder("in text:pieces.append(fn(text,"ButtonBorder"))
  pieces.extend([fn(text,"ApplyButton"),fn(text,"WSkin.Button"),fn(text,"SolidTex")])
  pieces.append(re.search(r"local PAGE_ARROWS = \{.*?^\}",text,re.M|re.S).group(0))

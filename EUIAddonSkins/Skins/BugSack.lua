@@ -55,7 +55,9 @@ local function PaintDialog(C)
         or not H.Allowed(d.input) or not H.Allowed(d.send) or not H.Allowed(d.close) then return end
     if d.revision == looksRevision then return end
     if not d.styled then
-        H.Shell(d.frame, C.RefreshNow, {noAccent = true})
+        C.S.Shell(d.frame, {noAccent = true})
+        if d.frame.SetBackdrop then d.frame:SetBackdrop(nil) end
+        if H.Allowed(d.frame.NineSlice) then C.S.FadeNineSlice(d.frame.NineSlice) end
         H.Portrait(d.frame, false, true)
         d.styled = true
     end

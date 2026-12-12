@@ -1,0 +1,95 @@
+name: BugSack navigation compatibility
+on:
+  push:
+    branches: [skin/bugsack-navigation-layout]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - name: Complete BugSack constructors and historical EUI helpers
+        run: python3 scripts/test_bugsack_navigation_sources.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: BugSack-navigation-measurements-${{ github.sha }}
+          path: bugsack-navigation-results.json
+          retention-days: 30
+          if-no-files-found: error
+  package:
+    needs: [sources]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      artifact_id: ${{ steps.install.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - run: python3 scripts/package.py
+      - name: Verify unchanged adapters and metadata, stage installation
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,subprocess
+          from pathlib import Path
+          from zipfile import ZipFile
+          base="34e042ef9c61833cfeb7615f20d833eb0b8b9f6a"
+          changed=subprocess.check_output(["git","diff","--name-only",base,"HEAD","--","EUIAddonSkins"],text=True).splitlines()
+          assert sorted(changed)==["EUIAddonSkins/Skins/BugSack.lua"],changed
+          zpath=Path("EUIAddonSkins-1.7.0.zip")
+          with ZipFile(zpath) as z:
+              assert z.testzip() is None and len(z.namelist())==88
+              for n in z.namelist():
+                  assert n.startswith("EUIAddonSkins/") and z.read(n)==subprocess.check_output(["git","show","HEAD:"+n]),n
+              z.extractall("/tmp/bugsack-install")
+          Path("bugsack-package.json").write_text(json.dumps({"commit":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"files":88,"built_zip_sha256":hashlib.sha256(zpath.read_bytes()).hexdigest(),"only_runtime_changes":changed},indent=2))
+          print("PASS 88 install files; only BugSack adapter changed; shared helpers, metadata and defaults unchanged")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: install
+        with:
+          name: EUIAddonSkins-BugSack-test-${{ github.sha }}
+          path: /tmp/bugsack-install
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: BugSack-package-manifest-${{ github.sha }}
+          path: bugsack-package.json
+          retention-days: 14
+  verify:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/bugsack-verify
+          merge-multiple: true
+      - name: Independently verify downloaded installation against exact commit
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import Path
+          root=Path("/tmp/bugsack-verify")
+          files=sorted(p for p in root.rglob("*") if p.is_file())
+          assert len(files)==88
+          for p in files:
+              name=p.relative_to(root).as_posix()
+              assert name.startswith("EUIAddonSkins/") and p.read_bytes()==subprocess.check_output(["git","show","HEAD:"+name]),name
+          print("PASS downloaded artifact: all 88 file bytes match",subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip())
+          PY

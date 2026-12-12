@@ -1,6 +1,8 @@
 local ADDON, ns = ...
 local function DefineSkin()
 local selected = {}
+local footerSends = setmetatable({}, {__mode = "k"})
+local highlightLayout = setmetatable({}, {__mode = "k"})
 local tabNames = {"BugSackTabAll", "BugSackTabSession", "BugSackTabLast", "BugSackTabOptions"}
 local function Owned(tab)
     local name = tab and tab.GetName and tab:GetName()
@@ -48,6 +50,24 @@ ns.RegisterScopedSkin("BugSack", "BugSack", {
         end
         if kind == "Button" then
             if Owned(f) then return H.Tab(f, selected[name]) end
+            if name == "BugSackHighlightButton" and not highlightLayout[f] and f.SetHeight then
+                -- Retain native horizontal anchors and generic button treatment;
+                -- align height once with our existing Previous/Next footer.
+                f:SetHeight(28); highlightLayout[f] = true
+            end
+            if name == "BugSackSendButton" and not footerSends[f] then
+                -- New BugSack anchors search/count to the icon beside Close.
+                -- Only the older, verified footer Send belongs in our footer.
+                local point, relative, relativePoint
+                if f.GetPoint then point, relative, relativePoint = f:GetPoint(1) end
+                if issecretvalue and (issecretvalue(point) or issecretvalue(relative)
+                    or issecretvalue(relativePoint)) then return true end
+                if f:GetParent() ~= _G.BugSackFrame or point ~= "LEFT"
+                    or relative ~= _G.BugSackPrevButton or relativePoint ~= "RIGHT" then
+                    return true -- keep title/unknown actions and native state art
+                end
+                footerSends[f] = true -- our own footer anchors change after this
+            end
             if name == "BugSackNextButton" or name == "BugSackPrevButton"
                 or name == "BugSackSendButton" or name == "BugSackWipeButton" then
                 -- Keep translated labels and native click/shift-click actions.

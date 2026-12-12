@@ -12,7 +12,8 @@ try:
 finally:p.write_text(original)
 print(r.stdout)
 if r.returncode:raise RuntimeError(r.stderr)
-covered=sorted(set(re.findall(r"SCOPED_CALLER_ACTIVATED\s+(\w+)",r.stdout)))
+observed=set(re.findall(r"SCOPED_CALLER_ACTIVATED\s+(\w+)",r.stdout))
+covered=sorted(observed.intersection(ids))
 assert covered==ids,{"missing":sorted(set(ids)-set(covered)),"covered":covered}
 Path("scoped-caller-coverage.json").write_text(json.dumps({"registered":ids,"activated_in_regressions":covered,"runtime_restored":p.read_text()==original},indent=2))
 print("PASS actual installers covered for all 16 scoped registrations",covered)

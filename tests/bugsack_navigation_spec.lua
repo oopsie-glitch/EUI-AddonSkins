@@ -112,9 +112,13 @@ function M:GetVertexColor()return table.unpack(self.color or {1,1,1,1})end
 function M:SetFont(f,s,flags)self.font,self.fontSize,self.flags=f,s,flags end
 function M:GetFont()return self.font or "native",self.fontSize or 12,self.flags or ""end
 function M:SetFontObject(v)self.font=v end
+function M:SetNormalFontObject(v)self.normalFont=v end
+function M:SetHighlightFontObject(v)self.highlightFont=v end
+function M:GetStringHeight()return self.fontSize or 12 end
 function M:SetTextColor(...)self.textColor={...}end
 function M:GetTextColor()return table.unpack(self.textColor or {1,1,1,1})end
 function M:SetText(s)
+ if self.kind=="Button" and not self.Text then self.Text=self:CreateFontString(nil,"ARTWORK","GameFontNormal");self.Text:SetPoint("CENTER",self,"CENTER")end
  if self.Text then self.Text:SetText(s);return end
  s=s or "";if self.text==s then return end;self.text=s
  if self.scripts.OnTextChanged then self.scripts.OnTextChanged(self,false)end
@@ -142,7 +146,7 @@ function M:GetPushedTexture()return self.pushed end
 function M:GetDisabledTexture()return self.disabledTexture end
 function M:GetHighlightTexture()return self.highlight end
 function M:GetOrientation()return "VERTICAL"end
-for _,k in ipairs({"SetFrameStrata","SetFixedFrameStrata","SetFixedFrameLevel","SetFrameLevelsFromBaseLevel","SetMovable","EnableMouse","RegisterForDrag","SetClampedToScreen","SetTitleOffsets","SetBorder","SetPortraitTextureSizeAndOffset","SetPortraitTextureRaw","UnregisterAllEvents","StartMoving","StopMovingOrSizing","SetHitRectInsets","SetMaxLetters","SetNonSpaceWrap","SetWordWrap","SetJustifyH","SetJustifyV","SetTexCoord","SetBlendMode"})do M[k]=noOp end
+for _,k in ipairs({"RegisterForClicks","SetTitle","SetFrameStrata","SetFixedFrameStrata","SetFixedFrameLevel","SetFrameLevelsFromBaseLevel","SetMovable","EnableMouse","RegisterForDrag","SetClampedToScreen","SetTitleOffsets","SetBorder","SetPortraitTextureSizeAndOffset","SetPortraitTextureRaw","UnregisterAllEvents","StartMoving","StopMovingOrSizing","SetHitRectInsets","SetMaxLetters","SetNonSpaceWrap","SetWordWrap","SetJustifyH","SetJustifyV","SetTexCoord","SetBlendMode"})do M[k]=noOp end
 local function object(kind,name,parent)
  local o=setmetatable({kind=kind,name=name,parent=parent,children={},regions={},points={},scripts={},events={},shown=true,alpha=1,geometry=0},{__index=M})
  if kind=="Texture"then stats.textures=stats.textures+1 elseif kind=="FontString"then stats.fonts=stats.fonts+1 else stats.frames=stats.frames+1;if parent then parent.children[#parent.children+1]=o end end
@@ -172,6 +176,7 @@ CreateFrame=function(kind,name,parent,template)
 end
 UIParent=object("Frame","UIParent")
 GameTooltip=setmetatable({},{__index=function()return noOp end})
+wipe=function(t)for k in pairs(t)do t[k]=nil end end
 OPTIONS="Options";SETTINGS_SEARCH_NOTHING_FOUND="No results";CLOSE="Close"
 date=function()return "day"end;PlaySound=noOp;IsShiftKeyDown=function()return shift end
 C_Intl={FoldCase=function(s)return s:lower()end};string.trim=function(s)return s:match("^%s*(.-)%s*$")end

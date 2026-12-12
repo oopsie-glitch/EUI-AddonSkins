@@ -44,7 +44,7 @@ for tag,sha,p in EUIS:
  if "local function ButtonBorder("in text:pieces.append(fn(text,"ButtonBorder"))
  pieces.extend([fn(text,"ApplyButton"),fn(text,"WSkin.Button"),fn(text,"SolidTex")])
  pieces.append(re.search(r"local PAGE_ARROWS = \{.*?^\}",text,re.M|re.S).group(0))
- pieces.extend([fn(text,"WSkin.PageButton"),fn(text,"WSkin.Shell")])
+ pieces.extend([fn(text,"WSkin.PageButton"),fn(text,"WSkin.CoverFit"),fn(text,"WSkin.Shell")])
  dest=root/(tag+".lua");dest.write_text("\n".join(pieces))
  eui_files.append((tag,dest));pins.append({"repo":"EllesmereGaming/EllesmereUI","tag":tag,"sha":sha,"path":p,"sha256":hashlib.sha256(text.encode()).hexdigest()})
 rows=[]

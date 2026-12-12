@@ -112,7 +112,7 @@ function M:SetDrawLayer(l,s)self.layer,self.sub=l,s end
 function M:SetColorTexture(...)stats.paints=stats.paints+1;self.path="solid";self.atlas=nil;self.color={...}end
 function M:SetVertexColor(...)stats.paints=stats.paints+1;self.color={...}end
 function M:GetVertexColor()return table.unpack(self.color or {1,1,1,1})end
-function M:SetFont(f,s,flags)self.font,self.fontSize,self.flags=f,s,flags end
+function M:SetFont(f,s,flags)self.fontWrites=(self.fontWrites or 0)+1;self.font,self.fontSize,self.flags=f,s,flags end
 function M:GetFont()return self.font or "native",self.fontSize or 12,self.flags or ""end
 function M:SetFontObject(v)self.font=v end
 function M:SetNormalFontObject(v)self.normalFont=v end
@@ -396,6 +396,10 @@ if mode~="published"then
  assert(width==400 and height==nativeHeight,"native automatic paragraph height changed")
  assert(not overlap(input,confirm)and not overlap(input,close)and not overlap(confirm,close),"popup controls overlap")
  input:SetText("A");assert(not confirm:IsEnabled());input:SetText("Tester");assert(confirm:IsEnabled())
+ local fontWrites=confirm.Text.fontWrites or 0
+ for i=1,20 do input:SetText("Tester"..i)end
+ if mode=="candidate"and os.getenv("BUGSACK_BENCH")~="1"then assert((confirm.Text.fontWrites or 0)==fontWrites,"unchanged valid input rewrote button font")end
+ input:SetText("Tester")
  input:GetScript("OnEnterPressed")(input);flush()
  assert(delivered and delivered[1]=="Tester"and delivered[2]==2 and not popup:IsShown(),"native session send changed")
  addon:OpenSack();flush();send:Click();flush()

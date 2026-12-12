@@ -66,8 +66,13 @@ local function PaintDialog(C)
     C.S.EditBox(d.input)
     for _, button in ipairs({d.send, d.close}) do
         H.Action(button, {"Text", "text"}); Label(C, button)
+        d.states[button] = button:IsEnabled()
         for _, method in ipairs({"Enable", "Disable", "SetEnabled"}) do
-            H.Hook(button, method, function() Label(C, button) end)
+            H.Hook(button, method, function()
+                local enabled = button:IsEnabled()
+                if d.states[button] == enabled then return end
+                d.states[button] = enabled; Label(C, button)
+            end)
         end
     end
     local title = d.frame.TitleContainer and d.frame.TitleContainer.TitleText
@@ -109,7 +114,7 @@ local function ObserveDialog(C, owner)
             and Anchored(f, "LEFT", confirm, "RIGHT") then close = f end
     end
     if not close then return end
-    sendDialog = {frame = popup, input = input, send = confirm, close = close}
+    sendDialog = {frame = popup, input = input, send = confirm, close = close, states = {}}
     C.RefreshNow() -- native click completed sizing/focus; existing combat deferral
 end
 

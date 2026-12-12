@@ -2,7 +2,8 @@
 
 Draft PR #120, continuing its user-approved navigation fix.
 Approved layout baseline: `aafe8f6a06c92bb916d33c5c9262fa98d126bb7a`.
-Polish runtime: `a65461bee7f9380f0ab58dce76e8919abaabb243`.
+Initial measured polish runtime: `a65461bee7f9380f0ab58dce76e8919abaabb243`.
+The final candidate also caches popup enabled states; redundant valid-recipient Enable calls no longer rewrite label fonts.
 Production remains v1.7.0; this is an untagged test candidate.
 
 ## Why these surfaces remained native
@@ -104,7 +105,7 @@ Same immutable source matrix as the navigation report:
 BugSack 12.1.10 / 12.1.11 / 12.1.12 and EUI 9.9.6 / 10.0 / 10.1.3,
 both Retail and Forever. Complete upstream sack.lua and extracted actual EUI
 Button, PageButton, Shell, SolidTex and CoverFit functions run in isolated Lua,
-with historical constants retained. Native pixel/animation/template services
+with historical constants retained. A targeted valid-recipient typing regression also checks that unchanged button states do not rewrite fonts. Native pixel/animation/template services
 and edit-box presentation are modeled, not a full client renderer.
 
 - All 18 candidate configurations pass.
@@ -127,11 +128,11 @@ existing optional Spy/Details/SPF source skips remain documented skips, not pass
 ## Matched performance
 
 Measurement run [48997882539](https://github.com/oopsie-glitch/EUI-AddonSkins/actions/runs/48997882539)
-uses the runtime cited above, five fresh Lua 5.4 states per treatment/source,
+uses the initial runtime cited above, five fresh Lua 5.4 states per treatment/source,
 alternating order on the same hosted runner. Native-only controls are included
 in the uploaded raw data. Milliseconds: median (min–max). Warm rows are batches
 of 1,000 operations. A later fixture-only change warms the pending title
-theme invalidation before the popup loop; runtime bytes are unchanged.
+theme invalidation before the popup loop; the initial runtime was unchanged at that measurement. The final state-label cache is validated and remeasured by the final-commit CI artifacts linked on the PR.
 
 | Latest-source workload | Approved layout build | Polish candidate | Absolute change |
 |---|---:|---:|---:|

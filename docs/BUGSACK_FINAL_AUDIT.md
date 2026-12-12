@@ -33,7 +33,7 @@ Pinned full BugSack sack.lua constructors/actions are executed with actual produ
 | EUI v10.0 | fd5a4a19b6f5035e26d51928b79b2c912f4667df |
 | EUI v10.1.3 | 1672b1986352477bc9f81051ebc4459a81070351 |
 
-Latest checked releases remain BugSack v12.1.12 and EUI v10.1.3. File SHA-256 pins and all raw trial data are in the workflow measurements artifact; prior details remain in BUGSACK_SEND_POLISH.md and the source runner.
+Latest checked releases remain BugSack v12.1.12 and EUI v10.1.3. File SHA-256 pins and all raw trial data are in the workflow measurements artifact; prior details remain in BUGSACK_SEND_DIALOG.md and the source runner.
 
 The 3 × 3 × 2 matrix covers Retail and Forever. All 18 candidate combinations pass. Sensitivity controls produce 12 expected v1.7.0 navigation failures and 30 expected layout-only Send/popup failures; these are deliberately asserted negative controls, not skipped tests.
 

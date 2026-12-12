@@ -2,7 +2,7 @@
 import contextlib,ctypes,hashlib,json,os,re,statistics,subprocess,urllib.request
 from pathlib import Path
 BASE="34e042ef9c61833cfeb7615f20d833eb0b8b9f6a"
-BUGS=[("v12.1.10","v12.1.10"),("v12.1.11","08ac7571c2415638f4c483f01f41afb37f21c577"),("v12.1.12","853ae63bbc8553828a7851b266a961c9b6186615")]
+BUGS=[("v12.1.10","ee0fab31460d39e22f9a2d14149cd674366fef20"),("v12.1.11","08ac7571c2415638f4c483f01f41afb37f21c577"),("v12.1.12","853ae63bbc8553828a7851b266a961c9b6186615")]
 EUIS=[("v9.9.6","8c3d32e2745cf218dc279459994ff168f47418a8","EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowEngine.lua"),
 ("v10.0","fd5a4a19b6f5035e26d51928b79b2c912f4667df","EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua"),
 ("v10.1.3","1672b1986352477bc9f81051ebc4459a81070351","EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua")]
@@ -46,11 +46,6 @@ for tag,sha,p in EUIS:
 rows=[]
 for tag,sha in BUGS:
  data=fetch("funkydude/BugSack",sha,"sack.lua")
- if sha=="v12.1.10":
-  # Resolve the tag once; report the immutable commit rather than a guessed build.
-  req=urllib.request.Request("https://api.github.com/repos/funkydude/BugSack/commits/v12.1.10",headers={"Accept":"application/vnd.github+json"})
-  with urllib.request.urlopen(req,timeout=40)as r:sha=json.load(r)["sha"]
-  assert data==fetch("funkydude/BugSack",sha,"sack.lua")
  dest=root/(tag+"-sack.lua");dest.write_bytes(data);os.environ["BUGSACK_SOURCE"]=str(dest)
  pins.append({"repo":"funkydude/BugSack","tag":tag,"sha":sha,"path":"sack.lua","sha256":hashlib.sha256(data).hexdigest()})
  for eui,eui_file in eui_files:

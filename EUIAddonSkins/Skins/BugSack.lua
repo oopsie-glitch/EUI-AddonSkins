@@ -1,6 +1,7 @@
 local ADDON, ns = ...
 local function DefineSkin()
 local selected = {}
+local footerSends = setmetatable({}, {__mode = "k"})
 local highlightLayout = setmetatable({}, {__mode = "k"})
 local tabNames = {"BugSackTabAll", "BugSackTabSession", "BugSackTabLast", "BugSackTabOptions"}
 local function Owned(tab)
@@ -49,7 +50,7 @@ ns.RegisterScopedSkin("BugSack", "BugSack", {
         end
         if kind == "Button" then
             if Owned(f) then return H.Tab(f, selected[name]) end
-            if name == "BugSackSendButton" then
+            if name == "BugSackSendButton" and not footerSends[f] then
                 -- New BugSack anchors search/count to the icon beside Close.
                 -- Only the older, verified footer Send belongs in our footer.
                 local point, relative, relativePoint
@@ -60,6 +61,7 @@ ns.RegisterScopedSkin("BugSack", "BugSack", {
                     or relative ~= _G.BugSackPrevButton or relativePoint ~= "RIGHT" then
                     return true -- keep title/unknown actions and native state art
                 end
+                footerSends[f] = true -- our own footer anchors change after this
             end
             if name == "BugSackNextButton" or name == "BugSackPrevButton"
                 or name == "BugSackSendButton" or name == "BugSackWipeButton"

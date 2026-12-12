@@ -249,7 +249,10 @@ flush();assert(GetFFD(deferred).skinned,'combat recovery lost')
 -- no global method was changed by constructing this scoped facade.
 assert(S.Button==WSkin.Button,'public/global primitive was replaced')
 if case=='generic'and ns.CreateDecorationBoundary then
- local edge=decorations[1]
+ local edge
+ for _,candidate in ipairs(decorations)do
+  if candidate:GetParent():GetParent()==button then edge=candidate end
+ end
  if edge then
   local old=stats.children;C.RefreshControlsNow(edge);assert(stats.children==old,'owned decoration was scanned directly')
  end

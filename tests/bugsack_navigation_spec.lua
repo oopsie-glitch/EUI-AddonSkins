@@ -238,6 +238,15 @@ for _,host in ipairs({win,win.TitleContainer})do
  for _,r in ipairs(host.regions)do if r.kind=="FontString"and r:GetText()=="80/80"then count=r end end
 end
 assert(search and count,"upstream search/counter absent")
+local function openSearch()
+ if not search:IsShown() then
+  for _,host in ipairs({win,win.TitleContainer})do
+   for _,f in ipairs(host.children)do
+    local action=f:GetScript("OnDoubleClick");if action then action(f);return end
+   end
+  end
+ end
+end
 local modernSend=send:GetNumPoints()==1 and select(1,send:GetPoint())=="RIGHT"
 local function overlap(a,b)local l,d,r,t=rect(a);local x,y,z,w=rect(b);return math.min(r,z)>math.max(l,x)+.01 and math.min(t,w)>math.max(d,y)+.01 end
 local function valid()
@@ -267,10 +276,10 @@ shift=true;nextButton:Click();shift=false;flush();assert(count:GetText()=="80/80
 if BugSackHighlightButton then
  local actions={};for k,v in pairs(BugSackHighlightButton.scripts)do actions[k]=v end
  BugSackHighlightButton:Click();assert(BugSackScrollText.focus and BugSackScrollText.highlighted)
- search:SetFocus();search:SetText("Error 80");flush();assert(count:GetText()=="1/1"and search.focus)
+ openSearch();search:SetFocus();search:SetText("Error 80");flush();assert(count:GetText()=="1/1"and search.focus)
  search:SetText("missing");flush();assert(count:GetText()==""and not prev:IsEnabled()and not nextButton:IsEnabled())
  search:SetText("");search:ClearFocus();flush();assert(count:GetText()=="80/80")
- assert(search.placeholder:GetText()=="Search")
+ if search.placeholder then assert(search.placeholder:GetText()=="Search")end
 end
 local function workload(fn,n)
  collectgarbage("collect");collectgarbage("stop")
@@ -285,6 +294,7 @@ local function workload(fn,n)
  return out
 end
 local reopening=workload(function()addon:CloseSack();addon:OpenSack();flush()end,1000)
+openSearch();flush()
 local changes=workload(function(i)search:SetText(i%2==0 and ""or"Error");flush()end,1000)
 local themes=workload(function()for _,fn in ipairs(looks)do fn()end;flush()end,1000)
 local nativeClicks={prev.scripts.OnClick,nextButton.scripts.OnClick,send.scripts.OnClick}

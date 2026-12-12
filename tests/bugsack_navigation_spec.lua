@@ -221,6 +221,11 @@ if EUI then
  assert(loadfile(EUI,"t",env))()
  S.Button=env.WSkin.Button
 end
+local probe=CreateFrame("Button",nil,UIParent,"SharedButtonTemplate")
+probe:SetSize(110,28);probe:SetPoint("BOTTOMLEFT",UIParent,"BOTTOMLEFT",12,44)
+local pl,pb,pr,pt=rect(probe);S.Button(probe)
+local ql,qb,qr,qt=rect(probe)
+assert(pl==ql and pb==qb and pr==qr and pt==qt,"EUI public Button changed native bounds")
 local module,install={}
 local ns={IsEnabled=function()return enabled end,AttachAccent=noOp,RegisterModule=function(_,_,_,fn)install=fn end}
 assert(loadfile("EUIAddonSkins/Widgets.lua"))("EUIAddonSkins",ns)

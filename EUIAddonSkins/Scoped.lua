@@ -13,6 +13,8 @@ function ns.RegisterScopedSkin(id, label, config)
             module = setmetatable({skin = {IsEnabled = Enabled}}, {__index = owner})
             S = setmetatable({IsEnabled = Enabled}, {__index = S})
         end
+        local isDecoration
+        S, isDecoration = ns.CreateDecorationBoundary(S)
         if config.softBorders then S = ns.CreateSoftSkin(S, module, config.borderlessButtons) end
         if config.preserveTextColors or config.font then
             local font, original = S.Font, S
@@ -26,7 +28,7 @@ function ns.RegisterScopedSkin(id, label, config)
                 else font(text, r, g, b) end
             end}, {__index = S})
         end
-        local H = ns.CreateSkinHelper(S, module)
+        local H = ns.CreateSkinHelper(S, module, isDecoration)
         local styled, panels, checks, scanned = {}, {}, {}, {}
         local refresh, waiting, applying
         local events = CreateFrame("Frame")
@@ -53,7 +55,7 @@ function ns.RegisterScopedSkin(id, label, config)
             if ns.BindPopupOwner then ns.BindPopupOwner(S, module, owner) end
         end
         local function PaintPanel(f)
-            if not H.Allowed(f) then return end
+            if not H.Allowed(f) or isDecoration(f) then return end
             if panels[f] then
                 if f.SetBackdrop then f:SetBackdrop(nil) end
                 return
@@ -99,7 +101,7 @@ function ns.RegisterScopedSkin(id, label, config)
             if kind == "Frame" and config.panels ~= false and not f.icon and not f.Icon
                 and f.GetBackdrop and not styled[f] then
                 local backdrop = f:GetBackdrop()
-                if backdrop and backdrop.bgFile and not backdrop.bgFile:lower():find("icons") then PaintPanel(f) end
+                if ns.HasPanelBackground(backdrop) then PaintPanel(f) end
             end
             for _, r in ipairs({f:GetRegions()}) do H.Font(r) end
             -- Output text panes keep their existing scrolling/selection geometry.

@@ -1,0 +1,115 @@
+name: Scoped rendering compatibility
+on:
+  push:
+    branches: [fix/scoped-decoration-ownership]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - name: Exact historical source regressions and five paired trials
+        run: python3 scripts/test_scoped_decoration_sources.py
+      - name: Current AtlasLoot and Posty source pipelines
+        run: python3 scripts/test_scoped_independent_fixes.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Scoped-rendering-measurements-${{ github.sha }}
+          path: scoped-rendering-benchmarks.json
+          retention-days: 30
+          if-no-files-found: error
+  callers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - name: Exercise all actual scoped installers and restore instrumentation
+        run: python3 scripts/test_scoped_caller_coverage.py
+      - name: Complete package regression without instrumentation
+        run: python3 scripts/package.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Scoped-caller-coverage-${{ github.sha }}
+          path: scoped-caller-coverage.json
+          retention-days: 30
+          if-no-files-found: error
+  package:
+    needs: [sources, callers]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      artifact_id: ${{ steps.install.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - run: python3 scripts/package.py
+      - name: Verify unchanged adapters and metadata, stage installation
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,subprocess
+          from pathlib import Path
+          from zipfile import ZipFile
+          base="34e042ef9c61833cfeb7615f20d833eb0b8b9f6a"
+          changed=subprocess.check_output(["git","diff","--name-only",base,"HEAD","--","EUIAddonSkins"],text=True).splitlines()
+          assert sorted(changed)==["EUIAddonSkins/Scoped.lua","EUIAddonSkins/Widgets.lua"],changed
+          zpath=Path("EUIAddonSkins-1.7.0.zip")
+          with ZipFile(zpath) as z:
+              assert z.testzip() is None and len(z.namelist())==88
+              for n in z.namelist():
+                  assert n.startswith("EUIAddonSkins/") and z.read(n)==subprocess.check_output(["git","show","HEAD:"+n]),n
+              z.extractall("/tmp/scoped-install")
+          Path("scoped-package.json").write_text(json.dumps({"commit":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"files":88,"built_zip_sha256":hashlib.sha256(zpath.read_bytes()).hexdigest(),"only_runtime_changes":changed},indent=2))
+          print("PASS 88 install files; all adapters, metadata and defaults unchanged")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: install
+        with:
+          name: EUIAddonSkins-scoped-rendering-test-${{ github.sha }}
+          path: /tmp/scoped-install
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Scoped-package-manifest-${{ github.sha }}
+          path: scoped-package.json
+          retention-days: 14
+  verify:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/scoped-verify
+          merge-multiple: true
+      - name: Independently verify downloaded installation against exact commit
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import Path
+          root=Path("/tmp/scoped-verify")
+          files=sorted(p for p in root.rglob("*") if p.is_file())
+          assert len(files)==88
+          for p in files:
+              name=p.relative_to(root).as_posix()
+              assert name.startswith("EUIAddonSkins/") and p.read_bytes()==subprocess.check_output(["git","show","HEAD:"+name]),name
+          print("PASS downloaded artifact: all 88 file bytes match",subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip())
+          PY

@@ -48,7 +48,7 @@ function ns.CreateFontOverride()
 end
 
 -- Scoped utilities for integrations without public frame factories. Never scan UIParent.
-function ns.CreateSkinHelper(S, module)
+function ns.CreateSkinHelper(S, module, isDecoration)
     local H = {}
     local known, hooks, shells, tabs = {}, {}, {}, {}
     local pending, queued = {}, false
@@ -168,6 +168,18 @@ function ns.CreateSkinHelper(S, module)
         return true
     end
     function H.Scan(root, refresh, visit, exclude, options)
+        -- A targeted subtree refresh may start below a known cosmetic root.
+        -- Only scoped callers opt in; inspect this root's ancestry once, not
+        -- every descendant's ancestry, and never enumerate a shared host.
+        if isDecoration then
+            local ancestor = root
+            for _ = 1, 16 do
+                if not H.Allowed(ancestor) then break end
+                if isDecoration(ancestor) then return end
+                ancestor = ancestor.GetParent and ancestor:GetParent()
+                if issecretvalue and issecretvalue(ancestor) then return end
+            end
+        end
         -- Update existing scroll contexts even when an ancestor becomes excluded.
         for _, context in pairs(scrolls) do
             if context.root == root then
@@ -176,6 +188,7 @@ function ns.CreateSkinHelper(S, module)
         end
         local function walk(f, depth)
             if depth > 16 or not H.Allowed(f) or (exclude and exclude[f]) then return end
+            if isDecoration and isDecoration(f) then return end
             if options and options.skip and options.skip(f) then return end
             local kind = f:GetObjectType()
             if kind == "GameTooltip" or kind == "PlayerModel" or kind == "ModelScene" then return end
@@ -376,6 +389,76 @@ function ns.CreateSkinHelper(S, module)
         if grips[f] then H.Font(grips[f], 0.65, 0.65, 0.68) end
     end
     return H
+end
+
+
+-- A scoped adapter owns its controls, not the children a public cosmetic call
+-- adds. Observe only that synchronous call, never global constructors or names.
+-- Weak keys AND values avoid retaining either recycled art or its former owner.
+function ns.CreateDecorationBoundary(S)
+    local proxy = {}
+    local roots = setmetatable({}, {__mode = "kv"})
+    local function Eligible(f)
+        if issecretvalue and issecretvalue(f) then return false end
+        local kind = type(f)
+        return (kind == "table" or kind == "userdata")
+            and type(f.GetChildren) == "function" and type(f.GetParent) == "function"
+            and not (f.IsForbidden and f:IsForbidden())
+            and not (f.IsProtected and f:IsProtected())
+    end
+    for _, name in ipairs({"Shell", "Panel", "Button", "CloseButton", "EditBox",
+        "Dropdown", "Checkbox", "ScrollBar", "PageButton", "Tab", "ItemButton", "SortHeaderBar"}) do
+        if type(S[name]) == "function" then
+            local seen = setmetatable({}, {__mode = "kv"})
+            proxy[name] = function(frame, ...)
+                -- Preserve the facade's late binding (including API replacements).
+                local primitive = S[name]
+                if type(primitive) ~= "function" then return end
+                if issecretvalue and issecretvalue(frame) then return primitive(frame, ...) end
+                if seen[frame] == primitive or not Eligible(frame) or InCombatLockdown and InCombatLockdown() then
+                    return primitive(frame, ...)
+                end
+                local before = {}
+                for _, child in ipairs({frame:GetChildren()}) do before[child] = true end
+                local function Complete(...)
+                    seen[frame] = primitive
+                    for _, child in ipairs({frame:GetChildren()}) do
+                        if not before[child] and Eligible(child) then
+                            local parent = child:GetParent()
+                            if not (issecretvalue and issecretvalue(parent)) and parent == frame then
+                                roots[child] = frame
+                            end
+                        end
+                    end
+                    return ...
+                end
+                -- No pcall across a potentially yielding facade. Errors propagate;
+                -- failed setup is not cached or used to claim existing children.
+                return Complete(primitive(frame, ...))
+            end
+        end
+    end
+    local function IsDecoration(frame)
+        local owner = roots[frame]
+        if not owner then return false end
+        local parent = frame:GetParent()
+        if issecretvalue and issecretvalue(parent) then return true end
+        if parent == owner then return true end
+        roots[frame] = nil -- reparented/reused: the former owner cannot exclude it
+        return false
+    end
+    return setmetatable(proxy, {__index = S}), IsDecoration
+end
+
+-- A backdrop's presence (or Lua's truthy empty string) does not identify a
+-- content surface. Explicit C.Panel calls remain available to owned adapters.
+function ns.HasPanelBackground(backdrop)
+    if issecretvalue and issecretvalue(backdrop) then return false end
+    if type(backdrop) ~= "table" then return false end
+    local file = backdrop.bgFile
+    if issecretvalue and issecretvalue(file) then return false end
+    return type(file) == "string" and file ~= "" and file:find("%S") ~= nil
+        and not file:lower():find("icons", 1, true)
 end
 
 -- Opt-in treatment for owned addon controls. Keep EUI primitives and their

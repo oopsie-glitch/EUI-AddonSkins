@@ -417,6 +417,7 @@ if mode~="published"then
   send:Disable();assert(send:GetAlpha()==.5);send:Enable();assert(send:GetAlpha()==1)
  end
  close:Click();flush()
+ addon:OpenSack();flush();send:Click();flush();close:Click();flush() -- warm the deferred title theme refresh
  popupOpening=workload(function()addon:OpenSack();flush();send:Click();flush();close:Click();flush()end,1000)
  -- Disabled callbacks and unrelated focus must not style foreign dialog roots.
  enabled=false;addon:OpenSack();flush();send:Click();flush();assert(GetCurrentKeyBoardFocus()==input);close:Click();flush();enabled=true

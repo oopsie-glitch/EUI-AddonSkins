@@ -6,6 +6,8 @@ The runtime correction is `1ff11a0a640885f71f30cb77cbbbe82e42f2e2ad`;
 subsequent commits add documentation/test assertions only.
 [Draft PR #120](https://github.com/oopsie-glitch/EUI-AddonSkins/pull/120).
 
+> The layout phase below was approved in-game. The subsequent [Send action and dialog polish](BUGSACK_SEND_DIALOG.md) adds cosmetics while preserving these corrected anchors; statements below about leaving title artwork native describe the original layout-only snapshot.
+
 ## Verified cause
 
 This is an outdated **BugSack-specific layout assumption**, not a demonstrated

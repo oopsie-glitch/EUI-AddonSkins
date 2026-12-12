@@ -148,7 +148,7 @@ function M:GetHighlightTexture()return self.highlight end
 function M:GetOrientation()return "VERTICAL"end
 for _,k in ipairs({"RegisterForClicks","SetTitle","SetFrameStrata","SetFixedFrameStrata","SetFixedFrameLevel","SetFrameLevelsFromBaseLevel","SetMovable","EnableMouse","RegisterForDrag","SetClampedToScreen","SetTitleOffsets","SetBorder","SetPortraitTextureSizeAndOffset","SetPortraitTextureRaw","UnregisterAllEvents","StartMoving","StopMovingOrSizing","SetHitRectInsets","SetMaxLetters","SetNonSpaceWrap","SetWordWrap","SetJustifyH","SetJustifyV","SetTexCoord","SetBlendMode"})do M[k]=noOp end
 local function object(kind,name,parent)
- local o=setmetatable({kind=kind,name=name,parent=parent,children={},regions={},points={},scripts={},events={},shown=true,alpha=1,geometry=0},{__index=M})
+ local o=setmetatable({kind=kind,name=name,parent=parent,children={},regions={},points={},scripts={},events={},shown=true,alpha=1,geometry=0,text=""},{__index=M})
  if kind=="Texture"then stats.textures=stats.textures+1 elseif kind=="FontString"then stats.fonts=stats.fonts+1 else stats.frames=stats.frames+1;if parent then parent.children[#parent.children+1]=o end end
  if name then _G[name]=o end
  return o

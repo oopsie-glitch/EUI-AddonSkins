@@ -56,7 +56,8 @@ for tag,sha in BUGS:
    with treatment("published"):
     try:old=run()
     except RuntimeError as err:
-     assert tag!="v12.1.10"and "BUGSACK_COUNTER_OVERLAP"in str(err),str(err)
+     expected="BUGSACK_TITLE_ACTION_RELOCATED"if tag=="v12.1.11"else"BUGSACK_COUNTER_OVERLAP"
+     assert tag!="v12.1.10"and expected in str(err),str(err)
      print("EXPECTED_V170_FAILURE",tag,eui,client,str(err),flush=True)
     else:assert tag=="v12.1.10","negative sensitivity lost"
    with treatment("candidate"):fixed=run()

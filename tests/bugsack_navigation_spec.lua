@@ -267,7 +267,7 @@ if os.getenv("BUGSACK_BENCH")~="1"then valid()end
 local geometry={previous={rect(prev)},next={rect(nextButton)},search={rect(search)},counter={rect(count)},send={rect(send)}}
 if mode~="native"and os.getenv("BUGSACK_BENCH")~="1"then
  if BugSackHighlightButton then
-  assert(modernSend and send.normal:GetAlpha()==1,"native title send action changed")
+  assert(modernSend and send.normal:GetAlpha()==1,"BUGSACK_TITLE_ACTION_RELOCATED")
   assert(BugSackHighlightButton:GetHeight()==28,"highlight height mismatch")
  else assert(send:GetWidth()==160,"legacy footer Send changed")end
 end

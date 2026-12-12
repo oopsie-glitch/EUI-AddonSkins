@@ -189,7 +189,17 @@ local addon={healthCheck=true,isRetail=os.getenv("BUGSACK_CLIENT")=="retail",isF
 function addon:GetErrors()return errors end
 function addon:FormatError(e)return e.message end
 function addon:UpdateDisplay()end
-function addon:CreateOptionsTab()end
+local nativeSearchScripts
+function addon:CreateOptionsTab()
+ local w=_G.BugSackFrame
+ if w then
+  for _,host in ipairs({w,w.TitleContainer})do
+   for _,f in ipairs(host.children)do
+    if f.kind=="EditBox"then nativeSearchScripts={f,f:GetScript("OnTextChanged"),f:GetScript("OnEnterPressed"),f:GetScript("OnEscapePressed")}end
+   end
+  end
+ end
+end
 function addon:Reset()errors={}end
 function addon:SendBugsToUser()end
 BugGrabber={GetSessionId=function()return 2 end}
@@ -303,8 +313,8 @@ openSearch();flush()
 local changes=workload(function(i)search:SetText(i%2==0 and ""or"Error");flush()end,1000)
 local themes=workload(function()for _,fn in ipairs(looks)do fn()end;flush()end,1000)
 local nativeClicks={prev.scripts.OnClick,nextButton.scripts.OnClick,send.scripts.OnClick}
-local g=send.geometry;local warm=workload(function()if module.refresh then module.refresh();flush()end end,1000)
-if BugSackHighlightButton and mode~="native"and os.getenv("BUGSACK_BENCH")~="1"then assert(send.geometry==g,"title action geometry rewritten")end
+local g=send.geometry;local hg=BugSackHighlightButton and BugSackHighlightButton.geometry;local warm=workload(function()if module.refresh then module.refresh();flush()end end,1000)
+if BugSackHighlightButton and mode~="native"and os.getenv("BUGSACK_BENCH")~="1"then assert(send.geometry==g,"title action geometry rewritten");assert(BugSackHighlightButton.geometry==hg,"Highlight geometry repeated")end
 enabled=false
 local off=workload(function()if module.refresh then module.refresh();flush()end end,1000)
 assert(off.reads==0 and off.geometry==0 and off.paints==0,"disabled cosmetic work")
@@ -320,6 +330,8 @@ for _,scale in ipairs({.65,1,1.5,2})do
  assert(scale*prev:GetWidth()>0)
 end
 assert(prev.scripts.OnClick==nativeClicks[1]and nextButton.scripts.OnClick==nativeClicks[2]and send.scripts.OnClick==nativeClicks[3],"native action replaced")
+assert(nativeSearchScripts and search==nativeSearchScripts[1])
+assert(search:GetScript("OnTextChanged")==nativeSearchScripts[2]and search:GetScript("OnEnterPressed")==nativeSearchScripts[3]and search:GetScript("OnEscapePressed")==nativeSearchScripts[4],"search input scripts changed")
 local function enc(x)local p={};for k,v in pairs(x)do p[#p+1]=string.format('"%s":%.6f',k,v)end;return"{"..table.concat(p,",").."}"end
 BUGSACK_RESULT='{"cold_ms":'..cold..',"reopen":'..enc(reopening)..',"search":'..enc(changes)..',"theme":'..enc(themes)..',"refresh":'..enc(warm)..',"disabled":'..enc(off)..',"frames":'..stats.frames..',"textures":'..stats.textures..',"fonts":'..stats.fonts..',"hooks":'..stats.hooks..'}'
 local gp={};for k,v in pairs(geometry)do gp[#gp+1]='"'..k..'":['..table.concat(v,",")..']'end

@@ -15,6 +15,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - name: Preserve approved installable runtime exactly
+        run: git diff --exit-code 866c8e447a3b41a14a6bb771dcbf0176894b2453 HEAD -- EUIAddonSkins
       - name: Complete BugSack constructors and historical EUI helpers
         run: python3 scripts/test_bugsack_navigation_sources.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -42,6 +44,8 @@ jobs:
           import hashlib,json,subprocess
           from pathlib import Path
           from zipfile import ZipFile
+          approved="866c8e447a3b41a14a6bb771dcbf0176894b2453"
+          assert subprocess.check_output(["git","diff","--name-only",approved,"HEAD","--","EUIAddonSkins"],text=True).strip()==""
           base="34e042ef9c61833cfeb7615f20d833eb0b8b9f6a"
           changed=subprocess.check_output(["git","diff","--name-only",base,"HEAD","--","EUIAddonSkins"],text=True).splitlines()
           assert sorted(changed)==["EUIAddonSkins/Skins/BugSack.lua"],changed
@@ -49,7 +53,7 @@ jobs:
           with ZipFile(zpath) as z:
               assert z.testzip() is None and len(z.namelist())==88
               for n in z.namelist():
-                  assert n.startswith("EUIAddonSkins/") and z.read(n)==subprocess.check_output(["git","show","HEAD:"+n]),n
+                  assert n.startswith("EUIAddonSkins/") and z.read(n)==subprocess.check_output(["git","show","HEAD:"+n])==subprocess.check_output(["git","show",approved+":"+n]),n
               z.extractall("/tmp/bugsack-install")
           Path("bugsack-package.json").write_text(json.dumps({"commit":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"files":88,"built_zip_sha256":hashlib.sha256(zpath.read_bytes()).hexdigest(),"only_runtime_changes":changed},indent=2))
           print("PASS 88 install files; only BugSack adapter changed; shared helpers, metadata and defaults unchanged")

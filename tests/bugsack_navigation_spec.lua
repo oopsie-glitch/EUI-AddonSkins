@@ -5,7 +5,12 @@ if not source then print("SKIP BugSack exact-source navigation: dedicated CI sup
 local stats={frames=0,textures=0,fonts=0,hooks=0,geometry=0,reads=0,paints=0}
 local enabled,combat,shift=true,false,false
 local keyboardFocus, accent = nil, .4
-GetCurrentKeyBoardFocus=function()return keyboardFocus end
+local focusToken=setmetatable({},{__index=function()error("secret focus accessed")end,__eq=function()error("secret focus compared")end})
+GetCurrentKeyBoardFocus=function()
+ if os.getenv("BUGSACK_SECRET_FOCUS")=="1"then return focusToken end
+ return keyboardFocus
+end
+if os.getenv("BUGSACK_NO_FOCUS_API")=="1"then GetCurrentKeyBoardFocus=nil end
 strlenutf8=function(s)return utf8.len(s)end
 local timers,looks,events={}, {}, {}
 local function flush()
@@ -14,9 +19,10 @@ local function flush()
 end
 C_Timer={After=function(_,fn)timers[#timers+1]=fn end}
 InCombatLockdown=function()return combat end
-issecretvalue=function()return false end
+issecretvalue=function(v)return rawequal(v,focusToken)end
 geterrorhandler=function()return function(e)error(e)end end
 hooksecurefunc=function(obj,key,fn)
+ if obj==_G then assert(key=="PanelTemplates_SelectTab"or key=="PanelTemplates_DeselectTab","unexpected global hook")end
  local old=assert(obj[key],key);stats.hooks=stats.hooks+1
  obj[key]=function(...)local r=table.pack(old(...));fn(...);return table.unpack(r,1,r.n)end
 end
@@ -165,6 +171,7 @@ for _,state in ipairs({"Normal","Pushed","Disabled","Highlight"})do
 end
 CreateFrame=function(kind,name,parent,template)
  local f=object(kind,name,parent);events[#events+1]=f
+ if template=="PortraitFrameTexturedBaseTemplate"and os.getenv("BUGSACK_PROTECTED_POPUP")=="1"then f.protected=true end
  if template=="PortraitFrameTemplate"or template=="PortraitFrameTexturedBaseTemplate"then
   f.TitleContainer=object("Frame",nil,f);f.TitleContainer:SetPoint("TOPLEFT",f,"TOPLEFT",0,0);f.TitleContainer:SetPoint("BOTTOMRIGHT",f,"TOPRIGHT",0,-28)
   f.TitleContainer.TitleText=f.TitleContainer:CreateFontString(nil,"OVERLAY","GameFontNormal");f.TitleContainer.TitleText:SetPoint("CENTER",f.TitleContainer,"CENTER")
@@ -186,6 +193,7 @@ end
 function M:SetTitle(text)if self.TitleContainer and self.TitleContainer.TitleText then self.TitleContainer.TitleText:SetText(text)end end
 function M:SetPortraitTextureRaw(asset)if self.PortraitContainer then self.PortraitContainer.portrait:SetTexture(asset)end end
 UIParent=object("Frame","UIParent")
+UIParent.GetChildren=function()error("UIParent scan is forbidden")end
 GameTooltip=setmetatable({},{__index=function()return noOp end})
 wipe=function(t)for k in pairs(t)do t[k]=nil end end
 OPTIONS="Options";SETTINGS_SEARCH_NOTHING_FOUND="No results";CLOSE="Close"
@@ -265,6 +273,7 @@ assert(loadfile("EUIAddonSkins/Scoped.lua"))("EUIAddonSkins",ns)
 assert(loadfile("EUIAddonSkins/Skins/BugSack.lua"))("EUIAddonSkins",ns)
 local mode=os.getenv("BUGSACK_TREATMENT")or"candidate"
 local t0=os.clock()
+if os.getenv("BUGSACK_LATE_INIT")=="1"then addon:OpenSack()end
 if mode~="native"then install(S,module);flush()end
 addon:OpenSack();flush()
 local cold=(os.clock()-t0)*1000
@@ -356,6 +365,16 @@ assert(prev.scripts.OnClick==nativeClicks[1]and nextButton.scripts.OnClick==nati
 assert(nativeSearchScripts and search==nativeSearchScripts[1])
 assert(search:GetScript("OnTextChanged")==nativeSearchScripts[2]and search:GetScript("OnEnterPressed")==nativeSearchScripts[3]and search:GetScript("OnEscapePressed")==nativeSearchScripts[4],"search input scripts changed")
 
+
+if os.getenv("BUGSACK_NO_FOCUS_API")=="1"or os.getenv("BUGSACK_PROTECTED_POPUP")=="1"or os.getenv("BUGSACK_SECRET_FOCUS")=="1"then
+ addon:CloseSack();addon:OpenSack();flush();send:Click();flush()
+ local input=assert(keyboardFocus);local popup=input:GetParent()
+ assert(not popup.shellStyled and not input.inputStyled,"unsafe/unsupported dialog styled")
+ input:SetText("Tester");assert(input.focus,"native fallback lost focus")
+ input:GetScript("OnEscapePressed")(input);flush();assert(not popup:IsShown(),"native fallback dismissal failed")
+ BUGSACK_RESULT="{}";BUGSACK_GEOMETRY_RESULT="{}";print("PASS absent API/protected/secret focus native fallback");return
+end
+
 -- Native Send opens an anonymous dialog and focuses its input at completion.
 local popupOpening
 if foreignInput then
@@ -436,6 +455,37 @@ if mode~="published"then
   addon:OpenSack();flush();combat=true;send:Click();flush();combat=false
   for _,f in ipairs(events)do if f.events.PLAYER_REGEN_ENABLED and f.scripts.OnEvent then f.scripts.OnEvent(f,"PLAYER_REGEN_ENABLED")end end;flush()
   assert(popup:IsShown());close:Click();flush()
+ end
+
+ if os.getenv("BUGSACK_AUDIT")=="1"then
+  local bodyFont=paragraph.font
+  local stress=workload(function(i)
+   addon:OpenSack();flush();send:Click();flush()
+   input:SetText(i%2==0 and"A"or"Tester")
+   if i%50==0 then
+    accent=i%100==0 and .3 or .8
+    for _,fn in ipairs(looks)do fn()end;flush()
+    assert(paragraph.font==bodyFont,"stress changed paragraph font")
+   end
+   close:Click();flush()
+   if i%100==0 then
+    addon:OpenSack();flush();BugSackTabOptions:Click();flush();BugSackTabAll:Click();flush();addon:CloseSack();flush()
+   end
+   if i%200==0 then
+    enabled=false;addon:OpenSack();flush();send:Click();flush();close:Click();flush();enabled=true
+    combat=true;if module.refresh then module.refresh();flush()end;combat=false
+    for _,f in ipairs(events)do if f.events.PLAYER_REGEN_ENABLED and f.scripts.OnEvent then f.scripts.OnEvent(f,"PLAYER_REGEN_ENABLED")end end;flush()
+   end
+  end,5000)
+  assert(#timers==0 and not popup:IsShown(),"stress left pending work")
+  local count=confirm.Text.fontWrites or 0
+  local hidden=workload(function()for _,fn in ipairs(looks)do fn()end;flush()end,1000)
+  assert((confirm.Text.fontWrites or 0)==count,"hidden popup fonts repainted")
+  local function line(name,x)
+   local p={};for k,v in pairs(x)do p[#p+1]=string.format('"%s":%.6f',k,v)end;table.sort(p)
+   print("BUGSACK_AUDIT_"..name.." {"..table.concat(p,",").."}")
+  end
+  line("MIXED_5000",stress);line("HIDDEN_THEME_1000",hidden)
  end
 end
 

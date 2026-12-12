@@ -4,6 +4,9 @@ local source=os.getenv("BUGSACK_SOURCE")
 if not source then print("SKIP BugSack exact-source navigation: dedicated CI supplies pinned sack.lua");return end
 local stats={frames=0,textures=0,fonts=0,hooks=0,geometry=0,reads=0,paints=0}
 local enabled,combat,shift=true,false,false
+local keyboardFocus, accent = nil, .4
+GetCurrentKeyBoardFocus=function()return keyboardFocus end
+strlenutf8=function(s)return utf8.len(s)end
 local timers,looks,events={}, {}, {}
 local function flush()
  local n=0
@@ -92,21 +95,21 @@ function M:Hide()if self.shown then self.shown=false;if self.scripts.OnHide then
 function M:SetShown(v)if v then self:Show()else self:Hide()end end
 function M:IsShown()return self.shown end
 function M:IsVisible()return self.shown and(not self.parent or self.parent:IsVisible())end
-function M:Enable()self.disabled=false end
-function M:Disable()self.disabled=true end
-function M:SetEnabled(v)self.disabled=not v end
+function M:Enable()local changed=self.disabled;self.disabled=false;if changed and self.scripts.OnEnable then self.scripts.OnEnable(self)end end
+function M:Disable()local changed=not self.disabled;self.disabled=true;if changed and self.scripts.OnDisable then self.scripts.OnDisable(self)end end
+function M:SetEnabled(v)if v then self:Enable()else self:Disable()end end
 function M:IsEnabled()return not self.disabled end
 function M:Click()if self:IsEnabled()and self.scripts.OnClick then return self.scripts.OnClick(self)end end
 function M:RegisterEvent(e)self.events[e]=true end
 function M:GetTexture()return self.path end
-function M:SetTexture(v)self.path=v end
+function M:SetTexture(v)self.path=v;self.atlas=nil end
 function M:SetAtlas(v)self.atlas=v end
 function M:GetAtlas()return self.atlas end
 function M:SetAlpha(v)stats.paints=stats.paints+1;self.alpha=v end
 function M:GetAlpha()return self.alpha end
 function M:GetDrawLayer()return self.layer or "ARTWORK",self.sub or 0 end
 function M:SetDrawLayer(l,s)self.layer,self.sub=l,s end
-function M:SetColorTexture(...)stats.paints=stats.paints+1;self.path="solid";self.color={...}end
+function M:SetColorTexture(...)stats.paints=stats.paints+1;self.path="solid";self.atlas=nil;self.color={...}end
 function M:SetVertexColor(...)stats.paints=stats.paints+1;self.color={...}end
 function M:GetVertexColor()return table.unpack(self.color or {1,1,1,1})end
 function M:SetFont(f,s,flags)self.font,self.fontSize,self.flags=f,s,flags end
@@ -114,7 +117,7 @@ function M:GetFont()return self.font or "native",self.fontSize or 12,self.flags 
 function M:SetFontObject(v)self.font=v end
 function M:SetNormalFontObject(v)self.normalFont=v end
 function M:SetHighlightFontObject(v)self.highlightFont=v end
-function M:GetStringHeight()return self.fontSize or 12 end
+function M:GetStringHeight()return math.max(1,math.ceil(#self:GetText()*7.2/math.max(1,self:GetWidth())))*(self.fontSize or 12)end
 function M:SetTextColor(...)self.textColor={...}end
 function M:GetTextColor()return table.unpack(self.textColor or {1,1,1,1})end
 function M:SetText(s)
@@ -126,8 +129,8 @@ end
 function M:ClearText()self:SetText("")end
 function M:GetText()return self.Text and self.Text:GetText()or self.text or ""end
 function M:GetFontString()return self.Text end
-function M:SetFocus()self.focus=true end
-function M:ClearFocus()self.focus=false end
+function M:SetFocus()if keyboardFocus then keyboardFocus.focus=false end;keyboardFocus=self;self.focus=true end
+function M:ClearFocus()self.focus=false;if keyboardFocus==self then keyboardFocus=nil end end
 function M:HighlightText()self.highlighted=true end
 function M:SetAutoFocus(v)self.autoFocus=v end
 function M:SetMultiLine(v)self.multiline=v end
@@ -162,9 +165,15 @@ for _,state in ipairs({"Normal","Pushed","Disabled","Highlight"})do
 end
 CreateFrame=function(kind,name,parent,template)
  local f=object(kind,name,parent);events[#events+1]=f
- if template=="PortraitFrameTemplate"then
+ if template=="PortraitFrameTemplate"or template=="PortraitFrameTexturedBaseTemplate"then
   f.TitleContainer=object("Frame",nil,f);f.TitleContainer:SetPoint("TOPLEFT",f,"TOPLEFT",0,0);f.TitleContainer:SetPoint("BOTTOMRIGHT",f,"TOPRIGHT",0,-28)
-  f.CloseButton=CreateFrame("Button",nil,f);f.CloseButton:SetSize(24,24);f.CloseButton:SetPoint("TOPRIGHT",f,"TOPRIGHT",-5,-2)
+  f.TitleContainer.TitleText=f.TitleContainer:CreateFontString(nil,"OVERLAY","GameFontNormal");f.TitleContainer.TitleText:SetPoint("CENTER",f.TitleContainer,"CENTER")
+  f.PortraitContainer=object("Frame",nil,f);f.PortraitContainer.portrait=f.PortraitContainer:CreateTexture(nil,"OVERLAY");f.PortraitContainer.portrait:SetTexture(133642)
+  f.NineSlice=object("Frame",nil,f);f.NineSlice.border=f.NineSlice:CreateTexture(nil,"BORDER")
+  f.Bg=f:CreateTexture(nil,"BACKGROUND");f.Bg:SetTexture("native-rock")
+  if template=="PortraitFrameTemplate"then
+   f.CloseButton=CreateFrame("Button",nil,f);f.CloseButton:SetSize(24,24);f.CloseButton:SetPoint("TOPRIGHT",f,"TOPRIGHT",-5,-2)
+  end
  elseif template=="SharedButtonTemplate"or template=="UIPanelButtonTemplate"or template=="PanelTabButtonTemplate"or template=="CharacterFrameTabButtonTemplate"then
   f.Text=f:CreateFontString(nil,"ARTWORK","GameFontNormal");f.Text:SetPoint("CENTER",f,"CENTER");f:SetSize(100,28)
   f:SetNormalTexture("native-button")
@@ -174,6 +183,8 @@ CreateFrame=function(kind,name,parent,template)
  end
  return f
 end
+function M:SetTitle(text)if self.TitleContainer and self.TitleContainer.TitleText then self.TitleContainer.TitleText:SetText(text)end end
+function M:SetPortraitTextureRaw(asset)if self.PortraitContainer then self.PortraitContainer.portrait:SetTexture(asset)end end
 UIParent=object("Frame","UIParent")
 GameTooltip=setmetatable({},{__index=function()return noOp end})
 wipe=function(t)for k in pairs(t)do t[k]=nil end end
@@ -201,23 +212,24 @@ function addon:CreateOptionsTab()
  end
 end
 function addon:Reset()errors={}end
-function addon:SendBugsToUser()end
+local delivered
+function addon:SendBugsToUser(recipient,session)delivered={recipient,session}end
 BugGrabber={GetSessionId=function()return 2 end}
 BugSack=addon
 assert(loadfile(source))("BugSack",addon)
-local S={GetAccentColor=function()return .4,.6,.8 end,GetFont=function()return "eui",""end,OnLooksChanged=function(fn)looks[#looks+1]=fn end}
+local S={GetAccentColor=function()return accent,.6,.8 end,GetFont=function()return "eui",""end,OnLooksChanged=function(fn)looks[#looks+1]=fn end}
 function S.Font(t,r,g,b)local _,size=t:GetFont();t:SetFont("eui",size);if r then t:SetTextColor(r,g,b)end end
-function S.Shell()end
+function S.Shell(f)f.shellStyled=true;if not f.shellFill then f.shellFill=f:CreateTexture(nil,"BACKGROUND");f.shellFill:SetAllPoints(f)end end
 function S.Panel()end
 function S.Button(f)if not f.fill then f.fill=f:CreateTexture(nil,"BACKGROUND");f.fill:SetAllPoints(f)end end
-function S.FadeNineSlice()end
+function S.FadeNineSlice(f)f.faded=true;for _,r in ipairs(f.regions)do r:SetAlpha(0)end end
 function S.CloseButton()end
 function S.SquareIcon()end
 function S.Tab()end
 function S.SetTabSelection()end
 function S.StateButtonLabel()end
 function S.ScrollBar()end
-function S.EditBox(f)f:SetTextInsets(6,6,0,0)end
+function S.EditBox(f)f.inputStyled=true;f:SetTextInsets(6,6,0,0)end
 local EUI=os.getenv("BUGSACK_EUI_SOURCE")
 if EUI then
  local state=setmetatable({},{__mode="k"})
@@ -226,10 +238,15 @@ if EUI then
  local function edge(f)local art=object("Frame",nil,f);art:SetAllPoints(f)end
  local env=setmetatable({WSkin={},GetFFD=GetFFD,setupInProgress={},Theme={bgR=.08,bgG=.08,bgB=.08,bgA=.9},
  BUTTON_BORDER={level=2},FadeRegions=FadeRegions,Register=noOp,TrackControl=noOp,PaintButtonBorder=edge,
+ motionShells={},NO_SHOW_FADE={},PROTECT_KEYS={"bg","hover"},
  EUI={RegisterPxReapply=noOp},AddBorder=edge},{__index=_G})
  env.WSkin.PixelSnap=function(b,f)b:SetAllPoints(f)end
  assert(loadfile(EUI,"t",env))()
- S.Button=env.WSkin.Button
+ S.Button=env.WSkin.Button;S.PageButton=env.WSkin.PageButton
+ if env.WSkin.Shell then
+  env.WSkin.FitBackdropOnResize=noOp;env.WSkin.AdoptShell=noOp
+  S.Shell=function(f,opts)env.WSkin.Shell("BugSack",f,opts);f.shellStyled=true end
+ end
 end
 local probe=CreateFrame("Button",nil,UIParent,"SharedButtonTemplate")
 probe:SetSize(110,28);probe:SetPoint("BOTTOMLEFT",UIParent,"BOTTOMLEFT",12,44)
@@ -277,7 +294,8 @@ if os.getenv("BUGSACK_BENCH")~="1"then valid()end
 local geometry={previous={rect(prev)},next={rect(nextButton)},search={rect(search)},counter={rect(count)},send={rect(send)}}
 if mode~="native"and os.getenv("BUGSACK_BENCH")~="1"then
  if BugSackHighlightButton then
-  assert(modernSend and send.normal:GetAlpha()==1,"BUGSACK_TITLE_ACTION_RELOCATED")
+  assert(modernSend,"BUGSACK_TITLE_ACTION_RELOCATED")
+  if os.getenv("BUGSACK_POLISH_CHECK")~="dialog"then assert(send.normal:GetAlpha()==0,"BUGSACK_SEND_UNSKINNED")end
   assert(BugSackHighlightButton:GetHeight()==28,"highlight height mismatch")
  else assert(send:GetWidth()==160,"legacy footer Send changed")end
 end
@@ -311,7 +329,7 @@ end
 local reopening=workload(function()addon:CloseSack();addon:OpenSack();flush()end,1000)
 openSearch();flush()
 local changes=workload(function(i)search:SetText(i%2==0 and ""or"Error");flush()end,1000)
-local themes=workload(function()for _,fn in ipairs(looks)do fn()end;flush()end,1000)
+local themes=workload(function(i)accent=i%2==0 and .4 or .7;for _,fn in ipairs(looks)do fn()end;flush()end,1000)
 local nativeClicks={prev.scripts.OnClick,nextButton.scripts.OnClick,send.scripts.OnClick}
 local g=send.geometry;local hg=BugSackHighlightButton and BugSackHighlightButton.geometry;local warm=workload(function()if module.refresh then module.refresh();flush()end end,1000)
 if BugSackHighlightButton and mode~="native"and os.getenv("BUGSACK_BENCH")~="1"then assert(send.geometry==g,"title action geometry rewritten");assert(BugSackHighlightButton.geometry==hg,"Highlight geometry repeated")end
@@ -332,8 +350,68 @@ end
 assert(prev.scripts.OnClick==nativeClicks[1]and nextButton.scripts.OnClick==nativeClicks[2]and send.scripts.OnClick==nativeClicks[3],"native action replaced")
 assert(nativeSearchScripts and search==nativeSearchScripts[1])
 assert(search:GetScript("OnTextChanged")==nativeSearchScripts[2]and search:GetScript("OnEnterPressed")==nativeSearchScripts[3]and search:GetScript("OnEscapePressed")==nativeSearchScripts[4],"search input scripts changed")
+
+-- Native Send opens an anonymous dialog and focuses its input at completion.
+local popupOpening
+if mode~="published"then
+ local mainGeom={rect(send)}
+ local function findDialog()
+  local input=GetCurrentKeyBoardFocus();assert(input and input:GetObjectType()=="EditBox","popup focus missing")
+  local popup=input:GetParent();local confirm,close,paragraph
+  local p,relative=input:GetPoint();paragraph=relative
+  for _,f in ipairs(popup.children)do
+   local point,r,rp=f:GetPoint()
+   if f.kind=="Button"and point=="BOTTOMRIGHT"and r==popup and rp=="BOTTOM"then confirm=f end
+  end
+  assert(confirm,"native confirm missing")
+  for _,f in ipairs(popup.children)do local point,r,rp=f:GetPoint();if f.kind=="Button"and point=="LEFT"and r==confirm and rp=="RIGHT"then close=f end end
+  assert(close and paragraph,"native dialog links missing")
+  return popup,input,confirm,close,paragraph
+ end
+ addon:CloseSack();addon:OpenSack();flush();send:Click();flush()
+ local popup,input,confirm,close,paragraph=findDialog()
+ if mode~="native"and os.getenv("BUGSACK_BENCH")~="1"then
+  assert(popup.shellStyled and input.inputStyled,"BUGSACK_POPUP_UNSKINNED")
+  assert(popup.NineSlice.faded and popup.Bg:GetAlpha()==0,"native popup art remains")
+ end
+ assert(input.focus and not confirm:IsEnabled())
+ local width,height=popup:GetSize();local nativeHeight=134+paragraph:GetStringHeight()
+ assert(width==400 and height==nativeHeight,"native automatic paragraph height changed")
+ assert(not overlap(input,confirm)and not overlap(input,close)and not overlap(confirm,close),"popup controls overlap")
+ input:SetText("A");assert(not confirm:IsEnabled());input:SetText("Tester");assert(confirm:IsEnabled())
+ input:GetScript("OnEnterPressed")(input);flush()
+ assert(delivered and delivered[1]=="Tester"and delivered[2]==2 and not popup:IsShown(),"native session send changed")
+ addon:OpenSack();flush();send:Click();flush()
+ assert(findDialog()==popup,"native popup was replaced")
+ input:SetText("Tester");input:GetScript("OnEscapePressed")(input);flush();assert(not popup:IsShown())
+ addon:OpenSack();flush();send:Click();flush();close:Click();flush();assert(not popup:IsShown())
+ if BugSackHighlightButton and search.placeholder then
+  addon:OpenSack();flush();search:SetText("Error 80");flush();send:Click();flush()
+  input:SetText("Tester");confirm:Click();flush()
+  assert(type(delivered[2])=="table"and #delivered[2]==1,"filtered send payload changed")
+ end
+ addon:OpenSack();flush();send:Click();flush()
+ local nativeInputFont=paragraph.font;local h=popup:GetHeight()
+ for _,fn in ipairs(looks)do fn()end;flush()
+ assert(paragraph.font==nativeInputFont and popup:GetHeight()==h,"paragraph metrics changed on theme")
+ if BugSackHighlightButton and mode~="native"and os.getenv("BUGSACK_POLISH_CHECK")~="dialog"then
+  assert(send.normal:GetAlpha()==0 and send.pushed:GetAtlas()==nil and send.pushed:GetAlpha()==1,"title state art")
+  local l,b,r,t=rect(send);assert(l==mainGeom[1]and b==mainGeom[2]and r==mainGeom[3]and t==mainGeom[4],"title geometry changed")
+  send:Disable();assert(send:GetAlpha()==.5);send:Enable();assert(send:GetAlpha()==1)
+ end
+ close:Click();flush()
+ popupOpening=workload(function()addon:OpenSack();flush();send:Click();flush();close:Click();flush()end,1000)
+ -- Disabled callbacks and unrelated focus must not style foreign dialog roots.
+ enabled=false;addon:OpenSack();flush();send:Click();flush();assert(GetCurrentKeyBoardFocus()==input);close:Click();flush();enabled=true
+ if mode~="native"then
+  addon:OpenSack();flush();combat=true;send:Click();flush();combat=false
+  for _,f in ipairs(events)do if f.events.PLAYER_REGEN_ENABLED and f.scripts.OnEvent then f.scripts.OnEvent(f,"PLAYER_REGEN_ENABLED")end end;flush()
+  assert(popup:IsShown());close:Click();flush()
+ end
+end
+
 local function enc(x)local p={};for k,v in pairs(x)do p[#p+1]=string.format('"%s":%.6f',k,v)end;return"{"..table.concat(p,",").."}"end
-BUGSACK_RESULT='{"cold_ms":'..cold..',"reopen":'..enc(reopening)..',"search":'..enc(changes)..',"theme":'..enc(themes)..',"refresh":'..enc(warm)..',"disabled":'..enc(off)..',"frames":'..stats.frames..',"textures":'..stats.textures..',"fonts":'..stats.fonts..',"hooks":'..stats.hooks..'}'
+BUGSACK_RESULT='{"popup":'..(popupOpening and enc(popupOpening)or"{}")..',"cold_ms":'..cold..',"reopen":'..enc(reopening)..',"search":'..enc(changes)..',"theme":'..enc(themes)..',"refresh":'..enc(warm)..',"disabled":'..enc(off)..',"frames":'..stats.frames..',"textures":'..stats.textures..',"fonts":'..stats.fonts..',"hooks":'..stats.hooks..'}'
 local gp={};for k,v in pairs(geometry)do gp[#gp+1]='"'..k..'":['..table.concat(v,",")..']'end
 BUGSACK_GEOMETRY_RESULT="{"..table.concat(gp,",").."}"
 print("PASS BugSack complete upstream construction, native actions/search, anchor geometry, themes, disabled/combat and bounded resources; "..mode)

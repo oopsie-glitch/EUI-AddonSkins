@@ -2,6 +2,7 @@
 import contextlib,ctypes,hashlib,json,os,re,statistics,subprocess,urllib.request
 from pathlib import Path
 BASE="34e042ef9c61833cfeb7615f20d833eb0b8b9f6a"
+APPROVED="aafe8f6a06c92bb916d33c5c9262fa98d126bb7a"
 BUGS=[("v12.1.10","ee0fab31460d39e22f9a2d14149cd674366fef20"),("v12.1.11","08ac7571c2415638f4c483f01f41afb37f21c577"),("v12.1.12","853ae63bbc8553828a7851b266a961c9b6186615")]
 EUIS=[("v9.9.6","8c3d32e2745cf218dc279459994ff168f47418a8","EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowEngine.lua"),
 ("v10.0","fd5a4a19b6f5035e26d51928b79b2c912f4667df","EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua"),
@@ -27,11 +28,12 @@ def run():
   return out
  finally:lua.lua_close(s)
 path=Path("EUIAddonSkins/Skins/BugSack.lua");candidate=path.read_bytes()
+approved=subprocess.check_output(["git","show",APPROVED+":"+str(path)])
 baseline=subprocess.check_output(["git","show",BASE+":"+str(path)])
 @contextlib.contextmanager
 def treatment(name):
  try:
-  path.write_bytes(baseline if name=="published"else candidate);os.environ["BUGSACK_TREATMENT"]=name
+  path.write_bytes(baseline if name=="published"else approved if name=="approved"else candidate);os.environ["BUGSACK_TREATMENT"]=name
   yield
  finally:path.write_bytes(candidate)
 root=Path("/tmp/bugsack-navigation");root.mkdir(exist_ok=True)
@@ -40,7 +42,9 @@ for tag,sha,p in EUIS:
  text=fetch("EllesmereGaming/EllesmereUI",sha,p).decode()
  pieces=[fn(text,"WSkin.CompleteSetup")]
  if "local function ButtonBorder("in text:pieces.append(fn(text,"ButtonBorder"))
- pieces.extend([fn(text,"ApplyButton"),fn(text,"WSkin.Button")])
+ pieces.extend([fn(text,"ApplyButton"),fn(text,"WSkin.Button"),fn(text,"SolidTex")])
+ pieces.append(re.search(r"local PAGE_ARROWS = \{.*?^\}",text,re.M|re.S).group(0))
+ pieces.extend([fn(text,"WSkin.PageButton"),fn(text,"WSkin.Shell")])
  dest=root/(tag+".lua");dest.write_text("\n".join(pieces))
  eui_files.append((tag,dest));pins.append({"repo":"EllesmereGaming/EllesmereUI","tag":tag,"sha":sha,"path":p,"sha256":hashlib.sha256(text.encode()).hexdigest()})
 rows=[]
@@ -60,16 +64,26 @@ for tag,sha in BUGS:
      assert tag!="v12.1.10"and expected in str(err),str(err)
      print("EXPECTED_V170_FAILURE",tag,eui,client,str(err),flush=True)
     else:assert tag=="v12.1.10","negative sensitivity lost"
+   for check in (("dialog",)if tag=="v12.1.10"else("button","dialog")):
+    os.environ["BUGSACK_POLISH_CHECK"]=check
+    with treatment("approved"):
+     try:run()
+     except RuntimeError as err:
+      expected="BUGSACK_SEND_UNSKINNED"if check=="button"else"BUGSACK_POPUP_UNSKINNED"
+      assert expected in str(err),str(err)
+      print("EXPECTED_APPROVED_POLISH_FAILURE",tag,eui,client,check,str(err),flush=True)
+     else:raise AssertionError("approved polish negative control lost")
+   os.environ.pop("BUGSACK_POLISH_CHECK",None)
    with treatment("candidate"):fixed=run()
    row={"bug":tag,"eui":eui,"client":client,"geometry":{"native":native["BUGSACK_GEOMETRY_RESULT"],"candidate":fixed["BUGSACK_GEOMETRY_RESULT"]},"samples":{}}
    os.environ["BUGSACK_BENCH"]="1"
    # Five fresh-state trials; alternate pair order. Incorrect baseline visuals
    # are allowed ONLY for this labelled timing path, not functional evidence.
    for i in range(5):
-    for name in (("native","published","candidate")if i%2==0 else("candidate","published","native")):
+    for name in (("native","approved","candidate")if i%2==0 else("candidate","approved","native")):
      with treatment(name):result=run()
      row["samples"].setdefault(name,[]).append(result["BUGSACK_RESULT"])
-     if name=="published":row["geometry"][name]=result["BUGSACK_GEOMETRY_RESULT"]
+     if name=="approved":row["geometry"][name]=result["BUGSACK_GEOMETRY_RESULT"]
    rows.append(row);print("MATCHED",json.dumps(row),flush=True)
 os.environ.pop("BUGSACK_BENCH",None)
 Path("bugsack-navigation-results.json").write_text(json.dumps({"base":BASE,"candidate":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"pins":pins,"workloads":rows},indent=2))

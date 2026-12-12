@@ -50,6 +50,11 @@ ns.RegisterScopedSkin("BugSack", "BugSack", {
         end
         if kind == "Button" then
             if Owned(f) then return H.Tab(f, selected[name]) end
+            if name == "BugSackHighlightButton" and not highlightLayout[f] and f.SetHeight then
+                -- Retain native horizontal anchors and generic button treatment;
+                -- align height once with our existing Previous/Next footer.
+                f:SetHeight(28); highlightLayout[f] = true
+            end
             if name == "BugSackSendButton" and not footerSends[f] then
                 -- New BugSack anchors search/count to the icon beside Close.
                 -- Only the older, verified footer Send belongs in our footer.
@@ -64,8 +69,7 @@ ns.RegisterScopedSkin("BugSack", "BugSack", {
                 footerSends[f] = true -- our own footer anchors change after this
             end
             if name == "BugSackNextButton" or name == "BugSackPrevButton"
-                or name == "BugSackSendButton" or name == "BugSackWipeButton"
-                or name == "BugSackHighlightButton" then
+                or name == "BugSackSendButton" or name == "BugSackWipeButton" then
                 -- Keep translated labels and native click/shift-click actions.
                 H.Action(f, {"Text", "text"})
                 if f.NineSlice then S.FadeNineSlice(f.NineSlice) end
@@ -73,13 +77,7 @@ ns.RegisterScopedSkin("BugSack", "BugSack", {
                     local texture = f[getter] and f[getter](f)
                     if texture then H.Fade(texture) end
                 end
-                if name == "BugSackHighlightButton" then
-                    -- Its native left/right anchors follow Previous/Next. Match
-                    -- their existing EUI height without changing that span.
-                    if not highlightLayout[f] and f.SetHeight then
-                        f:SetHeight(28); highlightLayout[f] = true
-                    end
-                elseif f.ClearAllPoints and f.SetPoint and f.SetSize then
+                if f.ClearAllPoints and f.SetPoint and f.SetSize then
                     f:ClearAllPoints()
                     if name == "BugSackPrevButton" then
                         f:SetPoint("BOTTOMLEFT", BugSackFrame, "BOTTOMLEFT", 12, 44); f:SetSize(110, 28)

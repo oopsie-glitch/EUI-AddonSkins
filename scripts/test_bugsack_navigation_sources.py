@@ -74,4 +74,5 @@ for tag,sha in BUGS:
 os.environ.pop("BUGSACK_BENCH",None)
 Path("bugsack-navigation-results.json").write_text(json.dumps({"base":BASE,"candidate":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"pins":pins,"workloads":rows},indent=2))
 assert path.read_bytes()==candidate
+print("SOURCE_PINS",json.dumps(pins),flush=True)
 print("PASS complete upstream BugSack constructors/actions, EUI source matrix, negative baseline and matched trials")

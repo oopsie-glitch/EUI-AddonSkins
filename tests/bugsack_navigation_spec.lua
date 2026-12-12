@@ -421,6 +421,13 @@ if mode~="published"then
   send:Disable();assert(send:GetAlpha()==.5);send:Enable();assert(send:GetAlpha()==1)
  end
  close:Click();flush()
+ if mode=="candidate"and os.getenv("BUGSACK_BENCH")~="1"then
+  local originalParent=confirm.parent;local foreign=CreateFrame("Frame",nil,UIParent)
+  confirm.parent=foreign;local fontWrites=confirm.Text.fontWrites or 0
+  confirm:Enable();for _,fn in ipairs(looks)do fn()end;flush()
+  assert((confirm.Text.fontWrites or 0)==fontWrites,"reparented button recoloured")
+  confirm.parent=originalParent;confirm:Disable()
+ end
  addon:OpenSack();flush();send:Click();flush();close:Click();flush() -- warm the deferred title theme refresh
  popupOpening=workload(function()addon:OpenSack();flush();send:Click();flush();close:Click();flush()end,1000)
  -- Disabled callbacks and unrelated focus must not style foreign dialog roots.

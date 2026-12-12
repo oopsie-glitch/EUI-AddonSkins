@@ -51,7 +51,8 @@ local function PaintDialog(C)
     local d, H = sendDialog, C.H
     if not d or not ns.IsEnabled(C.module) or InCombatLockdown and InCombatLockdown()
         or not H.Allowed(d.frame) or not d.frame:IsShown() then return end
-    if SafeParent(d.input) ~= d.frame or SafeParent(d.frame) ~= UIParent
+    if SafeParent(d.input) ~= d.frame or SafeParent(d.send) ~= d.frame
+        or SafeParent(d.close) ~= d.frame or SafeParent(d.frame) ~= UIParent
         or not H.Allowed(d.input) or not H.Allowed(d.send) or not H.Allowed(d.close) then return end
     if d.revision == looksRevision then return end
     if not d.styled then
@@ -69,6 +70,7 @@ local function PaintDialog(C)
         d.states[button] = button:IsEnabled()
         for _, method in ipairs({"Enable", "Disable", "SetEnabled"}) do
             H.Hook(button, method, function()
+                if SafeParent(button) ~= d.frame or SafeParent(d.frame) ~= UIParent then return end
                 local enabled = button:IsEnabled()
                 if d.states[button] == enabled then return end
                 d.states[button] = enabled; Label(C, button)

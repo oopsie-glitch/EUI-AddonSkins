@@ -58,7 +58,8 @@ Only that focus-derived frame's direct children are examined, once. The native
 PortraitFrame base template has seven child frames; the addon adds three
 controls. The bounded check permits up to twelve, allowing a small compatible
 extension while declining unexpected hierarchies. Reopenings use the verified
-input/frame pair and recheck parentage. No UIParent enumeration, private upvalue
+input/frame pair and recheck parentage; repaint and label-state bindings also
+recheck both buttons before writing. No UIParent enumeration, private upvalue
 extraction, global constructor hook, polling, timer or OnUpdate is introduced.
 
 The native API is used in

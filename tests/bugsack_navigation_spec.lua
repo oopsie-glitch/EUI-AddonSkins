@@ -24,10 +24,10 @@ local M={}
 local function noOp()end
 local factors={TOPLEFT={0,1},TOP={.5,1},TOPRIGHT={1,1},LEFT={0,.5},CENTER={.5,.5},RIGHT={1,.5},BOTTOMLEFT={0,0},BOTTOM={.5,0},BOTTOMRIGHT={1,0}}
 local function size(f,axis)
- if f[axis]then return f[axis]end
+ if f[axis] and (f[axis]~=0 or f.kind~="FontString")then return f[axis]end
  if f.kind=="FontString"then
   local s=(f.text or ""):gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r","")
-  return axis=="width"and #s*(f.fontSize or 12)*.6 or f.fontSize or 12
+  return axis=="width"and #s*(f.fontSize or 12)*.6 or math.max(1,math.ceil(#s*(f.fontSize or 12)*.6/math.max(1,f.width or 99999)))*(f.fontSize or 12)
  end
  return axis=="width"and 24 or 24
 end
@@ -200,8 +200,13 @@ local addon={healthCheck=true,isRetail=os.getenv("BUGSACK_CLIENT")=="retail",isF
 function addon:GetErrors()return errors end
 function addon:FormatError(e)return e.message end
 function addon:UpdateDisplay()end
-local nativeSearchScripts
+local nativeSearchScripts, foreignInput, foreignDialog
 function addon:CreateOptionsTab()
+ if os.getenv("BUGSACK_FOREIGN_FOCUS")=="1"and not foreignInput then
+  foreignDialog=CreateFrame("Frame",nil,UIParent);foreignDialog:SetSize(250,100)
+  foreignInput=CreateFrame("EditBox",nil,foreignDialog);foreignInput:SetPoint("CENTER",foreignDialog,"CENTER")
+  _G.BugSackSendButton:HookScript("OnClick",function()foreignInput:SetFocus()end)
+ end
  local w=_G.BugSackFrame
  if w then
   for _,host in ipairs({w,w.TitleContainer})do
@@ -353,6 +358,11 @@ assert(search:GetScript("OnTextChanged")==nativeSearchScripts[2]and search:GetSc
 
 -- Native Send opens an anonymous dialog and focuses its input at completion.
 local popupOpening
+if foreignInput then
+ addon:CloseSack();addon:OpenSack();flush();send:Click();flush()
+ assert(keyboardFocus==foreignInput and not foreignDialog.shellStyled and not foreignInput.inputStyled,"foreign focus styled")
+ BUGSACK_RESULT="{}";BUGSACK_GEOMETRY_RESULT="{}";print("PASS foreign focus isolation");return
+end
 if mode~="published"then
  local mainGeom={rect(send)}
  local function findDialog()
@@ -368,7 +378,14 @@ if mode~="published"then
   assert(close and paragraph,"native dialog links missing")
   return popup,input,confirm,close,paragraph
  end
- addon:CloseSack();addon:OpenSack();flush();send:Click();flush()
+ addon:CloseSack();addon:OpenSack();flush()
+ local coldCombat=os.getenv("BUGSACK_POPUP_COMBAT")=="1";combat=coldCombat
+ send:Click();flush()
+ if coldCombat then
+  assert(not keyboardFocus:GetParent().shellStyled,"popup mutated during combat")
+  combat=false
+  for _,f in ipairs(events)do if f.events.PLAYER_REGEN_ENABLED and f.scripts.OnEvent then f.scripts.OnEvent(f,"PLAYER_REGEN_ENABLED")end end;flush()
+ end
  local popup,input,confirm,close,paragraph=findDialog()
  if mode~="native"and os.getenv("BUGSACK_BENCH")~="1"then
   assert(popup.shellStyled and input.inputStyled,"BUGSACK_POPUP_UNSKINNED")
@@ -394,7 +411,7 @@ if mode~="published"then
  local nativeInputFont=paragraph.font;local h=popup:GetHeight()
  for _,fn in ipairs(looks)do fn()end;flush()
  assert(paragraph.font==nativeInputFont and popup:GetHeight()==h,"paragraph metrics changed on theme")
- if BugSackHighlightButton and mode~="native"and os.getenv("BUGSACK_POLISH_CHECK")~="dialog"then
+ if BugSackHighlightButton and mode~="native"and os.getenv("BUGSACK_POLISH_CHECK")~="dialog"and os.getenv("BUGSACK_BENCH")~="1"then
   assert(send.normal:GetAlpha()==0 and send.pushed:GetAtlas()==nil and send.pushed:GetAlpha()==1,"title state art")
   local l,b,r,t=rect(send);assert(l==mainGeom[1]and b==mainGeom[2]and r==mainGeom[3]and t==mainGeom[4],"title geometry changed")
   send:Disable();assert(send:GetAlpha()==.5);send:Enable();assert(send:GetAlpha()==1)

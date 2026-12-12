@@ -86,6 +86,11 @@ for tag,sha in BUGS:
      if name=="approved":row["geometry"][name]=result["BUGSACK_GEOMETRY_RESULT"]
    rows.append(row);print("MATCHED",json.dumps(row),flush=True)
 os.environ.pop("BUGSACK_BENCH",None)
+for flag in ("BUGSACK_FOREIGN_FOCUS","BUGSACK_POPUP_COMBAT"):
+ os.environ[flag]="1"
+ with treatment("candidate"):run()
+ os.environ.pop(flag)
+print("PASS popup foreign-focus isolation and cold combat recovery",flush=True)
 Path("bugsack-navigation-results.json").write_text(json.dumps({"base":BASE,"candidate":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"pins":pins,"workloads":rows},indent=2))
 assert path.read_bytes()==candidate
 print("SOURCE_PINS",json.dumps(pins),flush=True)

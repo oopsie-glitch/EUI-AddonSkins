@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.7.1
+
+### Shared rendering compatibility
+
+- Improved compatibility with newer EllesmereUI button decorations.
+- Prevented verified decorative frames from being treated as filled content panels, fixing black overlays caused by that classification issue.
+- Preserved legitimate panel backgrounds, native child controls and existing addon-specific safeguards.
+
+### BugSack
+
+- Fixed navigation overlap involving the page counter and search field.
+- Preserved the native position of BugSack's relocated Send bugs action.
+- Added matching EUI styling to Send bugs and its recipient dialog, input and buttons.
+
+### Compatibility and known limitations
+
+- Existing Retail and Forever support, settings and approved addon appearances are preserved.
+- This corrects a specific decoration-classification issue; it does not claim to resolve every possible dark rectangle.
+- BugSack's dialog remains native if its ownership, focus API or protected state cannot be validated safely.
+- Previously documented LFG copper-border flash and Shortest Path lazy-discovery limitations remain unchanged.
+- Hosted regression and performance tests do not certify live-client FPS or taint safety.
+
+Thanks to the original addon authors and contributors, including **goldenpipes**.
+
 ## 1.7.0
 
 ### New integration

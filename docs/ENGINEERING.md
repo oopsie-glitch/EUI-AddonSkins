@@ -101,6 +101,12 @@ Keep reports concise: current behaviour, reason, evidence and limitations. Histo
 
 Do not use mocks to claim actual rendering, taint safety, native-crash prevention, FPS or long-session memory verification. Where the client is unavailable, finish feasible source/test/package checks and explicitly retain the limitation. Follow [the release procedure](RELEASING.md); ordinary maintenance pushes must never publish a version.
 
+## Scoped decoration ownership
+
+A target-owned parent does not establish ownership of every descendant. Public EUI cosmetic calls can create raised decoration subtrees. Scoped traversal excludes only roots observed as new synchronous children of those calls, with weak records and parent revalidation. Unknown or pre-existing children remain discoverable; handled buttons still recurse into native controls.
+
+An edge-only backdrop or Lua's truthy empty `bgFile` is not evidence of a content panel. Automatic inference requires a real background asset; explicit owner-verified panel calls remain available. Never infer decoration ownership solely from anonymity, frame level or object type. Test old and raised EUI structures, legitimate raised content, late native children, direct subtree refresh, reparenting, coroutine/return semantics and disabled/combat guards. See [the compatibility report](SCOPED_RENDERING_COMPATIBILITY.md).
+
 ## 8. Upstream update compatibility policy
 
 Compatible upstream updates should continue working automatically. Do not reject an unknown addon release merely because its version was not in a fixture.

@@ -1,0 +1,130 @@
+name: Release 1.7.1 combined audit
+on:
+  push:
+    branches: [release/1.7.1, main]
+    paths:
+      - EUIAddonSkins/**
+      - tests/**
+      - scripts/**
+      - docs/RELEASE_1.7.1_SOURCES.json
+      - .github/workflows/release-1.7.1-qa.yml
+      - .github/workflows/publish-1.7.1.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  scoped:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - name: Historical EUI source negatives and matched shared-helper trials
+        run: python3 scripts/test_scoped_decoration_sources.py
+      - name: AtlasLoot and Posty actual-source compatibility with combined helpers
+        run: python3 scripts/test_scoped_independent_fixes.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Release-1.7.1-scoped-measurements-${{ github.sha }}
+          path: scoped-rendering-benchmarks.json
+          retention-days: 90
+          if-no-files-found: error
+  callers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - name: Validate release tooling syntax
+        run: python3 -m py_compile scripts/check_release_1_7_1.py scripts/test_release_1_7_1_bugsack.py scripts/publish_release_1_7_1.py
+      - name: All 16 real scoped installers
+        run: python3 scripts/test_scoped_caller_coverage.py
+      - name: Full regression and package checks without instrumentation
+        run: python3 scripts/package.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Release-1.7.1-caller-coverage-${{ github.sha }}
+          path: scoped-caller-coverage.json
+          retention-days: 90
+          if-no-files-found: error
+  bugsack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - name: BugSack exact-source matrix, retained negatives, approved standalone and combined trials
+        run: python3 scripts/test_release_1_7_1_bugsack.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Release-1.7.1-BugSack-measurements-${{ github.sha }}
+          path: bugsack-navigation-results.json
+          retention-days: 90
+          if-no-files-found: error
+  package:
+    needs: [scoped, callers, bugsack]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      artifact_id: ${{ steps.install.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - run: python3 scripts/package.py
+      - name: Enforce exact approved sources, version-only metadata and package bytes
+        run: python3 scripts/check_release_1_7_1.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: install
+        with:
+          name: EUIAddonSkins-1.7.1-validated-${{ github.sha }}
+          path: EUIAddonSkins-1.7.1.zip
+          retention-days: 90
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Release-1.7.1-package-manifest-${{ github.sha }}
+          path: release-1.7.1-package.json
+          retention-days: 90
+          if-no-files-found: error
+  verify:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/release171-artifact
+          merge-multiple: true
+      - name: Independently verify downloaded ZIP, all 88 bytesets and manifest
+        run: |
+          cp /tmp/release171-artifact/EUIAddonSkins-1.7.1.zip .
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile("EUIAddonSkins-1.7.1.zip")as z:z.extractall("/tmp/release171-verify")
+          PY
+          python3 scripts/check_release_1_7_1.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Release-1.7.1-independent-verification-${{ github.sha }}
+          path: release-1.7.1-package.json
+          retention-days: 90
+          if-no-files-found: error

@@ -228,13 +228,18 @@ local function warm(fn,n)
  assert(result.frames==0 and result.textures==0 and result.fonts==0 and result.hooks==0 and result.scripts==0,'warm resource growth')
  return result
 end
+local firstButton=0
+if C then
+ local f=textButton(nil);local now=os.clock();C.S.Button(f);firstButton=(os.clock()-now)*1000
+end
+local styling=C and warm(function()C.S.Button(button)end,1000) or nil
 local reopens=warm(function()module.refresh();flush()end,1000)
 local themes=warm(function(i)accent=i%2==0 and .3 or .8;for _,fn in ipairs(looks)do fn()end;flush()end,1000)
 local off=warm(function()enabled=false;module.refresh();flush();enabled=true end,1000)
 assert(off.children==0 and off.regions==0 and off.writes==0,'disabled refresh work')
 if os.getenv('EUI_DECOR_BENCH')~='1'then valid()end
 local late=textButton(button,'LateNativeControl')
-module.refresh();flush();assert(GetFFD(late).skinned,'late native child not discovered')
+local lateStart=os.clock();module.refresh();flush();local lateMs=(os.clock()-lateStart)*1000;assert(GetFFD(late).skinned,'late native child not discovered')
 if os.getenv('EUI_DECOR_BENCH')~='1'then valid()end
 -- Current owned edge repaint must not gain content fills after theme/reopen.
 for _,edge in ipairs(decorations)do edge:SetBackdrop({edgeFile='eui-edge',bgFile=empty and ''or nil})end
@@ -278,6 +283,8 @@ if ns.CreateDecorationBoundary and os.getenv('EUI_DECOR_BENCH')~='1'then
  local result=table.pack(proxy.Button(f));assert(result.n==3 and result[1]=='native'and result[2]==nil and result[3]==37)
  assert(isArt(generated[1])and not isArt(child))
  local count=#f.children;proxy.Button(f);assert(not isArt(f.children[count+1]),'late creation guessed as decoration')
+ raw.Button=function(owner)local r=frame('Frame',nil,owner);generated[#generated+1]=r;return 'replacement',nil,41 end
+ local values=table.pack(proxy.Button(f));assert(values.n==3 and values[1]=='replacement'and values[3]==41 and isArt(generated[#generated]),'late primitive replacement lost')
  -- Reparenting releases the former ownership decision.
  local r=generated[1];r.parent=child;assert(not isArt(r),'reparented root retained old owner')
  local failing={Button=function()error('native cosmetic error')end}
@@ -296,5 +303,5 @@ local function encode(r)
  local parts={};for k,v in pairs(r)do parts[#parts+1]=string.format('"%s":%.6f',k,v)end;table.sort(parts);return '{'..table.concat(parts,',')..'}'
 end
 local falsePanels=0;for _,e in ipairs(decorations)do if GetFFD(e).bg then falsePanels=falsePanels+1 end end
-SCOPED_DECOR_RESULT='{"cold_ms":'..cold..',"false_panels":'..falsePanels..',"warm":'..encode(reopens)..',"themes":'..encode(themes)..',"disabled":'..encode(off)..',"frames":'..stats.frames..',"textures":'..stats.textures..',"fonts":'..stats.fonts..',"hooks":'..hooksCreated..',"scripts":'..stats.scripts..',"events":'..#events..'}'
+SCOPED_DECOR_RESULT='{"cold_ms":'..cold..',"first_button_ms":'..firstButton..',"late_ms":'..lateMs..',"style":'..(styling and encode(styling)or '{}')..',"false_panels":'..falsePanels..',"warm":'..encode(reopens)..',"themes":'..encode(themes)..',"disabled":'..encode(off)..',"frames":'..stats.frames..',"textures":'..stats.textures..',"fonts":'..stats.fonts..',"hooks":'..hooksCreated..',"scripts":'..stats.scripts..',"events":'..#events..'}'
 print('PASS scoped decoration ownership/classification, native content/children, late/combat/disable, source='..(source or 'shape')..', registration='..case)

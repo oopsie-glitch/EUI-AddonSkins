@@ -408,21 +408,26 @@ function ns.CreateDecorationBoundary(S)
     end
     for _, name in ipairs({"Shell", "Panel", "Button", "CloseButton", "EditBox",
         "Dropdown", "Checkbox", "ScrollBar", "PageButton", "Tab", "ItemButton", "SortHeaderBar"}) do
-        local primitive = S[name]
-        if type(primitive) == "function" then
-            local seen = setmetatable({}, {__mode = "k"})
+        if type(S[name]) == "function" then
+            local seen = setmetatable({}, {__mode = "kv"})
             proxy[name] = function(frame, ...)
+                -- Preserve the facade's late binding (including API replacements).
+                local primitive = S[name]
+                if type(primitive) ~= "function" then return end
                 if issecretvalue and issecretvalue(frame) then return primitive(frame, ...) end
-                if seen[frame] or not Eligible(frame) or InCombatLockdown and InCombatLockdown() then
+                if seen[frame] == primitive or not Eligible(frame) or InCombatLockdown and InCombatLockdown() then
                     return primitive(frame, ...)
                 end
                 local before = {}
                 for _, child in ipairs({frame:GetChildren()}) do before[child] = true end
                 local function Complete(...)
-                    seen[frame] = true
+                    seen[frame] = primitive
                     for _, child in ipairs({frame:GetChildren()}) do
-                        if not before[child] and Eligible(child) and child:GetParent() == frame then
-                            roots[child] = frame
+                        if not before[child] and Eligible(child) then
+                            local parent = child:GetParent()
+                            if not (issecretvalue and issecretvalue(parent)) and parent == frame then
+                                roots[child] = frame
+                            end
                         end
                     end
                     return ...

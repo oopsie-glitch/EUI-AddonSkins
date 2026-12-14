@@ -1,0 +1,3582 @@
+{
+  "as_of": "2026-12-11",
+  "our_commit": "34e042ef9c61833cfeb7615f20d833eb0b8b9f6a",
+  "upstream_cutoff": "2026-12-11T23:59:59Z",
+  "upstream_latest": "b9de6a68abdf6578ad628c6b698eebdf82773992",
+  "mechanism_commit": "7c2a7b5d90ffd2042e7006e1958dee3141748c7d",
+  "mechanism_parent": "6a861d61880a1003ff36781490a56b75b863b315",
+  "research_commit": "5aac69f5e9046e6e91042745bbf629ae100de264",
+  "actions_run": 48822277299,
+  "client_rendering": "modeled, not observed",
+  "rows": [
+    {
+      "tag": "v9.8.5",
+      "sha": "6c7968460b05b78e36cf074f50e855997d8e18c6",
+      "date": "2026-11-14T05:43:12Z",
+      "engine_path": "EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "b274a4a6fe14dc79cad1f38b0505d55b5fb21448c07e9b64c40b75539849b0f6",
+      "pixel_sha256": "bb89c1f94cf59b4322586f5d1ec48e53c0df1131016d6f8c30213d803cfadfa3",
+      "raised_border": false,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 19.769,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.628,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.563,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.573,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.287,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.41,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.32,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.648,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.567,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.768,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v9.8.6",
+      "sha": "0780ce8c954f6c355af818391d0ecee52e36fff8",
+      "date": "2026-11-14T21:46:16Z",
+      "engine_path": "EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "b274a4a6fe14dc79cad1f38b0505d55b5fb21448c07e9b64c40b75539849b0f6",
+      "pixel_sha256": "bb89c1f94cf59b4322586f5d1ec48e53c0df1131016d6f8c30213d803cfadfa3",
+      "raised_border": false,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.417,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.247,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.313,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.564,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 20.534,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 23.316,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 19.888,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.472,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.401,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.327,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v9.8.7",
+      "sha": "d5e45ecc127cad4fa457fa57e57a93d80163f4d0",
+      "date": "2026-11-16T02:07:23Z",
+      "engine_path": "EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "b274a4a6fe14dc79cad1f38b0505d55b5fb21448c07e9b64c40b75539849b0f6",
+      "pixel_sha256": "bb89c1f94cf59b4322586f5d1ec48e53c0df1131016d6f8c30213d803cfadfa3",
+      "raised_border": false,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.403,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.939,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.725,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.912,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.174,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.054,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.007,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.606,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.321,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.947,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v9.8.8",
+      "sha": "a3063140cf14e0e6e220e13b9046a85fc436244b",
+      "date": "2026-11-16T06:23:32Z",
+      "engine_path": "EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "b274a4a6fe14dc79cad1f38b0505d55b5fb21448c07e9b64c40b75539849b0f6",
+      "pixel_sha256": "bb89c1f94cf59b4322586f5d1ec48e53c0df1131016d6f8c30213d803cfadfa3",
+      "raised_border": false,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.436,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.489,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.533,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.759,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.631,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.654,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.652,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.391,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.02,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.637,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v9.8.9",
+      "sha": "f9578dbadec915ffce98d9e497b8f8cee121db5d",
+      "date": "2026-11-18T07:43:50Z",
+      "engine_path": "EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "b274a4a6fe14dc79cad1f38b0505d55b5fb21448c07e9b64c40b75539849b0f6",
+      "pixel_sha256": "bb89c1f94cf59b4322586f5d1ec48e53c0df1131016d6f8c30213d803cfadfa3",
+      "raised_border": false,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.612,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.764,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.883,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.623,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.106,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.538,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.748,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.221,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.509,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.972,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v9.9",
+      "sha": "9409539138b09a2d82bbf37981875308015e600b",
+      "date": "2026-11-19T07:41:06Z",
+      "engine_path": "EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "b274a4a6fe14dc79cad1f38b0505d55b5fb21448c07e9b64c40b75539849b0f6",
+      "pixel_sha256": "566e6923e6b5018ce725b94bd937223f8b38cd45bf15c049c2a2f938ad428000",
+      "raised_border": false,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.938,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.89,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.867,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 19.181,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.418,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.855,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.278,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.268,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.517,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.314,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v9.9.1",
+      "sha": "8abfcbf6afa4129369cdc9fb5e03e96d1fdd94e5",
+      "date": "2026-11-20T01:49:23Z",
+      "engine_path": "EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "b274a4a6fe14dc79cad1f38b0505d55b5fb21448c07e9b64c40b75539849b0f6",
+      "pixel_sha256": "566e6923e6b5018ce725b94bd937223f8b38cd45bf15c049c2a2f938ad428000",
+      "raised_border": false,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.7,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.559,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.602,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.655,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.524,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.608,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.733,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.561,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.778,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.286,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v9.9.2",
+      "sha": "e95e531ad99ddb8ae3901c4fdc9fffd98e7f56bb",
+      "date": "2026-11-22T07:16:54Z",
+      "engine_path": "EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "b274a4a6fe14dc79cad1f38b0505d55b5fb21448c07e9b64c40b75539849b0f6",
+      "pixel_sha256": "566e6923e6b5018ce725b94bd937223f8b38cd45bf15c049c2a2f938ad428000",
+      "raised_border": false,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.807,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.9,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.771,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.701,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.847,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.904,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.049,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.693,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.976,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.954,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v9.9.3",
+      "sha": "a3b0ae5d81d11227289f812d73b11e84673d85c6",
+      "date": "2026-11-25T04:53:00Z",
+      "engine_path": "EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "0c60a843406bcb345c6332af117ea12e359dae89faa7b7282ffc755dcec72d61",
+      "pixel_sha256": "62f5f83f438165a4797a5e38f62bdd9eab78921fadad7b9f47ffe038c4899056",
+      "raised_border": false,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 19.349,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.896,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.587,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.068,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.348,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.621,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.094,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.821,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.979,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.182,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v9.9.4",
+      "sha": "3faa39b7df83da79efabc10265d895a130152dc9",
+      "date": "2026-11-25T08:33:32Z",
+      "engine_path": "EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "0c60a843406bcb345c6332af117ea12e359dae89faa7b7282ffc755dcec72d61",
+      "pixel_sha256": "62f5f83f438165a4797a5e38f62bdd9eab78921fadad7b9f47ffe038c4899056",
+      "raised_border": false,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.42,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.589,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.699,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.392,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.444,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.522,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.718,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.494,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.595,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.438,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v9.9.5",
+      "sha": "7586e8b6d1cb9bc9841a58c67a9533ee98eb72f1",
+      "date": "2026-11-26T08:27:45Z",
+      "engine_path": "EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "0c60a843406bcb345c6332af117ea12e359dae89faa7b7282ffc755dcec72d61",
+      "pixel_sha256": "62f5f83f438165a4797a5e38f62bdd9eab78921fadad7b9f47ffe038c4899056",
+      "raised_border": false,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.789,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.846,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.601,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.669,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.882,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.835,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.714,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.864,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.571,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.765,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v9.9.6",
+      "sha": "8c3d32e2745cf218dc279459994ff168f47418a8",
+      "date": "2026-11-27T08:23:02Z",
+      "engine_path": "EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "0c60a843406bcb345c6332af117ea12e359dae89faa7b7282ffc755dcec72d61",
+      "pixel_sha256": "62f5f83f438165a4797a5e38f62bdd9eab78921fadad7b9f47ffe038c4899056",
+      "raised_border": false,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.518,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.657,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.726,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.811,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.631,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 0,
+          "frames": 6,
+          "textures": 15,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.033,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.861,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 18.435,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.654,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            },
+            {
+              "raised": false,
+              "empty_bg": true,
+              "false_panels": 0,
+              "frames": 6,
+              "textures": 15,
+              "hooks": 1,
+              "warm_ms": 17.847,
+              "churn_KiB": 2885.09375,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v10.0",
+      "sha": "fd5a4a19b6f5035e26d51928b79b2c912f4667df",
+      "date": "2026-12-01T16:42:10Z",
+      "engine_path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "588b1e0c6d6a5c2780fb6107ff9fcf21786a38cb566dc3588616b76387ff4c06",
+      "pixel_sha256": "29d9f1968998bb1cade7140dc4fea3172dc57d8b54800cd158bdb8287385f533",
+      "raised_border": true,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 8,
+          "textures": 7,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 31.16,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.529,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.728,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.786,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.581,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 2,
+          "frames": 8,
+          "textures": 9,
+          "hooks": 3,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.301,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.478,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.4,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.335,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.195,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v10.0.1",
+      "sha": "d316205bd8a0af674da4480b8331a8c46b7d98ed",
+      "date": "2026-12-01T18:17:24Z",
+      "engine_path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "588b1e0c6d6a5c2780fb6107ff9fcf21786a38cb566dc3588616b76387ff4c06",
+      "pixel_sha256": "29d9f1968998bb1cade7140dc4fea3172dc57d8b54800cd158bdb8287385f533",
+      "raised_border": true,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 8,
+          "textures": 7,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.399,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.199,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.802,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.934,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.058,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 2,
+          "frames": 8,
+          "textures": 9,
+          "hooks": 3,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.472,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.444,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.236,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.408,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.502,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v10.0.2",
+      "sha": "d039ce910072949b1eeeb5504ca7f390ef259b0a",
+      "date": "2026-12-01T18:49:01Z",
+      "engine_path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "588b1e0c6d6a5c2780fb6107ff9fcf21786a38cb566dc3588616b76387ff4c06",
+      "pixel_sha256": "29d9f1968998bb1cade7140dc4fea3172dc57d8b54800cd158bdb8287385f533",
+      "raised_border": true,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 8,
+          "textures": 7,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.848,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.876,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.585,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.521,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.232,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 2,
+          "frames": 8,
+          "textures": 9,
+          "hooks": 3,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.709,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.162,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.255,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.791,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.718,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v10.0.3",
+      "sha": "a7c6b4b12a6917f145d8b89907dd8626c2fcc3bc",
+      "date": "2026-12-01T19:47:31Z",
+      "engine_path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "588b1e0c6d6a5c2780fb6107ff9fcf21786a38cb566dc3588616b76387ff4c06",
+      "pixel_sha256": "29d9f1968998bb1cade7140dc4fea3172dc57d8b54800cd158bdb8287385f533",
+      "raised_border": true,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 8,
+          "textures": 7,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 22.364,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.488,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.106,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.969,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.328,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 2,
+          "frames": 8,
+          "textures": 9,
+          "hooks": 3,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.58,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.92,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.707,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.762,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.51,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v10.0.4",
+      "sha": "501e58dbdf08aeba6b372f55aef8ed8122f98f60",
+      "date": "2026-12-02T04:24:24Z",
+      "engine_path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "8437f0846d32154f85aa800b9e69523f5be24046b8157e71c49e5ecded2ffec6",
+      "pixel_sha256": "9237cf63b59dba18037e7cc89b0170ce49eead5a4f9a45e1c8718cbede4b4702",
+      "raised_border": true,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 8,
+          "textures": 7,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 20.262,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.663,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 21.49,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.609,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.826,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 2,
+          "frames": 8,
+          "textures": 9,
+          "hooks": 3,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 20.37,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 21.203,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 20.274,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 20.537,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 21.016,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v10.0.5",
+      "sha": "df0d3f7518ae6e83adf0152aafa5761639f2203b",
+      "date": "2026-12-02T12:18:42Z",
+      "engine_path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "8437f0846d32154f85aa800b9e69523f5be24046b8157e71c49e5ecded2ffec6",
+      "pixel_sha256": "d7a2650e28fc3e97412afd9d744a31b7eb2465e783cc6788ad3c96d8e0ab5a4e",
+      "raised_border": true,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 8,
+          "textures": 7,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.879,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 20.003,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 20.11,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 20.078,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 20.139,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 2,
+          "frames": 8,
+          "textures": 9,
+          "hooks": 3,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 20.847,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 20.968,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 20.93,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 20.734,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 20.364,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v10.0.6",
+      "sha": "1f5dff3231765092bdad045c167b8c8dc0501b52",
+      "date": "2026-12-03T04:36:06Z",
+      "engine_path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "8437f0846d32154f85aa800b9e69523f5be24046b8157e71c49e5ecded2ffec6",
+      "pixel_sha256": "d7a2650e28fc3e97412afd9d744a31b7eb2465e783cc6788ad3c96d8e0ab5a4e",
+      "raised_border": true,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 8,
+          "textures": 7,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.843,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.279,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.88,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.773,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.051,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 2,
+          "frames": 8,
+          "textures": 9,
+          "hooks": 3,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.593,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.521,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.416,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.176,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.503,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v10.0.7",
+      "sha": "626f146ddad0f2453d8b655bbef2011e95588cdc",
+      "date": "2026-12-03T10:44:01Z",
+      "engine_path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "8437f0846d32154f85aa800b9e69523f5be24046b8157e71c49e5ecded2ffec6",
+      "pixel_sha256": "d7a2650e28fc3e97412afd9d744a31b7eb2465e783cc6788ad3c96d8e0ab5a4e",
+      "raised_border": true,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 8,
+          "textures": 7,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.839,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.044,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.008,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.893,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.077,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 2,
+          "frames": 8,
+          "textures": 9,
+          "hooks": 3,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.536,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.603,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.626,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.497,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.458,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v10.0.8",
+      "sha": "a6227d45d5b6e42938075790eac768c250243a21",
+      "date": "2026-12-07T20:22:10Z",
+      "engine_path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "8437f0846d32154f85aa800b9e69523f5be24046b8157e71c49e5ecded2ffec6",
+      "pixel_sha256": "037125e62d6c87dcf8806d121c58e083f41a0a60894f752c7e398cac3aaa4633",
+      "raised_border": true,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 8,
+          "textures": 7,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.985,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.789,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.989,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.918,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 20.249,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 2,
+          "frames": 8,
+          "textures": 9,
+          "hooks": 3,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.478,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.484,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.767,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.53,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.612,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v10.0.9",
+      "sha": "122da96c7cd902659341107c9b1ab34f25a45463",
+      "date": "2026-12-08T18:06:09Z",
+      "engine_path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "8437f0846d32154f85aa800b9e69523f5be24046b8157e71c49e5ecded2ffec6",
+      "pixel_sha256": "037125e62d6c87dcf8806d121c58e083f41a0a60894f752c7e398cac3aaa4633",
+      "raised_border": true,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 8,
+          "textures": 7,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.133,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.391,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.936,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.04,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.875,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 2,
+          "frames": 8,
+          "textures": 9,
+          "hooks": 3,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.538,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.599,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.25,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.182,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.57,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v10.1",
+      "sha": "a91db00da92a9739353e2a28654d081fd3d80790",
+      "date": "2026-12-10T11:58:14Z",
+      "engine_path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "735e6ce587bcf47dab2463dc2406341d74fc22da7bfd2d59a683fd91176bfde9",
+      "pixel_sha256": "763e1fbdc8375f321c3c47d258c3d959d5f0d344ee344a14ad7156078c07b772",
+      "raised_border": true,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 8,
+          "textures": 7,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.759,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.717,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.5,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.337,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.936,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 2,
+          "frames": 8,
+          "textures": 9,
+          "hooks": 3,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.379,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.305,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.367,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.271,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.22,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v10.1.1",
+      "sha": "5f44aa84c49eadf80628141fa3fadafc12a23335",
+      "date": "2026-12-10T18:24:33Z",
+      "engine_path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "5d4e066a3f46cdcbb98078f64f8f1e5b9bfd9f1ec60e7b6c2d5fec421df0a2e4",
+      "pixel_sha256": "763e1fbdc8375f321c3c47d258c3d959d5f0d344ee344a14ad7156078c07b772",
+      "raised_border": true,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 8,
+          "textures": 7,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.881,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.764,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.985,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.299,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 20.283,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 2,
+          "frames": 8,
+          "textures": 9,
+          "hooks": 3,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 25.103,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 25.319,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.209,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.131,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.214,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "v10.1.2",
+      "sha": "b9de6a68abdf6578ad628c6b698eebdf82773992",
+      "date": "2026-12-11T08:56:43Z",
+      "engine_path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "engine_sha256": "6341576b5c15db645b9b5b7c5620bb92284f34bbe213521c9a62b127ba475939",
+      "pixel_sha256": "763e1fbdc8375f321c3c47d258c3d959d5f0d344ee344a14ad7156078c07b772",
+      "raised_border": true,
+      "button_fill_at_background0": true,
+      "item_plate_at_background_minus7": true,
+      "probes": [
+        {
+          "empty_bg": false,
+          "false_panels": 0,
+          "frames": 8,
+          "textures": 7,
+          "hooks": 1,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.938,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.708,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 19.151,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.813,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": false,
+              "false_panels": 0,
+              "frames": 8,
+              "textures": 7,
+              "hooks": 1,
+              "warm_ms": 18.593,
+              "churn_KiB": 3182,
+              "retained_KiB": 0
+            }
+          ]
+        },
+        {
+          "empty_bg": true,
+          "false_panels": 2,
+          "frames": 8,
+          "textures": 9,
+          "hooks": 3,
+          "trials": [
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 25.762,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.482,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.274,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.716,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            },
+            {
+              "raised": true,
+              "empty_bg": true,
+              "false_panels": 2,
+              "frames": 8,
+              "textures": 9,
+              "hooks": 3,
+              "warm_ms": 19.354,
+              "churn_KiB": 3213.3125,
+              "retained_KiB": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "actual_scoped_registrations": [
+    {
+      "adapter": "Attune",
+      "result": {
+        "raised": true,
+        "empty_bg": true,
+        "false_panels": 2,
+        "frames": 8,
+        "textures": 9,
+        "hooks": 4,
+        "warm_ms": 40.245,
+        "churn_KiB": 4705.625,
+        "retained_KiB": 0.0625
+      }
+    },
+    {
+      "adapter": "WhatsTraining",
+      "result": {
+        "raised": true,
+        "empty_bg": true,
+        "false_panels": 2,
+        "frames": 8,
+        "textures": 9,
+        "hooks": 4,
+        "warm_ms": 25.835,
+        "churn_KiB": 3674.3125,
+        "retained_KiB": 0.0625
+      }
+    }
+  ],
+  "adapter_checks": {
+    "atlas": [
+      "v10.0",
+      "v10.0.7",
+      "v10.1.2"
+    ],
+    "atlas_builds": [
+      13014,
+      13051
+    ],
+    "atlas_previous_runtime_expected_failure": true,
+    "posty": "v10.1.2",
+    "all_passed": true
+  }
+}

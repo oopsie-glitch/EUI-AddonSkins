@@ -1,11 +1,25 @@
 """Actual lib-st row construction/update and EUI button-fill regression; never publishes."""
-import contextlib,ctypes,hashlib,json,os,re,subprocess,urllib.request
+import base64,contextlib,ctypes,hashlib,json,os,re,subprocess,urllib.request,urllib.error,urllib.parse
 from pathlib import Path
 BASE="8096d5dfbd939ee2266e4a630ce40bea0bf578d4"
 GARGUL=[("v8.1.7","f1f1b84ff1465efff820f3b09cc852d3533e335d"),("v8.1.9","e337b7f56349a7fbb14295ad6b658a0a5e3ebed5")]
 EUI=[("v10.1.3","1672b1986352477bc9f81051ebc4459a81070351"),("v10.2.3","c31cfb9c0ef6f61a4b99bcc5a0878ab799f6d37a")]
 def fetch(repo,ref,path):
- with urllib.request.urlopen(f"https://raw.githubusercontent.com/{repo}/{ref}/{path}",timeout=45)as r:return r.read()
+ url=f"https://raw.githubusercontent.com/{repo}/{ref}/{path}"
+ headers={"User-Agent":"EUI-AddonSkins-Gargul-source-regression"}
+ try:
+  with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=45)as r:return r.read()
+ except urllib.error.HTTPError as err:
+  if err.code not in(429,500,502,503,504):raise
+  # The raw CDN can cache a 503. Read the same immutable commit through the
+  # official contents API instead, and verify its Git blob digest.
+  api=f"https://api.github.com/repos/{repo}/contents/{urllib.parse.quote(path,safe='/')}?ref={ref}"
+  with urllib.request.urlopen(urllib.request.Request(api,headers=headers),timeout=45)as r:entry=json.load(r)
+  assert entry["encoding"]=="base64"and entry["type"]=="file"
+  data=base64.b64decode(entry["content"])
+  assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==entry["sha"]
+  print("SOURCE_CDN_FALLBACK",repo,ref,path,flush=True)
+  return data
 def local_fn(s,name):
  m=re.search(r"^\tlocal function "+re.escape(name)+r"\s*\(.*?^\tend",s,re.M|re.S)
  assert m,name

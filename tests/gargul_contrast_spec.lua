@@ -5,6 +5,7 @@ local prefix=assert(original:find('-- Exercise the adapters, not just utility pr
 local start=assert(original:find("local fills = 0; S.ApplyBarFill",1,true))
 local finish=assert(original:find("combat = true\nlocal late = frame('Button', 'Attune_Node_43'",start,true))
 local code=original:sub(1,prefix-1)..[[
+S.GetPanelColor=function()return .08,.08,.09 end
 local modules={}
 function ns.RegisterModule(id,_,available,install)modules[id]={available=available,install=install}end
 assert(loadfile('EUIAddonSkins/Scoped.lua'))('EUIAddonSkins',ns)

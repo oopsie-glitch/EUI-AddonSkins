@@ -336,6 +336,37 @@ local function InputText(C, f)
     if f.SetJustifyV and (not f.GetJustifyV or f:GetJustifyV() ~= "MIDDLE") then f:SetJustifyV("MIDDLE") end
 end
 
+-- lib-st paints these labels on the row, below its child hit buttons.
+-- A button fill on a cell therefore covers native class-coloured text.
+-- Verify the current Gargul loot table and default text-column contract;
+-- custom equipment cells and legitimate button labels keep their own styling.
+local function LootTextCell(C, f)
+    local ui = _G.Gargul.MasterLooterUI
+    local items = ui and ui.InterfaceItems
+    local players = items and items.Table and items.Table.Players
+    if type(players) ~= "table" or type(players.rows) ~= "table" or type(players.cols) ~= "table" then return false end
+    local text = f.text
+    if not C.H.Allowed(text) or text:GetObjectType() ~= "FontString" then return false end
+    local row = f:GetParent()
+    if issecretvalue and issecretvalue(row) then return false end
+    if not C.H.Allowed(row) then return false end
+    local parent, textParent = row:GetParent(), text:GetParent()
+    if issecretvalue and (issecretvalue(parent) or issecretvalue(textParent)) then return false end
+    if parent ~= players.frame or textParent ~= row then return false end
+    for _, ownedRow in ipairs(players.rows) do
+        if ownedRow == row and type(row.cols) == "table" then
+            for index, cell in ipairs(row.cols) do
+                if cell == f then
+                    local column = players.cols[index]
+                    return type(column) == "table" and column.DoCellUpdate == nil
+                end
+            end
+            return false
+        end
+    end
+    return false
+end
+
 -- lib-st's narrow/blank columns carry hidden sort data and equipment actions.
 -- Their header buttons must remain live, but must not become individual boxes.
 local function Organizer(C, root)
@@ -719,6 +750,7 @@ ns.RegisterScopedSkin("Gargul", "Gargul", {
     visit = function(C, f, kind, refresh)
         local H, S = C.H, C.S
         if C.gargul.windows[f] then Matte(C, f) end
+        if kind == "Button" and LootTextCell(C, f) then return true end
         if C.gargul.dropdownParts and C.gargul.dropdownParts[f] then return true end
         if C.navigation[f:GetParent()] then C.navigation[f] = true end
         if C.navigation[f] then

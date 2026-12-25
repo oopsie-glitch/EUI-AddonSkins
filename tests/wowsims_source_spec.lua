@@ -285,8 +285,13 @@ local function Cycle()
  focus.obj.parent:Hide()
  Close();Foreign()
  CheckErrors()
+ wipe(MOCK.prints)
  return exported
 end
+local firstStart=os.clock()
+Main()
+local firstOpen=(os.clock()-firstStart)*1000
+Close()
 local initial=Cycle()
 -- Source-constructed saved characters and native callbacks, not synthetic clicks.
 Env.SavedDataManager.db.profile.savedCharacters={
@@ -331,6 +336,24 @@ end
 for i=1,20 do Cycle()end
 collectgarbage("collect")
 local warm={objects=objects,textures=textures,fonts=fonts,hooks=hooks,kb=collectgarbage("count")}
+local function Bench(fn,n)
+ collectgarbage("collect");collectgarbage("stop")
+ local heap=collectgarbage("count")
+ local t=os.clock();for i=1,n do fn()end
+ local ms=(os.clock()-t)*1000
+ local churn=collectgarbage("count")-heap
+ collectgarbage("restart");collectgarbage("collect")
+ return {ms=ms,churn_kb=churn}
+end
+local measures={}
+measures.reopen=Bench(function()Main();Close()end,iterations)
+Main()
+measures.export=Bench(function()app:OpenWindow("export");wipe(MOCK.prints)end,iterations)
+local tabs=Main().children[1]
+measures.tabs=Bench(function()tabs:SelectTab("saveddata");tabs:SelectTab("main")end,iterations)
+measures.theme=Bench(function()for _,fn in ipairs(looks)do fn()end end,iterations)
+Close()
+measures.closed_theme=Bench(function()for _,fn in ipairs(looks)do fn()end end,iterations)
 local start=os.clock()
 for i=1,iterations do Cycle()end
 local elapsed=(os.clock()-start)*1000
@@ -339,7 +362,7 @@ local final={objects=objects,textures=textures,fonts=fonts,hooks=hooks,kb=collec
 assert(final.objects==warm.objects and final.textures==warm.textures and final.fonts==warm.fonts and final.hooks==warm.hooks,"resource growth after warmup")
 -- UISpecialFrames grows in unmodified upstream on reopen; exclude that native
 -- string-array growth from adapter leak claims and expose the count.
-local report={skin=skin,iterations=iterations,elapsed_ms=elapsed,warm=warm,final=final,native_special_frames=#UISpecialFrames}
+local report={skin=skin,iterations=iterations,elapsed_ms=elapsed,first_open_ms=firstOpen,measures=measures,warm=warm,final=final,native_special_frames=#UISpecialFrames}
 print("WSE_RESULT "..MOCK.Serialize(report))
 local output=assert(io.open(source.."/result-"..(skin and"skin"or"native")..".json","w"));output:write(Env.JSONEncode(report));output:close()
 local exp=assert(io.open(source.."/export-"..(skin and"skin"or"native")..".txt","w"));exp:write(initial);exp:close()

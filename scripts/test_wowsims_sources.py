@@ -68,6 +68,7 @@ with tempfile.TemporaryDirectory(prefix="wowsims-skin-") as work:
     trials.append(json.loads((src/f"result-{mode}.json").read_text()))
    ms=[t["elapsed_ms"]for t in trials]
    results[revision][mode]={"trials":trials,"median_ms":statistics.median(ms),"min_ms":min(ms),"max_ms":max(ms)}
+   print(revision,mode,json.dumps({"median_ms":statistics.median(ms),"range_ms":[min(ms),max(ms)],"first_open_ms":statistics.median(t["first_open_ms"]for t in trials),"resources":trials[0],"workloads":{k:{"median_ms":statistics.median(t["measures"][k]["ms"]for t in trials),"range_ms":[min(t["measures"][k]["ms"]for t in trials),max(t["measures"][k]["ms"]for t in trials)],"churn_kb":statistics.median(t["measures"][k]["churn_kb"]for t in trials)}for k in trials[0]["measures"]}}))
   assert (src/"export-native.txt").read_bytes()==(src/"export-skin.txt").read_bytes(),"serialized export changed"
   a=results[revision]["native"]["median_ms"];b=results[revision]["skin"]["median_ms"]
   results[revision]["overhead_ms"]=b-a

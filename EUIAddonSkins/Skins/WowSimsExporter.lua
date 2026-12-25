@@ -49,8 +49,8 @@ end, function(S, module)
             art = {host=host,kind=kind}
             state.surfaces[frame] = art
         end
-        art.host:SetFrameLevel(frame:GetFrameLevel()-2)
-        art.host:Show()
+        if art.host:GetFrameLevel() ~= frame:GetFrameLevel()-2 then art.host:SetFrameLevel(frame:GetFrameLevel()-2) end
+        if not art.host:IsShown() then art.host:Show() end
         return art
     end
     local function Fade(state, region)
@@ -60,7 +60,10 @@ end, function(S, module)
     end
     local function FadeArt(state, frame)
         if not Safe(frame) then return end
-        for _, region in ipairs({frame:GetRegions()}) do Fade(state, region) end
+        local art = state.surfaces[frame]
+        for _, region in ipairs({frame:GetRegions()}) do
+            if not art or region ~= art.hover then Fade(state, region) end
+        end
     end
     local function Backdrop(state, frame)
         if not Safe(frame) or not frame.GetBackdrop or not frame.SetBackdrop or state.backdrops[frame] then return end
@@ -107,20 +110,13 @@ end, function(S, module)
         local art = Surface(state, frame, "button")
         if not art then return end
         if not art.hover then
-            art.hover = art.host:CreateTexture(nil, "OVERLAY")
-            art.hover:SetAllPoints(art.host)
+            -- HIGHLIGHT belongs to the native button's existing hover/disabled
+            -- state machine. No added mouse-state hooks or input interception.
+            art.hover = frame:CreateTexture(nil, "HIGHLIGHT")
+            art.hover:SetAllPoints(frame)
             art.hover:SetColorTexture(1,1,1,.07)
-            art.hover:Hide()
         end
-        if not art.bound then
-            art.bound = true
-            -- Closure retains the reusable cosmetic record, never an old owner.
-            local function Active() return state.owner and Owned(state.frame.obj) == state and Ready() and Safe(frame) end
-            frame:HookScript("OnEnter", function() if Active() and frame:IsEnabled() then art.hover:Show() end end)
-            frame:HookScript("OnLeave", function() art.hover:Hide() end)
-            frame:HookScript("OnMouseDown", function() if Active() and frame:IsEnabled() then art.hover:SetAlpha(.5) end end)
-            frame:HookScript("OnMouseUp", function() if Active() then art.hover:SetAlpha(1) end end)
-        end
+        art.hover:Show()
     end
     local function Scroll(state, bar)
         if not Safe(bar) or not bar.GetThumbTexture then return end
@@ -271,6 +267,8 @@ end, function(S, module)
     Root = function(widget)
         if not widget or not widget.frame or not Safe(widget.frame) or widget.frame.obj ~= widget then return end
         if not Ready() then pending=true; return end
+        local state = records[widget]
+        if roots[widget] and state and state.generation == generation then return end
         roots[widget]=true
         Acquire(widget,widget)
     end
@@ -290,7 +288,9 @@ end, function(S, module)
         end
         generation=generation+1
         Main()
-        for widget in pairs(roots) do if widget.frame:IsShown() then Acquire(widget,widget) end end
+        for widget in pairs(roots) do
+            if widget.frame:IsShown() and records[widget].generation ~= generation then Acquire(widget,widget) end
+        end
     end
     local app=App()
     H.Hook(app,"CreateWindow",Main)

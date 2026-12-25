@@ -75,7 +75,7 @@ function methods:GetLeft()return 200 end
 function methods:GetRight()return self:GetLeft()+self:GetWidth() end
 function methods:GetBottom()return self:GetTop()-self:GetHeight() end
 function methods:GetEffectiveScale()return 1 end
-function methods:GetTextWidth()return #(self.text or"")*6 end
+function methods:GetTextWidth()return #self:GetText()*6 end
 function methods:GetStringWidth()return self:GetTextWidth()end
 function methods:GetTextHeight()return 12 end
 function methods:GetStringHeight()return 12 end
@@ -83,8 +83,14 @@ function methods:GetFont()return "native",12,"" end
 function methods:GetFontObject()return self.fontobject end
 function methods:SetFontObject(v)self.fontobject=v end
 function methods:SetFont()error("skin must preserve native fonts")end
-function methods:SetText(v)self.text=v or"";if self.label then self.label:SetText(v)end;return "native",nil,7 end
-function methods:GetText()return self.text or"" end
+function methods:SetText(v)
+ if self.label then self.label:SetText(v)else self.text=v or""end
+ return "native",nil,7
+end
+function methods:GetText()
+ if self.label then return self.label:GetText()end
+ return type(self.text)=="string"and self.text or""
+end
 function methods:GetNumLetters()return #self:GetText()end
 function methods:SetTextColor(...)self.color={...};Changed()end
 function methods:GetTextColor()return table.unpack(self.color or{1,.82,0,1})end
@@ -426,9 +432,12 @@ GUI:Release(panel);Close()
 if skin then
  local page=Tab("saveddata")
  local cb=All(page,"CheckBox")[1];cb:SetValue(true)
+ local nativeTab=WowSimsExporter.obj.children[1].tabs[2]
+ nativeTab:SetDisabled(true);nativeTab:SetDisabled(false)
+ assert(type(nativeTab.text)=="string","native disabled-tab alias case not reproduced")
  accentR=.2;for _,fn in ipairs(looks)do fn()end
  assert(select(1,WowSimsExporter.obj.titletext:GetTextColor())==.2,"header accent stale")
- assert(select(1,WowSimsExporter.obj.children[1].tabs[2].text:GetTextColor())==.2,"tab accent stale")
+ assert(select(1,WowSimsExporter.obj.children[1].tabs[2].Text:GetTextColor())==.2,"tab accent stale")
  local mark=false
  for _,host in ipairs({cb.frame:GetChildren()})do
   if host.eui then for _,r in ipairs({host:GetRegions()})do

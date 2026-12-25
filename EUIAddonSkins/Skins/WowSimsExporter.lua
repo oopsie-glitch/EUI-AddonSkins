@@ -74,7 +74,7 @@ end, function(S, module)
         end
     end
     local function Color(state, text, r, g, b)
-        if not text or not text.GetTextColor or not H.Allowed(text) then return end
+        if not H.Allowed(text) or type(text.GetTextColor) ~= "function" then return end
         if not state.colors[text] then state.colors[text] = {text:GetTextColor()} end
         local x,y,z = text:GetTextColor()
         if x ~= r or y ~= g or z ~= b then text:SetTextColor(r,g,b) end
@@ -170,7 +170,7 @@ end, function(S, module)
         for _, tab in ipairs(widget.tabs or {}) do
             if tab.obj == widget and Safe(tab) then
                 Button(state,tab)
-                local text = tab.text or tab.Text
+                local text = tab.Text or (tab.GetFontString and tab:GetFontString())
                 if tab.selected then Color(state,text,S.GetAccentColor())
                 elseif tab.disabled then Color(state,text,.5,.5,.5)
                 else Color(state,text,.9,.9,.9) end

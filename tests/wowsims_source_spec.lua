@@ -278,6 +278,9 @@ local function Cycle()
  assert(focus and focus:GetText()=="https://github.com/wowsims/exporter" and focus.highlighted)
  local copy=focus.obj.parent
  assert(copy.type=="Frame")
+ local input=focus
+ input.scripts.OnEscapePressed(input)
+ assert(focus==nil and copy.frame:IsShown(),"copy Escape changed")
  copy:Hide()
  tab:SelectTab("main")
  local linksMain=All(tab,"InteractiveLabel");assert(#linksMain>=1)
@@ -332,6 +335,13 @@ if skin then
  assert(btn.frame:GetNormalTexture():GetAlpha()==0)
  GUI:Release(panel)
  Foreign()
+ -- The named global survives native release. A foreign Frame/TabGroup must
+ -- never be rediscovered by a theme refresh, even with matching structure.
+ local foreign=GUI:Create("Frame");local foreignTabs=GUI:Create("TabGroup")
+ foreign:AddChild(foreignTabs);WowSimsExporter=foreign.frame
+ for _,fn in ipairs(looks)do fn()end
+ assert(foreign.frame:GetBackdrop()~=nil,"stale global captured foreign owner")
+ GUI:Release(foreign)
 end
 for i=1,20 do Cycle()end
 collectgarbage("collect")

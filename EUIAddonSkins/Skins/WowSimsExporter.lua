@@ -266,14 +266,15 @@ end, function(S, module)
     end
     Root = function(widget)
         if not widget or not widget.frame or not Safe(widget.frame) or widget.frame.obj ~= widget then return end
-        if not Ready() then pending=true; return end
+        if not Forever() or not ns.IsEnabled(module) then return end
+        if InCombatLockdown and InCombatLockdown() then pending=true end
         local state = records[widget]
         if roots[widget] and state and state.generation == generation then return end
         roots[widget]=true
         Acquire(widget,widget)
     end
     local function Main()
-        if not Ready() then pending=true; return end
+        if not Forever() or not ns.IsEnabled(module) then return end
         local frame = _G.WowSimsExporter
         local widget = frame and frame.obj
         if widget and widget.frame == frame and widget.type == "Frame" and not widget.isQueuedForRelease
@@ -287,7 +288,6 @@ end, function(S, module)
             return
         end
         generation=generation+1
-        Main()
         for widget in pairs(roots) do
             if widget.frame:IsShown() and records[widget].generation ~= generation then Acquire(widget,widget) end
         end
@@ -308,7 +308,9 @@ end, function(S, module)
     events:SetScript("OnEvent",function() if pending then pending=false; Refresh() end end)
     module.refresh=Refresh
     if S.OnLooksChanged then S.OnLooksChanged(Refresh) end
-    Main()
+    -- A stale global can point at a Frame already borrowed by another addon.
+    -- Initial ownership therefore begins only at an observed completed exporter
+    -- call (or app-filtered FeedGroup), never through global lookup on refresh.
 end)
 end
 if ns.RegisterSkinDefinition then ns.RegisterSkinDefinition("WowSimsExporter",DefineSkin)

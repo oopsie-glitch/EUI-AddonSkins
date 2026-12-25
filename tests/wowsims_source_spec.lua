@@ -444,11 +444,18 @@ local nativeHistory=#UISpecialFrames
 UISpecialFrames={"WowSimsExporter"}
 wipe(MOCK.prints)
 collectgarbage("collect")
+collectgarbage("collect");collectgarbage("collect")
 local final={objects=objects,textures=textures,fonts=fonts,hooks=hooks,kb=collectgarbage("count")}
+for i=1,iterations do Cycle()end
+UISpecialFrames={"WowSimsExporter"};wipe(MOCK.prints)
+collectgarbage("collect");collectgarbage("collect");collectgarbage("collect")
+local steady=collectgarbage("count")
+assert(steady-final.kb<2,"retained memory did not settle: "..(steady-final.kb))
+assert(objects==final.objects and textures==final.textures and fonts==final.fonts and hooks==final.hooks,"extended resource growth")
 assert(final.objects==warm.objects and final.textures==warm.textures and final.fonts==warm.fonts and final.hooks==warm.hooks,"resource growth after warmup")
 -- UISpecialFrames grows in unmodified upstream on reopen; exclude that native
 -- string-array growth from adapter leak claims and expose the count.
-local report={skin=skin,iterations=iterations,elapsed_ms=elapsed,first_open_ms=firstOpen,measures=measures,warm=warm,final=final,native_special_frames=nativeHistory}
+local report={skin=skin,iterations=iterations,elapsed_ms=elapsed,first_open_ms=firstOpen,measures=measures,warm=warm,final=final,steady_kb=steady,native_special_frames=nativeHistory}
 print("WSE_RESULT "..MOCK.Serialize(report))
 local output=assert(io.open(source.."/result-"..(skin and"skin"or"native")..".json","w"));output:write(Env.JSONEncode(report));output:close()
 local exp=assert(io.open(source.."/export-"..(skin and"skin"or"native")..".txt","w"));exp:write(Env.JSONEncode(trace));exp:close()

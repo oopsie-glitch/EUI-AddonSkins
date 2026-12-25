@@ -158,12 +158,11 @@ end, function(S, module)
         art.host:Show()
         local value = widget:GetValue()
         local disabled = widget.disabled or (widget.tristate and value == nil)
-        local key = tostring(value)..":"..tostring(disabled)..":"..generation
-        if art.key ~= key then
+        if art.value ~= value or art.disabled ~= disabled or art.generation ~= generation then
             if disabled then art.mark:SetColorTexture(.4,.4,.4,.8)
             else art.mark:SetColorTexture(S.GetAccentColor()) end
             art.mark:SetShown(value == true or (widget.tristate and value == nil) or false)
-            art.key = key
+            art.value, art.disabled, art.generation = value, disabled, generation
         end
     end
     local function Tabs(widget,state)

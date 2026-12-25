@@ -56,7 +56,11 @@ function methods:SetParent(p)
 end
 function methods:GetChildren()reads=reads+1;return table.unpack(self.children or{})end
 function methods:GetRegions()reads=reads+1;return table.unpack(self.regions or{})end
-function methods:SetPoint(...) self.points[#self.points+1]={...};Changed()end
+function methods:SetPoint(...)
+ local point=select(1,...)
+ for i,p in ipairs(self.points)do if p[1]==point then self.points[i]={...};Changed();return end end
+ self.points[#self.points+1]={...};Changed()
+end
 function methods:GetPoint(i)return table.unpack(self.points[i or 1]or{})end
 function methods:GetNumPoints()return #self.points end
 function methods:ClearAllPoints()self.points={};Changed()end
@@ -121,8 +125,18 @@ function methods:SetFontString(v)self.label=v end
 function methods:SetNormalFontObject(v)if self.label then self.label:SetFontObject(v)end end
 methods.SetHighlightFontObject=methods.SetNormalFontObject
 methods.SetDisabledFontObject=methods.SetNormalFontObject
-function methods:SetFocus()focus=self end
-function methods:ClearFocus()if focus==self then focus=nil end end
+function methods:SetFocus()
+ if focus==self then return end
+ if focus then focus:ClearFocus()end
+ focus=self
+ if self.scripts.OnEditFocusGained then self.scripts.OnEditFocusGained(self)end
+end
+function methods:ClearFocus()
+ if focus==self then
+  focus=nil
+  if self.scripts.OnEditFocusLost then self.scripts.OnEditFocusLost(self)end
+ end
+end
 function methods:HasFocus()return focus==self end
 function methods:HighlightText(a,b)self.highlight={a,b};self.highlighted=true end
 function methods:SetCursorPosition(v)self.cursor=v end
@@ -307,6 +321,9 @@ assert(All(Main(),"MultiLineEditBox")[1]:GetText()=='{"fixture":true}')
 tab=Tab("saveddata");All(tab,"Button")[2]:Fire("OnClick")
 assert(#Env.SavedDataManager:GetSavedCharacters()==0)
 Close()
+assert(app:ExportGear({[1]={id=1001}},{})==true,"Gear Sync public export return changed")
+assert(All(WowSimsExporter.obj,"MultiLineEditBox")[1]:GetText():find('"id":1001',1,true))
+Close()
 if skin then
  local root=Main();local initialBackdrop=root.frame:GetBackdrop()
  assert(initialBackdrop==nil,"root not styled")
@@ -319,6 +336,15 @@ if skin then
  for _,f in ipairs(MOCK.frames)do if f.events.PLAYER_REGEN_ENABLED and f.scripts.OnEvent then f.scripts.OnEvent(f,"PLAYER_REGEN_ENABLED")end end
  assert(WowSimsExporter:GetBackdrop()==nil,"combat recovery")
  Close()
+ combat=true
+ local combatTab=Tab("about")
+ All(combatTab,"InteractiveLabel")[1]:Fire("OnClick")
+ local combatCopy=focus.obj.parent
+ assert(combatCopy.frame:GetBackdrop()~=nil)
+ combat=false
+ for _,f in ipairs(MOCK.frames)do if f.events.PLAYER_REGEN_ENABLED and f.scripts.OnEvent then f.scripts.OnEvent(f,"PLAYER_REGEN_ENABLED")end end
+ assert(combatCopy.frame:GetBackdrop()==nil,"copy combat recovery")
+ combatCopy:Hide();Close()
  local appRoot=Main();local checkTab=Tab("saveddata")
  local check=All(checkTab,"CheckBox")[1]
  check.frame:SetParent(UIParent)
@@ -344,6 +370,8 @@ if skin then
  GUI:Release(foreign)
 end
 for i=1,20 do Cycle()end
+UISpecialFrames={"WowSimsExporter"} -- Exclude upstream duplicate escape-history growth.
+wipe(MOCK.prints)
 collectgarbage("collect")
 local warm={objects=objects,textures=textures,fonts=fonts,hooks=hooks,kb=collectgarbage("count")}
 local function Bench(fn,n)
@@ -367,12 +395,15 @@ measures.closed_theme=Bench(function()for _,fn in ipairs(looks)do fn()end end,it
 local start=os.clock()
 for i=1,iterations do Cycle()end
 local elapsed=(os.clock()-start)*1000
+local nativeHistory=#UISpecialFrames
+UISpecialFrames={"WowSimsExporter"}
+wipe(MOCK.prints)
 collectgarbage("collect")
 local final={objects=objects,textures=textures,fonts=fonts,hooks=hooks,kb=collectgarbage("count")}
 assert(final.objects==warm.objects and final.textures==warm.textures and final.fonts==warm.fonts and final.hooks==warm.hooks,"resource growth after warmup")
 -- UISpecialFrames grows in unmodified upstream on reopen; exclude that native
 -- string-array growth from adapter leak claims and expose the count.
-local report={skin=skin,iterations=iterations,elapsed_ms=elapsed,first_open_ms=firstOpen,measures=measures,warm=warm,final=final,native_special_frames=#UISpecialFrames}
+local report={skin=skin,iterations=iterations,elapsed_ms=elapsed,first_open_ms=firstOpen,measures=measures,warm=warm,final=final,native_special_frames=nativeHistory}
 print("WSE_RESULT "..MOCK.Serialize(report))
 local output=assert(io.open(source.."/result-"..(skin and"skin"or"native")..".json","w"));output:write(Env.JSONEncode(report));output:close()
 local exp=assert(io.open(source.."/export-"..(skin and"skin"or"native")..".txt","w"));exp:write(initial);exp:close()

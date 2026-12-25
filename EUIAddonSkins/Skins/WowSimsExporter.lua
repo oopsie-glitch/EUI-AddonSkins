@@ -140,7 +140,7 @@ end, function(S, module)
         end
     end
     local function Check(widget, state)
-        if not H.Texture(widget.checkbg) or not H.Texture(widget.check) then return end
+        if type(widget.GetValue) ~= "function" or not H.Texture(widget.checkbg) or not H.Texture(widget.check) then return end
         Fade(state,widget.checkbg); Fade(state,widget.check); Fade(state,widget.highlight)
         local art = state.check
         if not art then
@@ -218,7 +218,7 @@ end, function(S, module)
         local focus = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
         local edit = focus and focus.obj
         local parent = edit and edit.parent
-        if not Ready() or not edit or edit.type ~= "EditBox" or edit.editbox ~= focus
+        if not Forever() or not ns.IsEnabled(module) or not edit or edit.type ~= "EditBox" or edit.editbox ~= focus
             or not parent or parent.type ~= "Frame" or not Safe(parent.frame)
             or not parent.children or #parent.children ~= 1 or parent.children[1] ~= edit
             or focus:GetParent() ~= edit.frame or edit.frame:GetParent() ~= parent.content
@@ -234,24 +234,27 @@ end, function(S, module)
             records[widget]=state
             hooksecurefunc(widget,"Fire",function(self,event)
                 if event == "OnRelease" then Restore(self); return end
-                if not Ready() or not Owned(self) then return end
+                if not ns.IsEnabled(module) or not Owned(self) then return end
                 if event == "OnClick" and self.type == "InteractiveLabel" then CopyDialog() end
-                if event == "OnGroupSelected" then Tabs(self,state) end
+                if event == "OnGroupSelected" then
+                    if Ready() then Tabs(self,state) else pending=true end
+                end
             end)
             if type(widget.AddChild) == "function" then
                 hooksecurefunc(widget,"AddChild",function(self,child)
                     local current = Owned(self)
                     if not current then return end
-                    if not Ready() then pending=true; return end
-                    if child and child.parent == self and child.frame:GetParent() == self.content then Acquire(child,current.owner) end
+                    if not ns.IsEnabled(module) then return end
+                    if not Ready() then pending=true end
+                    if child and child.frame and child.parent == self and child.frame:GetParent() == self.content then Acquire(child,current.owner) end
                 end)
             end
             if widget.type == "TabGroup" then
-                hooksecurefunc(widget,"BuildTabs",function(self) local current=Owned(self); if current and Ready() then Tabs(self,current) end end)
+                hooksecurefunc(widget,"BuildTabs",function(self) local current=Owned(self); if current then if Ready() then Tabs(self,current) else pending=true end end end)
             end
             if widget.type == "CheckBox" then
-                hooksecurefunc(widget,"SetValue",function(self) local current=Owned(self); if current and Ready() then Check(self,current) end end)
-                hooksecurefunc(widget,"SetDisabled",function(self) local current=Owned(self); if current and Ready() then Check(self,current) end end)
+                hooksecurefunc(widget,"SetValue",function(self) local current=Owned(self); if current then if Ready() then Check(self,current) else pending=true end end end)
+                hooksecurefunc(widget,"SetDisabled",function(self) local current=Owned(self); if current then if Ready() then Check(self,current) else pending=true end end end)
             end
         end
         if state.owner and state.owner ~= owner then Restore(widget) end

@@ -222,7 +222,8 @@ local module
 local ns={IsEnabled=function()return enabled end}
 ns.RegisterModule=function(id,label,available,install)module={id=id,available=available,install=install}end
 assert(loadfile("EUIAddonSkins/Widgets.lua"))("EUIAddonSkins",ns)
-local S={GetAccentColor=function()return .8,.3,.2,1 end,OnLooksChanged=function(fn)looks[#looks+1]=fn end}
+local accentR=.8
+local S={GetAccentColor=function()return accentR,.3,.2,1 end,OnLooksChanged=function(fn)looks[#looks+1]=fn end}
 -- Execute the actual pinned public Panel/EditBox functions, with their engine
 -- services isolated to this fixture. No pooled native object may be registered.
 local ff=setmetatable({},{__mode="k"})
@@ -397,6 +398,46 @@ if skin then
  for _,fn in ipairs(looks)do fn()end
  assert(foreign.frame:GetBackdrop()~=nil,"stale global captured foreign owner")
  GUI:Release(foreign)
+end
+-- Optional About action opens a foreign addon; only the exporter button is owned.
+local gearCalls,gearFrame=0
+WowSimsGearSync={Open=function()gearCalls=gearCalls+1;gearFrame=GUI:Create("Frame");return "gear-native"end}
+local about=Tab("about")
+local gearButtons=All(about,"Button");assert(#gearButtons==1)
+gearButtons[1]:Fire("OnClick")
+assert(gearCalls==1 and gearFrame.frame:GetBackdrop()~=nil,"separate Gear Sync UI changed")
+GUI:Release(gearFrame);WowSimsGearSync=nil
+about=Tab("about");assert(#All(about,"Button")==0);Close()
+-- Exercise the exact option get/set closures from WowSimsExporter.lua.
+local panel=GUI:Create("BlizOptionsGroup")
+for key,option in pairs(optionTables.WowSimsExporter.args)do
+ if option.type=="toggle"then
+  local cb=GUI:Create("CheckBox");cb:SetLabel(option.name)
+  cb:SetValue(option.get({}));cb:SetCallback("OnValueChanged",function(_,_,v)option.set({},v)end)
+  panel:AddChild(cb)
+  local old=option.get({})
+  cb:SetValue(not old);cb:Fire("OnValueChanged",not old)
+  assert(option.get({})==not old,"option callback lost "..key)
+  option.set({},old)
+ end
+end
+libs["AceConfigDialog-3.0"]:FeedGroup("WowSimsExporter",{},panel,panel,{})
+GUI:Release(panel);Close()
+if skin then
+ local page=Tab("saveddata")
+ local cb=All(page,"CheckBox")[1];cb:SetValue(true)
+ accentR=.2;for _,fn in ipairs(looks)do fn()end
+ assert(select(1,WowSimsExporter.obj.titletext:GetTextColor())==.2,"header accent stale")
+ assert(select(1,WowSimsExporter.obj.children[1].tabs[2].text:GetTextColor())==.2,"tab accent stale")
+ local mark=false
+ for _,host in ipairs({cb.frame:GetChildren()})do
+  if host.eui then for _,r in ipairs({host:GetRegions()})do
+   if r.colorTexture and r.colorTexture[1]==.2 then mark=true end
+  end end
+ end
+ assert(mark,"checkbox accent stale")
+ accentR=.8;for _,fn in ipairs(looks)do fn()end
+ Close()
 end
 -- Match native widget-type warmup even for candidate-only ownership assertions.
 local opts=GUI:Create("BlizOptionsGroup");local action=GUI:Create("Button")

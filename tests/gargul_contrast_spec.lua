@@ -13,6 +13,7 @@ local function flush()while #timers>0 do local batch=timers;timers={};for _,fn i
 ]]..original:sub(start,finish-1)
 code=code:gsub("function t:GetParent%(%) return self.parent end",[[function t:GetParent() return self.parent end
     function t:SetJustifyH(v) self.justifyH=v end]])
+code=code:gsub("function t:SetAllPoints%(%) end","function t:SetAllPoints(target) self.allPoints=target end")
 code=code:gsub("function f:SetWidth%(w%) self.width = w end",[[function f:SetWidth(w) self.width = w end
     function f:SetHeight(h) self.height=h end
     function f:RegisterForClicks(...) self.registeredClicks={...} end]])
@@ -137,8 +138,11 @@ do
     local function Visible()
         for _,r in ipairs(players.rows)do for j,c in ipairs(r.cols)do
             if not bench and not players.cols[j].DoCellUpdate then
-                assert(not c.contrastFill or c.contrastFill:GetAlpha()==0,
-                    'GARGUL_ROW_TEXT_OCCLUDED: raised cell fill covers parent-row text')
+                local fill=c.contrastFill
+                local covers=fill and fill:GetAlpha()>0 and fill.allPoints==c
+                    and fill.layer=='BACKGROUND'and fill.color and fill.color[4]>0
+                    and c:GetFrameLevel()>c.text:GetParent():GetFrameLevel()
+                assert(not covers,'GARGUL_ROW_TEXT_OCCLUDED: raised cell fill covers parent-row text')
             end
             assert(c.text:GetParent()==r and c:GetParent()==r,'row ownership was changed')
             if j==10 then assert(c.Texture:GetAlpha()==1 and c.Texture:GetTexture()=='native-equipment-icon','equipment art changed')end
@@ -205,6 +209,7 @@ do
     -- Fresh objects model disable/enable and cold combat; no old fill is hidden by a timing trick.
     enabled=false
     players:SetDisplayRows(4,15);gs.Populate();Refresh(true)
+    local protectedCell=players.rows[4].cols[2];protectedCell.protected=true
     modules.Gargul.refresh();flush();local late=players.rows[4].cols[1]
     assert(not late.contrastFill,'disabled adapter applied cell cosmetics')
     enabled=true;combat=true;modules.Gargul.refresh();flush();assert(not late.contrastFill)

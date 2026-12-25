@@ -35,9 +35,10 @@ with tempfile.TemporaryDirectory(prefix="wowsims-skin-") as work:
   evidence[key]=archive(repo,sha,root/key)
  engine=(root/"eui/EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua").read_text()
  primitives=""
- for start,end in [("function WSkin.Panel(","function WSkin.Inset("),("function WSkin.EditBox(","function WSkin.Checkbox(")]:
+ for start,end in [("function WSkin.Panel(","function WSkin.Inset("),("function WSkin.EditBox(","function WSkin.Checkbox("),("function WSkin.Checkbox(","function WSkin.Dropdown(")]:
   primitives+=engine[engine.index(start):engine.index(end)]+"\n"
  assert "SetFont" not in primitives
+ primitives+=engine[engine.index("local PROTECT_KEYS ="):engine.index("WSkin.Restrip = Restrip")+len("WSkin.Restrip = Restrip")]+"\n"
  results={}
  for revision in ["release","current"]:
   src=root/revision

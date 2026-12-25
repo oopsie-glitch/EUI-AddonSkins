@@ -62,7 +62,7 @@ end, function(S, module)
         if not Safe(frame) then return end
         local art = state.surfaces[frame]
         for _, region in ipairs({frame:GetRegions()}) do
-            if not art or region ~= art.hover then Fade(state, region) end
+            if not art or (region ~= art.hover and region ~= art.thumb) then Fade(state, region) end
         end
     end
     local function Backdrop(state, frame)
@@ -100,6 +100,7 @@ end, function(S, module)
         for _, art in pairs(state.surfaces) do
             art.host:Hide()
             if art.hover then art.hover:Hide() end
+            if art.thumb then art.thumb:Hide() end
         end
         state.alpha, state.backdrops, state.colors = {}, {}, {}
         state.parent, state.owner, state.generation = nil, nil, nil
@@ -126,12 +127,13 @@ end, function(S, module)
         local art = Surface(state, bar, "group")
         if not art then return end
         if not art.thumb then
-            art.thumb = art.host:CreateTexture(nil, "OVERLAY")
+            art.thumb = bar:CreateTexture(nil, "ARTWORK")
             art.thumb:SetPoint("TOP",thumb,"TOP")
             art.thumb:SetPoint("BOTTOM",thumb,"BOTTOM")
             art.thumb:SetWidth(5)
             art.thumb:SetColorTexture(.45,.45,.45,.9)
         end
+        art.thumb:Show()
         -- Native thumb geometry/range remains authoritative; the thin texture
         -- follows its anchors without a scroll/OnUpdate callback.
         for _, key in ipairs({"ScrollUpButton","ScrollDownButton"}) do

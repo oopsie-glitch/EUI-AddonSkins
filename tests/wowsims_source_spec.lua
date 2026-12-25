@@ -223,18 +223,17 @@ local S={GetAccentColor=function()return .8,.3,.2,1 end,OnLooksChanged=function(
 -- Execute the actual pinned public Panel/EditBox functions, with their engine
 -- services isolated to this fixture. No pooled native object may be registered.
 local ff=setmetatable({},{__mode="k"})
+FFD=ff;_restrip={};_windowRestrips={}
 GetFFD=function(f)ff[f]=ff[f]or{};return ff[f]end
 Theme={bgR=.06,bgG=.06,bgB=.06,bgA=1}
 FadeRegions=function(f,keep)for _,r in ipairs({f:GetRegions()})do if r.kind=="Texture"and not(keep and keep[r])then r:SetAlpha(0)end end end
-Register=function(f)assert(not f.obj,"EUI primitive registered native pooled widget");f.eui=true end
+Register=function(f)assert(not f.obj,"EUI primitive registered native pooled widget");f.eui=true;_restrip[f]=true end
 AddBorder=function(f)f.edge=f.edge or f:CreateTexture(nil,"BORDER");f.edge:SetColorTexture(.2,.2,.2,1)end
 SolidTex=function(f,layer,...)local t=f:CreateTexture(nil,layer);t:SetColorTexture(...);return t end
 WSkin=S;EllesmereUI={}
+TrackControl=function(f)assert(not f.obj);f.eui=true end
 assert(loadfile(source.."/public-primitives.lua"))()
-S.Checkbox=function(f)
- assert(not f.obj)
- S.Panel(f)
-end
+
 libs["AceConfigDialog-3.0"].FeedGroup=function(_,_,_,container)container:Fire("OnShow");return "feed-native"end
 if skin then
  assert(loadfile("EUIAddonSkins/Skins/WowSimsExporter.lua"))("EUIAddonSkins",ns)
@@ -310,6 +309,21 @@ Main()
 local firstOpen=(os.clock()-firstStart)*1000
 Close()
 local initial=Cycle()
+if skin then
+ local page=Tab("saveddata")
+ local cb=All(page,"CheckBox")[1];cb:SetValue(true)
+ S.Restrip()
+ local visible=false
+ for _,host in ipairs({cb.frame:GetChildren()})do
+  if host.eui then
+   for _,region in ipairs({host:GetRegions()})do
+    if region.colorTexture and region.colorTexture[1]==.8 and region:GetAlpha()==1 then visible=true end
+   end
+  end
+ end
+ assert(visible,"native EUI restrip hid checkbox mark")
+ Close()
+end
 -- Source-constructed saved characters and native callbacks, not synthetic clicks.
 Env.SavedDataManager.db.profile.savedCharacters={
  {name="Fixture",data='{"fixture":true}',dateString="fixture",timestamp=1700000000}}

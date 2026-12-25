@@ -1,0 +1,77 @@
+"""Fetch pinned external sources and exercise real AceGUI + exporter lifecycle.
+No third-party source is included in the installation package.
+"""
+import ctypes, hashlib, io, json, os, re, statistics, subprocess, sys, tempfile, urllib.request, zipfile
+from pathlib import Path
+PINS={
+ "release":("wowsims/exporter","0aa190f3cadfa58b2ff7ae04c72cf86c159ea98e"),
+ "current":("wowsims/exporter","b27481ce3a3e1108803af1d9cf5cbfc8c441f7d8"),
+ "ace":("WoWUIDev/Ace3","10daff5768c546e95b19fbfad8e966ce02fd96b2"),
+ "eui":("EllesmereGaming/EllesmereUI","c31cfb9c0ef6f61a4b99bcc5a0878ab799f6d37a")}
+def archive(repo,sha,dest):
+ url=f"https://codeload.github.com/{repo}/zip/{sha}"
+ data=urllib.request.urlopen(url,timeout=120).read()
+ with zipfile.ZipFile(io.BytesIO(data)) as z:
+  prefix=z.namelist()[0].split("/")[0]+"/"
+  for n in z.namelist():
+   if n.endswith("/"):continue
+   p=dest/n.removeprefix(prefix);p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(z.read(n))
+ return {"repository":repo,"commit":sha,"archive_sha256":hashlib.sha256(data).hexdigest()}
+if len(sys.argv)>1 and sys.argv[1]=="--lua":
+ lua=ctypes.CDLL("liblua5.4.so.0")
+ lua.luaL_newstate.restype=ctypes.c_void_p
+ lua.luaL_openlibs.argtypes=[ctypes.c_void_p]
+ lua.luaL_loadfilex.argtypes=[ctypes.c_void_p,ctypes.c_char_p,ctypes.c_char_p]
+ lua.lua_pcallk.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_longlong,ctypes.c_void_p]
+ lua.lua_tolstring.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.c_void_p];lua.lua_tolstring.restype=ctypes.c_char_p
+ state=lua.luaL_newstate();lua.luaL_openlibs(state)
+ rc=lua.luaL_loadfilex(state,b"tests/wowsims_source_spec.lua",None)
+ if not rc:rc=lua.lua_pcallk(state,0,0,0,0,None)
+ if rc:raise RuntimeError(lua.lua_tolstring(state,-1,None).decode())
+ sys.exit(0)
+with tempfile.TemporaryDirectory(prefix="wowsims-skin-") as work:
+ root=Path(work);evidence={}
+ for key,(repo,sha) in PINS.items():
+  evidence[key]=archive(repo,sha,root/key)
+ engine=(root/"eui/EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua").read_text()
+ primitives=""
+ for start,end in [("function WSkin.Panel(","function WSkin.Inset("),("function WSkin.EditBox(","function WSkin.Checkbox(")]:
+  primitives+=engine[engine.index(start):engine.index(end)]+"\n"
+ assert "SetFont" not in primitives
+ results={}
+ for revision in ["release","current"]:
+  src=root/revision
+  (src/"public-primitives.lua").write_text(primitives)
+  talents=(src/"Flavors/Forever/Talents.lua").read_text()
+  block=talents[talents.index("-- BEGIN GENERATED TALENTS"):talents.index("-- END GENERATED TALENTS")]
+  trees={}
+  for cls,body in re.findall(r"^    ([A-Z]+) = \{\n((?:        \{[^\n]*\n)+)",block,re.M):
+   ids=re.findall(r"^        \{ (\d+)",body,re.M);assert len(ids)==3
+   trees[cls]=ids
+  assert trees
+  (src/"first-talents.lua").write_text("FOREVER_FIRST_TALENTS={"+",".join(k+"={"+",".join(v)+"}"for k,v in trees.items())+"}")
+  files=[]
+  for line in (src/"WowSimsExporter.toc").read_text().splitlines():
+   line=line.strip()
+   if not line or line.startswith("#")or line.endswith(".xml"):continue
+   match=re.search(r"\[AllowLoadGameType ([^\]]+)\]",line)
+   if match and "camelot"not in match[1]:continue
+   files.append(re.sub(r"\s*\[.*$","",line).replace("\\","/"))
+  (src/"forever-files.txt").write_text("\n".join(files)+"\n")
+  results[revision]={}
+  for mode in ["native","skin"]:
+   trials=[]
+   for trial in range(5):
+    env=dict(os.environ,WSE_SOURCE_DIR=str(src),ACE_SOURCE_DIR=str(root/"ace"),WSE_MOCK_DIR=str(root/"current"),WSE_SKIN="1"if mode=="skin"else"0",WSE_ITERATIONS="1000")
+    run=subprocess.run([sys.executable,__file__,"--lua"],env=env,text=True,capture_output=True)
+    if run.returncode:print(run.stdout);print(run.stderr);raise RuntimeError(f"{revision}/{mode}/{trial} failed")
+    trials.append(json.loads((src/f"result-{mode}.json").read_text()))
+   ms=[t["elapsed_ms"]for t in trials]
+   results[revision][mode]={"trials":trials,"median_ms":statistics.median(ms),"min_ms":min(ms),"max_ms":max(ms)}
+  assert (src/"export-native.txt").read_bytes()==(src/"export-skin.txt").read_bytes(),"serialized export changed"
+  a=results[revision]["native"]["median_ms"];b=results[revision]["skin"]["median_ms"]
+  results[revision]["overhead_ms"]=b-a
+  results[revision]["overhead_percent"]=(b/a-1)*100
+  print(revision,"1000 mixed cycles",json.dumps({k:v for k,v in results[revision].items()if k.startswith("overhead")}))
+ Path("wowsims-results.json").write_text(json.dumps({"sources":evidence,"results":results,"environment":"Ubuntu hosted Lua 5.4, mocked rendering and input; real AceGUI and exporter constructors; not live FPS/taint"},indent=2))
+ print("PASS both pinned exporter sources; real AceGUI pooling; five matched 1000-cycle trials; byte-identical native/skin export")

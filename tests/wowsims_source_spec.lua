@@ -1,0 +1,346 @@
+-- Hosted UI only: real upstream AceGUI core/constructors and exporter source,
+-- with deterministic WoW rendering/input mocks. Not live font/FPS/taint proof.
+local source=assert(os.getenv("WSE_SOURCE_DIR"))
+local aceSource=assert(os.getenv("ACE_SOURCE_DIR"))
+local mockSource=assert(os.getenv("WSE_MOCK_DIR"))
+local skin=os.getenv("WSE_SKIN") ~= "0"
+local iterations=tonumber(os.getenv("WSE_ITERATIONS")) or 1000
+FLAVOR="forever"
+assert(loadfile(source.."/first-talents.lua"))()
+assert(loadfile(mockSource.."/tools/test/wow_mock.lua"))()
+local oldLibStub=LibStub
+local libs={}
+for _,name in ipairs({"AceAddon-3.0","AceDB-3.0","AceDBOptions-3.0","AceConfig-3.0","AceConfigDialog-3.0"}) do libs[name]=oldLibStub(name) end
+libs["AceAddon-3.0"].GetAddon=function(_,name) return MOCK.addons[name] end
+local optionTables={}
+libs["AceConfig-3.0"].RegisterOptionsTable=function(_,name,options) optionTables[name]=options end
+LibStub=setmetatable({NewLibrary=function(_,name) local l={};libs[name]=l;return l end},
+ {__call=function(_,name,silent) if not silent then assert(libs[name],name) end;return libs[name] end})
+local objects,textures,fonts,hooks,writes,reads=0,0,0,0,0,0
+local enabled,combat,focus=true,false,nil
+local errors={}
+unpack=table.unpack
+table.wipe=wipe
+geterrorhandler=function() return function(err) errors[#errors+1]=tostring(err) end end
+issecretvalue=function(v) return type(v)=="table" and v.secret end
+InCombatLockdown=function()return combat end
+GetCurrentKeyBoardFocus=function()return focus end
+PlaySound=function()end
+CLOSE,ACCEPT,OKAY="Close","Accept","Okay"
+GameFontNormal,GameFontHighlight,GameFontNormalLarge,GameFontNormalSmall,GameFontHighlightSmall,GameFontDisableSmall,ChatFontNormal="normal","highlight","large","small","highlightSmall","disabled","chat"
+local function MethodHook(obj,key,fn)
+ local old=assert(obj[key],key)
+ obj[key]=function(...) local result=table.pack(old(...));fn(...);return table.unpack(result,1,result.n) end
+ hooks=hooks+1
+end
+hooksecurefunc=MethodHook
+local methods={}
+local function Changed() writes=writes+1 end
+function methods:GetObjectType()return self.kind end
+function methods:IsObjectType(k)return self.kind==k end
+function methods:IsForbidden()return self.forbidden or false end
+function methods:IsProtected()return self.protected or false end
+function methods:GetParent()return self.parent end
+function methods:GetName()return self.name end
+function methods:GetFrameLevel()return self.level or 1 end
+function methods:SetFrameLevel(v)
+ local delta=v-self:GetFrameLevel();self.level=v
+ for _,c in ipairs(self.children or{})do c:SetFrameLevel(c:GetFrameLevel()+delta)end
+ Changed()
+end
+function methods:SetParent(p)
+ if self.parent then for i,c in ipairs(self.parent.children or{})do if c==self then table.remove(self.parent.children,i);break end end end
+ self.parent=p
+ if p then p.children[#p.children+1]=self;self:SetFrameLevel(p:GetFrameLevel()+1) end
+end
+function methods:GetChildren()reads=reads+1;return table.unpack(self.children or{})end
+function methods:GetRegions()reads=reads+1;return table.unpack(self.regions or{})end
+function methods:SetPoint(...) self.points[#self.points+1]={...};Changed()end
+function methods:GetPoint(i)return table.unpack(self.points[i or 1]or{})end
+function methods:GetNumPoints()return #self.points end
+function methods:ClearAllPoints()self.points={};Changed()end
+function methods:SetAllPoints(f)self.anchor=f;Changed()end
+function methods:SetSize(w,h)self.w,self.h=w,h;Changed()end
+function methods:SetWidth(w)self.w=w;Changed()end
+function methods:SetHeight(h)self.h=h;Changed()end
+function methods:GetWidth()return self.w or 120 end
+function methods:GetHeight()return self.h or 24 end
+function methods:GetTop()return 500 end
+function methods:GetLeft()return 200 end
+function methods:GetRight()return self:GetLeft()+self:GetWidth() end
+function methods:GetBottom()return self:GetTop()-self:GetHeight() end
+function methods:GetEffectiveScale()return 1 end
+function methods:GetTextWidth()return #(self.text or"")*6 end
+function methods:GetStringWidth()return self:GetTextWidth()end
+function methods:GetTextHeight()return 12 end
+function methods:GetStringHeight()return 12 end
+function methods:GetFont()return "native",12,"" end
+function methods:GetFontObject()return self.fontobject end
+function methods:SetFontObject(v)self.fontobject=v end
+function methods:SetFont()error("skin must preserve native fonts")end
+function methods:SetText(v)self.text=v or"";if self.label then self.label:SetText(v)end;return "native",nil,7 end
+function methods:GetText()return self.text or"" end
+function methods:GetNumLetters()return #self:GetText()end
+function methods:SetTextColor(...)self.color={...};Changed()end
+function methods:GetTextColor()return table.unpack(self.color or{1,.82,0,1})end
+function methods:SetVertexColor(...)self.vertex={...};Changed()end
+function methods:GetVertexColor()return table.unpack(self.vertex or{1,1,1,1})end
+function methods:SetColorTexture(...)self.colorTexture={...};Changed()end
+function methods:SetTexture(v)self.texture=v;Changed()end
+function methods:GetTexture()return self.texture end
+function methods:SetAtlas(v)self.atlas=v;Changed()end
+function methods:GetAtlas()return self.atlas end
+function methods:SetTexCoord(...)self.coords={...};Changed()end
+function methods:GetTexCoord()return table.unpack(self.coords or{0,1,0,1})end
+function methods:SetAlpha(v)self.alpha=v;Changed()end
+function methods:GetAlpha()return self.alpha or 1 end
+function methods:SetBackdrop(v)self.backdrop=v;Changed()end
+function methods:GetBackdrop()return self.backdrop end
+function methods:SetBackdropColor(...)self.bgcolor={...};Changed()end
+function methods:GetBackdropColor()return table.unpack(self.bgcolor or{0,0,0,1})end
+function methods:SetBackdropBorderColor(...)self.edgecolor={...};Changed()end
+function methods:GetBackdropBorderColor()return table.unpack(self.edgecolor or{.4,.4,.4,1})end
+function methods:SetScript(event,fn)self.scripts[event]=fn end
+function methods:GetScript(event)return self.scripts[event]end
+function methods:HasScript()return true end
+function methods:HookScript(event,fn)
+ local old=self.scripts[event];self.scripts[event]=function(...)if old then old(...)end;fn(...)end;hooks=hooks+1
+end
+function methods:Show()if not self.shown then self.shown=true;if self.scripts.OnShow then self.scripts.OnShow(self)end end end
+function methods:Hide()if self.shown then self.shown=false;if self.scripts.OnHide then self.scripts.OnHide(self)end end end
+function methods:SetShown(v)if v then self:Show()else self:Hide()end end
+function methods:IsShown()return self.shown==true end
+function methods:IsVisible()return self:IsShown() and (not self.parent or self.parent:IsVisible())end
+function methods:Enable()self.enabled=true end
+function methods:Disable()self.enabled=false end
+function methods:IsEnabled()return self.enabled~=false end
+function methods:SetEnabled(v)self.enabled=v end
+function methods:GetFontString()return self.label end
+function methods:SetFontString(v)self.label=v end
+function methods:SetNormalFontObject(v)if self.label then self.label:SetFontObject(v)end end
+methods.SetHighlightFontObject=methods.SetNormalFontObject
+methods.SetDisabledFontObject=methods.SetNormalFontObject
+function methods:SetFocus()focus=self end
+function methods:ClearFocus()if focus==self then focus=nil end end
+function methods:HasFocus()return focus==self end
+function methods:HighlightText(a,b)self.highlight={a,b};self.highlighted=true end
+function methods:SetCursorPosition(v)self.cursor=v end
+function methods:GetCursorPosition()return self.cursor or 0 end
+function methods:GetVerticalScroll()return self.scroll or 0 end
+function methods:SetVerticalScroll(v)self.scroll=v end
+function methods:SetMinMaxValues(a,b)self.min,self.max=a,b end
+function methods:GetMinMaxValues()return self.min or 0,self.max or 1000 end
+function methods:SetValue(v)self.value=v end
+function methods:GetValue()return self.value or 0 end
+function methods:RegisterEvent(e)self.events[e]=true end
+function methods:UnregisterEvent(e)self.events[e]=nil end
+function methods:IsOwned(f)return self.owner==f end
+local New
+local function Object(kind,name,parent)
+ objects=objects+1
+ local o=setmetatable({kind=kind,name=name,children={},regions={},points={},scripts={},events={},shown=true,level=1},
+ {__index=function(_,k)
+    if methods[k]then return methods[k]end
+    if k:match("^Set")or k:match("^Enable")or k:match("^Register")or k:match("^Stop")or k:match("^Start")or k=="ClearLines"or k=="AddLine"or k=="AddDoubleLine" then return function()end end
+ end})
+ if name then _G[name]=o end
+ if parent then o:SetParent(parent)end
+ return o
+end
+function methods:CreateTexture(name,layer)
+ local o=Object("Texture",name);o.parent=self;o.layer=layer;o.alpha=1;self.regions[#self.regions+1]=o;textures=textures+1;return o
+end
+function methods:CreateFontString(name,layer,font)
+ local o=Object("FontString",name);o.parent=self;o.layer=layer;o.fontobject=font;self.regions[#self.regions+1]=o;fonts=fonts+1;return o
+end
+for _,kind in ipairs({"Normal","Pushed","Disabled","Highlight","Checked"})do
+ methods["Set"..kind.."Texture"]=function(self,v)if not self[kind]then self[kind]=self:CreateTexture()end;self[kind]:SetTexture(v)end
+ methods["Get"..kind.."Texture"]=function(self)return self[kind]end
+end
+function methods:GetThumbTexture()return self.thumb end
+local uid=0
+New=function(kind,name,parent,template)
+ uid=uid+1
+ local f=Object(kind,name,parent)
+ if template=="UIPanelButtonTemplate"then
+  f.label=f:CreateFontString()
+  for _,k in ipairs({"Normal","Pushed","Disabled","Highlight"})do f["Set"..k.."Texture"](f,"native"..k)end
+ elseif template=="InputBoxTemplate" then
+  for _,k in ipairs({"Left","Middle","Right"})do f[k]=f:CreateTexture();f[k]:SetTexture(k)end
+ elseif template=="UIPanelScrollBarTemplate"then
+  f.thumb=f:CreateTexture();f.thumb:SetTexture("native-thumb");f.thumb:SetSize(16,24)
+  f.ScrollUpButton=New("Button",name and name.."ScrollUpButton",f,"UIPanelButtonTemplate")
+  f.ScrollDownButton=New("Button",name and name.."ScrollDownButton",f,"UIPanelButtonTemplate")
+ elseif template=="UIPanelScrollFrameTemplate"then
+  f.ScrollBar=New("Slider",name and name.."ScrollBar",f,"UIPanelScrollBarTemplate")
+ end
+ MOCK.frames[#MOCK.frames+1]=f
+ return f
+end
+CreateFrame=New
+UIParent=New("Frame","UIParent");UIParent:SetSize(1920,1080)
+GameTooltip=New("GameTooltip","GameTooltip")
+CharacterFrame=New("Frame","CharacterFrame")
+CharacterFrameTab5=New("Button","CharacterFrameTab5")
+Minimap=New("Frame","Minimap");Minimap:SetWidth(140)
+InterfaceOptionsFramePanelContainer=New("Frame")
+assert(loadfile(aceSource.."/AceGUI-3.0/AceGUI-3.0.lua"))()
+local GUI=LibStub("AceGUI-3.0")
+for _,name in ipairs({"Frame","TabGroup","ScrollFrame","InlineGroup","BlizOptionsGroup"})do
+ assert(loadfile(aceSource.."/AceGUI-3.0/widgets/AceGUIContainer-"..name..".lua"))()
+end
+for _,name in ipairs({"Button","Label","InteractiveLabel","Icon","CheckBox","EditBox","MultiLineEditBox"})do
+ assert(loadfile(aceSource.."/AceGUI-3.0/widgets/AceGUIWidget-"..name..".lua"))()
+end
+local Env={}
+for file in io.lines(source.."/forever-files.txt")do assert(loadfile(source.."/"..file))("WowSimsExporter",Env)end
+MOCK.FireFrameEvent("SPELLS_CHANGED")
+local app=MOCK.addons.WowSimsExporter
+app:OnInitialize()
+local onWorld=app.events.PLAYER_ENTERING_WORLD
+onWorld("PLAYER_ENTERING_WORLD",true,false)
+local looks={}
+local module
+local ns={IsEnabled=function()return enabled end}
+ns.RegisterModule=function(id,label,available,install)module={id=id,available=available,install=install}end
+assert(loadfile("EUIAddonSkins/Widgets.lua"))("EUIAddonSkins",ns)
+local S={GetAccentColor=function()return .8,.3,.2,1 end,OnLooksChanged=function(fn)looks[#looks+1]=fn end}
+-- Execute the actual pinned public Panel/EditBox functions, with their engine
+-- services isolated to this fixture. No pooled native object may be registered.
+local ff=setmetatable({},{__mode="k"})
+GetFFD=function(f)ff[f]=ff[f]or{};return ff[f]end
+Theme={bgR=.06,bgG=.06,bgB=.06,bgA=1}
+FadeRegions=function(f,keep)for _,r in ipairs({f:GetRegions()})do if r.kind=="Texture"and not(keep and keep[r])then r:SetAlpha(0)end end end
+Register=function(f)assert(not f.obj,"EUI primitive registered native pooled widget");f.eui=true end
+AddBorder=function(f)f.edge=f.edge or f:CreateTexture(nil,"BORDER");f.edge:SetColorTexture(.2,.2,.2,1)end
+SolidTex=function(f,layer,...)local t=f:CreateTexture(nil,layer);t:SetColorTexture(...);return t end
+WSkin=S;EllesmereUI={}
+assert(loadfile(source.."/public-primitives.lua"))()
+S.Checkbox=function(f)
+ assert(not f.obj)
+ S.Panel(f)
+end
+libs["AceConfigDialog-3.0"].FeedGroup=function(_,_,_,container)container:Fire("OnShow");return "feed-native"end
+if skin then
+ assert(loadfile("EUIAddonSkins/Skins/WowSimsExporter.lua"))("EUIAddonSkins",ns)
+ assert(module.available())
+ module.install(S,module)
+end
+local function CheckErrors()
+ assert(#errors==0,table.concat(errors,"\n"))
+end
+local function Main()app:OpenWindow();return WowSimsExporter.obj end
+local function Tab(value)
+ local w=Main();local tab=w.children[1];tab:SelectTab(value);return tab
+end
+local function All(w,kind,out)
+ out=out or{}
+ if w.type==kind then out[#out+1]=w end
+ for _,c in ipairs(w.children or{})do All(c,kind,out)end
+ return out
+end
+local function Close()
+ local root=WowSimsExporter and WowSimsExporter.obj
+ if root and not GUI.objPools.Frame[root]then root:Hide()end
+end
+local function Foreign()
+ local frame=GUI:Create("Frame");local b=GUI:Create("Button")
+ b:SetText("foreign");frame:AddChild(b)
+ assert(b.frame:GetNormalTexture():GetAlpha()==1,"native button art leaked")
+ assert(frame.frame:GetBackdrop()~=nil,"native frame backdrop leaked")
+ local before=writes
+ b:Fire("OnEnter");b:Fire("OnClick")
+ assert(writes==before,"foreign callbacks repainted")
+ GUI:Release(frame)
+end
+local function Cycle()
+ local w=Main()
+ local tab=Tab("main")
+ local boxes=All(tab,"MultiLineEditBox")
+ assert(#boxes==1)
+ app:OpenWindow("export")
+ local exported=boxes[1]:GetText()
+ assert(exported:sub(1,1)=="{")
+ local buttons=All(tab,"Button")
+ buttons[2]:Fire("OnClick")
+ assert(boxes[1]:GetText():sub(1,1)=="{","bag export")
+ tab:SelectTab("saveddata")
+ local checks=All(tab,"CheckBox")
+ assert(#checks==2)
+ checks[1]:SetValue(true);checks[1]:Fire("OnValueChanged",true)
+ assert(app.db.profile.autoSaveEnabled)
+ checks[2]:SetValue(false);checks[2]:Fire("OnValueChanged",false)
+ assert(not app.db.profile.showAutoSaveMessages)
+ tab:SelectTab("about")
+ local links=All(tab,"InteractiveLabel");assert(#links==3)
+ links[2]:Fire("OnClick")
+ assert(focus and focus:GetText()=="https://github.com/wowsims/exporter" and focus.highlighted)
+ local copy=focus.obj.parent
+ assert(copy.type=="Frame")
+ copy:Hide()
+ tab:SelectTab("main")
+ local linksMain=All(tab,"InteractiveLabel");assert(#linksMain>=1)
+ linksMain[1]:Fire("OnClick");assert(focus and focus.highlighted)
+ focus.obj.parent:Hide()
+ Close();Foreign()
+ CheckErrors()
+ return exported
+end
+local initial=Cycle()
+-- Source-constructed saved characters and native callbacks, not synthetic clicks.
+Env.SavedDataManager.db.profile.savedCharacters={
+ {name="Fixture",data='{"fixture":true}',dateString="fixture",timestamp=1700000000}}
+local tab=Tab("saveddata")
+local savedButtons=All(tab,"Button")
+assert(#savedButtons>=2,"saved export/delete controls")
+savedButtons[1]:Fire("OnClick")
+assert(All(Main(),"MultiLineEditBox")[1]:GetText()=='{"fixture":true}')
+tab=Tab("saveddata");All(tab,"Button")[2]:Fire("OnClick")
+assert(#Env.SavedDataManager:GetSavedCharacters()==0)
+Close()
+if skin then
+ local root=Main();local initialBackdrop=root.frame:GetBackdrop()
+ assert(initialBackdrop==nil,"root not styled")
+ enabled=false;module.refresh()
+ assert(root.frame:GetBackdrop()~=nil,"disable did not restore")
+ Close();enabled=true
+ combat=true;Main()
+ assert(WowSimsExporter:GetBackdrop()~=nil,"combat mutation")
+ combat=false
+ for _,f in ipairs(MOCK.frames)do if f.events.PLAYER_REGEN_ENABLED and f.scripts.OnEvent then f.scripts.OnEvent(f,"PLAYER_REGEN_ENABLED")end end
+ assert(WowSimsExporter:GetBackdrop()==nil,"combat recovery")
+ Close()
+ local appRoot=Main();local checkTab=Tab("saveddata")
+ local check=All(checkTab,"CheckBox")[1]
+ check.frame:SetParent(UIParent)
+ check:SetValue(true) -- owner transfer must restore instead of paint.
+ assert(check.checkbg:GetAlpha()==1)
+ Close()
+ -- Foreign AceConfig feed never registers or repaints its widgets.
+ local panel=GUI:Create("BlizOptionsGroup");local btn=GUI:Create("Button")
+ panel:AddChild(btn)
+ local before=writes
+ libs["AceConfigDialog-3.0"]:FeedGroup("Foreign",{},panel,panel,{})
+ assert(writes==before)
+ libs["AceConfigDialog-3.0"]:FeedGroup("WowSimsExporter",{},panel,panel,{})
+ assert(btn.frame:GetNormalTexture():GetAlpha()==0)
+ GUI:Release(panel)
+ Foreign()
+end
+for i=1,20 do Cycle()end
+collectgarbage("collect")
+local warm={objects=objects,textures=textures,fonts=fonts,hooks=hooks,kb=collectgarbage("count")}
+local start=os.clock()
+for i=1,iterations do Cycle()end
+local elapsed=(os.clock()-start)*1000
+collectgarbage("collect")
+local final={objects=objects,textures=textures,fonts=fonts,hooks=hooks,kb=collectgarbage("count")}
+assert(final.objects==warm.objects and final.textures==warm.textures and final.fonts==warm.fonts and final.hooks==warm.hooks,"resource growth after warmup")
+-- UISpecialFrames grows in unmodified upstream on reopen; exclude that native
+-- string-array growth from adapter leak claims and expose the count.
+local report={skin=skin,iterations=iterations,elapsed_ms=elapsed,warm=warm,final=final,native_special_frames=#UISpecialFrames}
+print("WSE_RESULT "..MOCK.Serialize(report))
+local output=assert(io.open(source.."/result-"..(skin and"skin"or"native")..".json","w"));output:write(Env.JSONEncode(report));output:close()
+local exp=assert(io.open(source.."/export-"..(skin and"skin"or"native")..".txt","w"));exp:write(initial);exp:close()
+CheckErrors()
+print("PASS real AceGUI pooling + actual exporter UI, native exports/copy/save/delete, foreign reuse and 1000 mixed cycles")

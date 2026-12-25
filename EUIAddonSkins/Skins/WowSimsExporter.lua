@@ -1,0 +1,315 @@
+local ADDON, ns = ...
+local function Library(name)
+    return LibStub and LibStub(name, true)
+end
+local function App()
+    local ace = Library("AceAddon-3.0")
+    return ace and ace.GetAddon and ace:GetAddon("WowSimsExporter", true)
+end
+local function Forever()
+    return WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
+end
+local function DefineSkin()
+ns.RegisterModule("WowSimsExporter", "WoWSims Exporter", function()
+    local app = App()
+    return Forever() and app and type(app.CreateWindow) == "function"
+end, function(S, module)
+    local H = ns.CreateSkinHelper(S, module)
+    local records = setmetatable({}, {__mode="k"})
+    local roots = setmetatable({}, {__mode="k"})
+    local generation, pending = 0, false
+    local Acquire, Root, Refresh, Restore
+    local function Ready()
+        return Forever() and ns.IsEnabled(module) and not (InCombatLockdown and InCombatLockdown())
+    end
+    local function Safe(frame)
+        return H.Allowed(frame) and not (frame.IsProtected and frame:IsProtected())
+    end
+    local function Owned(widget)
+        local state = records[widget]
+        if not state or not state.owner or not roots[state.owner] then return end
+        if widget.frame ~= state.frame or widget.frame:GetParent() ~= state.parent then
+            Restore(widget)
+            return
+        end
+        return state
+    end
+    -- Public EUI primitives register ONLY our non-interactive art. They never
+    -- acquire the pooled native widget or its FontObjects.
+    local function Surface(state, frame, kind)
+        if not Safe(frame) or frame:GetFrameLevel() < 3 then return end
+        local art = state.surfaces[frame]
+        if not art then
+            local host = CreateFrame("Frame", nil, frame)
+            host:EnableMouse(false)
+            host:SetAllPoints(frame)
+            host:SetFrameLevel(frame:GetFrameLevel()-2)
+            if kind == "input" then S.EditBox(host)
+            else S.Panel(host, {noBorder=kind == "group"}) end
+            art = {host=host,kind=kind}
+            state.surfaces[frame] = art
+        end
+        art.host:SetFrameLevel(frame:GetFrameLevel()-2)
+        art.host:Show()
+        return art
+    end
+    local function Fade(state, region)
+        if not region or not region.GetObjectType or region:GetObjectType() ~= "Texture" or not H.Allowed(region) then return end
+        if state.alpha[region] == nil then state.alpha[region] = region:GetAlpha() end
+        if region:GetAlpha() ~= 0 then region:SetAlpha(0) end
+    end
+    local function FadeArt(state, frame)
+        if not Safe(frame) then return end
+        for _, region in ipairs({frame:GetRegions()}) do Fade(state, region) end
+    end
+    local function Backdrop(state, frame)
+        if not Safe(frame) or not frame.GetBackdrop or not frame.SetBackdrop or state.backdrops[frame] then return end
+        local old = frame:GetBackdrop()
+        if old then
+            state.backdrops[frame] = {value=old,color={frame:GetBackdropColor()},border={frame:GetBackdropBorderColor()}}
+            frame:SetBackdrop(nil)
+        end
+    end
+    local function Color(state, text, r, g, b)
+        if not text or not text.GetTextColor or not H.Allowed(text) then return end
+        if not state.colors[text] then state.colors[text] = {text:GetTextColor()} end
+        local x,y,z = text:GetTextColor()
+        if x ~= r or y ~= g or z ~= b then text:SetTextColor(r,g,b) end
+    end
+    Restore = function(widget)
+        local state = records[widget]
+        if not state then return end
+        roots[widget] = nil
+        state.owner = nil -- Release cleanup runs even when disabled/in combat.
+        for region, alpha in pairs(state.alpha) do
+            if H.Allowed(region) and region:GetAlpha() == 0 then region:SetAlpha(alpha) end
+        end
+        for frame, old in pairs(state.backdrops) do
+            if Safe(frame) and frame:GetBackdrop() == nil then
+                frame:SetBackdrop(old.value)
+                frame:SetBackdropColor(unpack(old.color))
+                frame:SetBackdropBorderColor(unpack(old.border))
+            end
+        end
+        for text, old in pairs(state.colors) do
+            if H.Allowed(text) then text:SetTextColor(unpack(old)) end
+        end
+        for _, art in pairs(state.surfaces) do
+            art.host:Hide()
+            if art.hover then art.hover:Hide() end
+        end
+        state.alpha, state.backdrops, state.colors = {}, {}, {}
+        state.parent, state.owner, state.generation = nil, nil, nil
+    end
+    local function Button(state, frame)
+        if not Safe(frame) then return end
+        FadeArt(state, frame)
+        local art = Surface(state, frame, "button")
+        if not art then return end
+        if not art.hover then
+            art.hover = art.host:CreateTexture(nil, "OVERLAY")
+            art.hover:SetAllPoints(art.host)
+            art.hover:SetColorTexture(1,1,1,.07)
+            art.hover:Hide()
+        end
+        if not art.bound then
+            art.bound = true
+            -- Closure retains the reusable cosmetic record, never an old owner.
+            local function Active() return state.owner and roots[state.owner] and Ready() end
+            frame:HookScript("OnEnter", function() if Active() and frame:IsEnabled() then art.hover:Show() end end)
+            frame:HookScript("OnLeave", function() art.hover:Hide() end)
+            frame:HookScript("OnMouseDown", function() if Active() and frame:IsEnabled() then art.hover:SetAlpha(.5) end end)
+            frame:HookScript("OnMouseUp", function() if Active() then art.hover:SetAlpha(1) end end)
+        end
+    end
+    local function Scroll(state, bar)
+        if not Safe(bar) or not bar.GetThumbTexture then return end
+        local thumb = bar:GetThumbTexture()
+        if not H.Texture(thumb) then return end
+        FadeArt(state, bar)
+        local art = Surface(state, bar, "group")
+        if not art then return end
+        if not art.thumb then
+            art.thumb = art.host:CreateTexture(nil, "OVERLAY")
+            art.thumb:SetPoint("TOP",thumb,"TOP")
+            art.thumb:SetPoint("BOTTOM",thumb,"BOTTOM")
+            art.thumb:SetWidth(5)
+            art.thumb:SetColorTexture(.45,.45,.45,.9)
+        end
+        -- Native thumb geometry/range remains authoritative; the thin texture
+        -- follows its anchors without a scroll/OnUpdate callback.
+        for _, key in ipairs({"ScrollUpButton","ScrollDownButton"}) do
+            local button = bar[key] or (bar:GetName() and _G[bar:GetName()..key])
+            if button and button:GetParent() == bar then FadeArt(state, button) end
+        end
+    end
+    local function Check(widget, state)
+        if not H.Texture(widget.checkbg) or not H.Texture(widget.check) then return end
+        Fade(state,widget.checkbg); Fade(state,widget.check); Fade(state,widget.highlight)
+        local art = state.check
+        if not art then
+            local host = CreateFrame("Frame",nil,widget.frame)
+            host:EnableMouse(false); host:SetSize(22,22)
+            host:SetPoint("CENTER",widget.checkbg,"CENTER")
+            S.Checkbox(host,{borderInset=4})
+            local mark = host:CreateTexture(nil,"OVERLAY")
+            mark:SetSize(8,8); mark:SetPoint("CENTER")
+            art = {host=host,mark=mark}; state.check=art
+            state.surfaces.check=art
+        end
+        art.host:Show()
+        local value = widget:GetValue()
+        local disabled = widget.disabled or (widget.tristate and value == nil)
+        local key = tostring(value)..":"..tostring(disabled)..":"..generation
+        if art.key ~= key then
+            if disabled then art.mark:SetColorTexture(.4,.4,.4,.8)
+            else art.mark:SetColorTexture(S.GetAccentColor()) end
+            art.mark:SetShown(value == true or (widget.tristate and value == nil) or false)
+            art.key = key
+        end
+    end
+    local function Tabs(widget,state)
+        if widget.border then Backdrop(state,widget.border); Surface(state,widget.border,"group") end
+        for _, tab in ipairs(widget.tabs or {}) do
+            if tab.obj == widget and Safe(tab) then
+                Button(state,tab)
+                local text = tab.text or tab.Text
+                if tab.selected then Color(state,text,S.GetAccentColor())
+                elseif tab.disabled then Color(state,text,.5,.5,.5)
+                else Color(state,text,.9,.9,.9) end
+            end
+        end
+    end
+    local function Paint(widget,state)
+        if not Ready() or not Owned(widget) or not Safe(widget.frame) then return end
+        local kind = widget.type
+        if kind == "Frame" then
+            Backdrop(state,widget.frame); FadeArt(state,widget.frame)
+            Surface(state,widget.frame,"window")
+            Color(state,widget.titletext,S.GetAccentColor())
+            -- AceGUI Frame exports neither the Close nor the status host.
+            -- Only its own direct obj-bound controls are eligible.
+            for _, child in ipairs({widget.frame:GetChildren()}) do
+                if child.obj == widget and Safe(child) then
+                    if child.GetFontString and child:GetFontString() then Button(state,child)
+                    elseif child.GetBackdrop and child:GetBackdrop() then
+                        Backdrop(state,child); Surface(state,child,"group")
+                    end
+                end
+            end
+        elseif kind == "TabGroup" then Tabs(widget,state)
+        elseif kind == "InlineGroup" then
+            if widget.content then -- Native border belongs to this pooled group.
+                local border = widget.content:GetParent()
+                if border and border:GetParent() == widget.frame then
+                    Backdrop(state,border); Surface(state,border,"group")
+                end
+            end
+        elseif kind == "Button" then Button(state,widget.frame)
+        elseif kind == "CheckBox" then Check(widget,state)
+        elseif kind == "EditBox" then
+            if Safe(widget.editbox) then FadeArt(state,widget.editbox); Surface(state,widget.editbox,"input") end
+            if widget.button then Button(state,widget.button) end
+        elseif kind == "MultiLineEditBox" then
+            if widget.scrollBG then Backdrop(state,widget.scrollBG); Surface(state,widget.scrollBG,"input") end
+            Scroll(state,widget.scrollBar)
+            if widget.button then Button(state,widget.button) end
+        elseif kind == "ScrollFrame" then Scroll(state,widget.scrollbar)
+        end
+        state.generation=generation
+    end
+    local function CopyDialog()
+        local focus = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+        local edit = focus and focus.obj
+        local parent = edit and edit.parent
+        if not Ready() or not edit or edit.type ~= "EditBox" or edit.editbox ~= focus
+            or not parent or parent.type ~= "Frame" or not Safe(parent.frame)
+            or not parent.children or #parent.children ~= 1 or parent.children[1] ~= edit
+            or focus:GetParent() ~= edit.frame or edit.frame:GetParent() ~= parent.content
+            or parent.isQueuedForRelease then return end
+        Root(parent)
+    end
+    Acquire = function(widget, owner)
+        if not widget or not Safe(widget.frame) or widget.frame.obj ~= widget
+            or widget.isQueuedForRelease then return end
+        local state = records[widget]
+        if not state then
+            state = {frame=widget.frame,surfaces={},alpha={},backdrops={},colors={}}
+            records[widget]=state
+            hooksecurefunc(widget,"Fire",function(self,event)
+                if event == "OnRelease" then Restore(self); return end
+                if not Ready() or not Owned(self) then return end
+                if event == "OnClick" and self.type == "InteractiveLabel" then CopyDialog() end
+                if event == "OnGroupSelected" then Tabs(self,state) end
+            end)
+            if type(widget.AddChild) == "function" then
+                hooksecurefunc(widget,"AddChild",function(self,child)
+                    local current = Owned(self)
+                    if not current then return end
+                    if not Ready() then pending=true; return end
+                    if child and child.parent == self and child.frame:GetParent() == self.content then Acquire(child,current.owner) end
+                end)
+            end
+            if widget.type == "TabGroup" then
+                hooksecurefunc(widget,"BuildTabs",function(self) local current=Owned(self); if current and Ready() then Tabs(self,current) end end)
+            end
+            if widget.type == "CheckBox" then
+                hooksecurefunc(widget,"SetValue",function(self) local current=Owned(self); if current and Ready() then Check(self,current) end end)
+                hooksecurefunc(widget,"SetDisabled",function(self) local current=Owned(self); if current and Ready() then Check(self,current) end end)
+            end
+        end
+        if state.owner and state.owner ~= owner then Restore(widget) end
+        if not state.owner then
+            state.owner, state.parent = owner, widget.frame:GetParent()
+            state.generation=nil
+        end
+        if state.generation ~= generation then Paint(widget,state) end
+        for _, child in ipairs(widget.children or {}) do
+            if child.parent == widget and child.frame and child.frame:GetParent() == widget.content then Acquire(child,owner) end
+        end
+    end
+    Root = function(widget)
+        if not widget or not widget.frame or not Safe(widget.frame) or widget.frame.obj ~= widget then return end
+        if not Ready() then pending=true; return end
+        roots[widget]=true
+        Acquire(widget,widget)
+    end
+    local function Main()
+        if not Ready() then pending=true; return end
+        local frame = _G.WowSimsExporter
+        local widget = frame and frame.obj
+        if widget and widget.frame == frame and widget.type == "Frame" and not widget.isQueuedForRelease
+            and frame:IsShown() and widget.children and widget.children[1]
+            and widget.children[1].type == "TabGroup" then Root(widget) end
+    end
+    Refresh = function()
+        if not Ready() then
+            if InCombatLockdown and InCombatLockdown() then pending=true
+            else for widget in pairs(records) do if records[widget].owner then Restore(widget) end end end
+            return
+        end
+        generation=generation+1
+        Main()
+        for widget in pairs(roots) do if widget.frame:IsShown() then Acquire(widget,widget) end end
+    end
+    local app=App()
+    H.Hook(app,"CreateWindow",Main)
+    H.Hook(app,"ExportGear",Main)
+    local dialog=Library("AceConfigDialog-3.0")
+    if dialog and type(dialog.FeedGroup) == "function" then
+        hooksecurefunc(dialog,"FeedGroup",function(_,name,_,container,root)
+            if name ~= "WowSimsExporter" and name ~= "WowSimsExporter_Profiles" then return end
+            root = root or container
+            if root and (root.type == "BlizOptionsGroup" or root.type == "Frame") then Root(root) end
+        end)
+    end
+    local events=CreateFrame("Frame")
+    events:RegisterEvent("PLAYER_REGEN_ENABLED")
+    events:SetScript("OnEvent",function() if pending then pending=false; Refresh() end end)
+    module.refresh=Refresh
+    if S.OnLooksChanged then S.OnLooksChanged(Refresh) end
+    Main()
+end)
+end
+if ns.RegisterSkinDefinition then ns.RegisterSkinDefinition("WowSimsExporter",DefineSkin)
+else DefineSkin() end

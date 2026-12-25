@@ -238,10 +238,13 @@ TrackControl=function(f)assert(not f.obj);f.eui=true end
 assert(loadfile(source.."/public-primitives.lua"))()
 
 libs["AceConfigDialog-3.0"].FeedGroup=function(_,_,_,container)container:Fire("OnShow");return "feed-native"end
+local late=os.getenv("WSE_LATE")=="1"
+if late then app:OpenWindow() end
 if skin then
  assert(loadfile("EUIAddonSkins/Skins/WowSimsExporter.lua"))("EUIAddonSkins",ns)
  assert(module.available())
  module.install(S,module)
+ if late then assert(WowSimsExporter:GetBackdrop()~=nil,"adopted unobserved pooled global")end
 end
 local function CheckErrors()
  assert(#errors==0,table.concat(errors,"\n"))
@@ -340,11 +343,15 @@ local savedButtons=All(tab,"Button")
 assert(#savedButtons>=2,"saved export/delete controls")
 savedButtons[1]:Fire("OnClick")
 assert(All(Main(),"MultiLineEditBox")[1]:GetText()=='{"fixture":true}')
+trace.saved=All(Main(),"MultiLineEditBox")[1]:GetText()
 tab=Tab("saveddata");All(tab,"Button")[2]:Fire("OnClick")
 assert(#Env.SavedDataManager:GetSavedCharacters()==0)
 Close()
 assert(app:ExportGear({[1]={id=1001}},{})==true,"Gear Sync public export return changed")
 assert(All(WowSimsExporter.obj,"MultiLineEditBox")[1]:GetText():find('"id":1001',1,true))
+trace.gear_sync=All(WowSimsExporter.obj,"MultiLineEditBox")[1]:GetText()
+Env.inspectUnit="target";app:CreateWindow(true,true)
+trace.inspected=All(WowSimsExporter.obj,"MultiLineEditBox")[1]:GetText()
 Close()
 if skin then
  local root=Main();local initialBackdrop=root.frame:GetBackdrop()

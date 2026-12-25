@@ -63,7 +63,7 @@ with tempfile.TemporaryDirectory(prefix="wowsims-skin-") as work:
   for mode in ["native","skin"]:
    trials=[]
    for trial in range(5):
-    env=dict(os.environ,WSE_SOURCE_DIR=str(src),ACE_SOURCE_DIR=str(root/"ace"),WSE_MOCK_DIR=str(root/"current"),WSE_SKIN="1"if mode=="skin"else"0",WSE_ITERATIONS="1000")
+    env=dict(os.environ,WSE_SOURCE_DIR=str(src),ACE_SOURCE_DIR=str(root/"ace"),WSE_MOCK_DIR=str(root/"current"),WSE_SKIN="1"if mode=="skin"else"0",WSE_ITERATIONS="1000",WSE_LATE="1"if trial==0 else"0")
     run=subprocess.run([sys.executable,__file__,"--lua"],env=env,text=True,capture_output=True)
     if run.returncode:print(run.stdout);print(run.stderr);raise RuntimeError(f"{revision}/{mode}/{trial} failed")
     trials.append(json.loads((src/f"result-{mode}.json").read_text()))

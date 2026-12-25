@@ -81,7 +81,7 @@ end, function(S, module)
     end
     Restore = function(widget)
         local state = records[widget]
-        if not state then return end
+        if not state or not state.owner then return end
         roots[widget] = nil
         state.owner = nil -- Release cleanup runs even when disabled/in combat.
         for region, alpha in pairs(state.alpha) do
@@ -102,7 +102,7 @@ end, function(S, module)
             if art.hover then art.hover:Hide() end
             if art.thumb then art.thumb:Hide() end
         end
-        state.alpha, state.backdrops, state.colors = {}, {}, {}
+        wipe(state.alpha); wipe(state.backdrops); wipe(state.colors)
         state.parent, state.owner, state.generation = nil, nil, nil
     end
     local function Button(state, frame)
@@ -248,7 +248,7 @@ end, function(S, module)
                     if not current then return end
                     if not ns.IsEnabled(module) then return end
                     if not Ready() then pending=true end
-                    if child and child.frame and child.parent == self and child.frame:GetParent() == self.content then Acquire(child,current.owner) end
+                    if child and Safe(child.frame) and child.parent == self and child.frame:GetParent() == self.content then Acquire(child,current.owner) end
                 end)
             end
             if widget.type == "TabGroup" then
@@ -266,7 +266,7 @@ end, function(S, module)
         end
         if state.generation ~= generation then Paint(widget,state) end
         for _, child in ipairs(widget.children or {}) do
-            if child.parent == widget and child.frame and child.frame:GetParent() == widget.content then Acquire(child,owner) end
+            if Safe(child.frame) and child.parent == widget and child.frame:GetParent() == widget.content then Acquire(child,owner) end
         end
     end
     Root = function(widget)
@@ -282,7 +282,7 @@ end, function(S, module)
         if not Forever() or not ns.IsEnabled(module) then return end
         local frame = _G.WowSimsExporter
         local widget = frame and frame.obj
-        if widget and widget.frame == frame and widget.type == "Frame" and not widget.isQueuedForRelease
+        if widget and Safe(frame) and widget.frame == frame and widget.type == "Frame" and not widget.isQueuedForRelease
             and frame:IsShown() and widget.children and widget.children[1]
             and widget.children[1].type == "TabGroup" then Root(widget) end
     end

@@ -260,11 +260,13 @@ local function Close()
  local root=WowSimsExporter and WowSimsExporter.obj
  if root and not GUI.objPools.Frame[root]then root:Hide()end
 end
-local function Foreign()
+local function Foreign(theme)
  local frame=GUI:Create("Frame");local b=GUI:Create("Button")
  b:SetText("foreign");frame:AddChild(b)
  assert(b.frame:GetNormalTexture():GetAlpha()==1,"native button art leaked")
  assert(frame.frame:GetBackdrop()~=nil,"native frame backdrop leaked")
+ if theme and skin then S.Restrip();for _,fn in ipairs(looks)do fn()end end
+ assert(b.frame:GetNormalTexture():GetAlpha()==1 and frame.frame:GetBackdrop()~=nil,"theme contaminated foreign reuse")
  local before=writes
  b:Fire("OnEnter");b:Fire("OnClick")
  assert(writes==before,"foreign callbacks repainted")
@@ -377,7 +379,7 @@ if skin then
  libs["AceConfigDialog-3.0"]:FeedGroup("WowSimsExporter",{},panel,panel,{})
  assert(btn.frame:GetNormalTexture():GetAlpha()==0)
  GUI:Release(panel)
- Foreign()
+ Foreign(true)
  -- The named global survives native release. A foreign Frame/TabGroup must
  -- never be rediscovered by a theme refresh, even with matching structure.
  local foreign=GUI:Create("Frame");local foreignTabs=GUI:Create("TabGroup")

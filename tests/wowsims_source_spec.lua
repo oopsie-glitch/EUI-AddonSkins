@@ -20,6 +20,7 @@ local objects,textures,fonts,hooks,writes,reads=0,0,0,0,0,0
 local enabled,combat,focus=true,false,nil
 local errors={}
 unpack=table.unpack
+function string.trim(v)return v:match("^%s*(.-)%s*$")end
 table.wipe=wipe
 geterrorhandler=function() return function(err) errors[#errors+1]=tostring(err) end end
 issecretvalue=function(v) return type(v)=="table" and v.secret end

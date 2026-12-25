@@ -115,7 +115,7 @@ end, function(S, module)
         if not art.bound then
             art.bound = true
             -- Closure retains the reusable cosmetic record, never an old owner.
-            local function Active() return state.owner and roots[state.owner] and Ready() end
+            local function Active() return state.owner and Owned(state.frame.obj) == state and Ready() and Safe(frame) end
             frame:HookScript("OnEnter", function() if Active() and frame:IsEnabled() then art.hover:Show() end end)
             frame:HookScript("OnLeave", function() art.hover:Hide() end)
             frame:HookScript("OnMouseDown", function() if Active() and frame:IsEnabled() then art.hover:SetAlpha(.5) end end)

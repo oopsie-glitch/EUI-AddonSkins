@@ -272,6 +272,7 @@ local function Foreign(theme)
  assert(writes==before,"foreign callbacks repainted")
  GUI:Release(frame)
 end
+local trace={}
 local function Cycle()
  local w=Main()
  local tab=Tab("main")
@@ -280,9 +281,11 @@ local function Cycle()
  app:OpenWindow("export")
  local exported=boxes[1]:GetText()
  assert(exported:sub(1,1)=="{")
+ trace.equipped=trace.equipped or exported
  local buttons=All(tab,"Button")
  buttons[2]:Fire("OnClick")
  assert(boxes[1]:GetText():sub(1,1)=="{","bag export")
+ trace.bags=trace.bags or boxes[1]:GetText()
  tab:SelectTab("saveddata")
  local checks=All(tab,"CheckBox")
  assert(#checks==2)
@@ -391,6 +394,13 @@ end
 -- Match native widget-type warmup even for candidate-only ownership assertions.
 local opts=GUI:Create("BlizOptionsGroup");local action=GUI:Create("Button")
 opts:AddChild(action);GUI:Release(opts)
+local savedBefore=app.db.profile.savedCharacters
+local function LargeList()
+ app.db.profile.savedCharacters={}
+ for i=1,20 do Env.SavedDataManager:SaveCharacterData('{"fixture":'..i..'}',"Character-"..i,true)end
+end
+LargeList();Tab("saveddata");Close()
+app.db.profile.savedCharacters=savedBefore
 for i=1,20 do Cycle()end
 UISpecialFrames={"WowSimsExporter"} -- Exclude upstream duplicate escape-history growth.
 wipe(MOCK.prints)
@@ -411,6 +421,12 @@ Main()
 measures.export=Bench(function()app:OpenWindow("export");wipe(MOCK.prints)end,iterations)
 local tabs=Main().children[1]
 measures.tabs=Bench(function()tabs:SelectTab("saveddata");tabs:SelectTab("main")end,iterations)
+local saved=app.db.profile.savedCharacters
+LargeList()
+measures.saved20=Bench(function()tabs:SelectTab("saveddata")end,iterations)
+measures.theme_saved20=Bench(function()for _,fn in ipairs(looks)do fn()end end,iterations)
+app.db.profile.savedCharacters=saved
+tabs:SelectTab("main")
 measures.theme=Bench(function()for _,fn in ipairs(looks)do fn()end end,iterations)
 Close()
 measures.closed_theme=Bench(function()for _,fn in ipairs(looks)do fn()end end,iterations)
@@ -428,6 +444,6 @@ assert(final.objects==warm.objects and final.textures==warm.textures and final.f
 local report={skin=skin,iterations=iterations,elapsed_ms=elapsed,first_open_ms=firstOpen,measures=measures,warm=warm,final=final,native_special_frames=nativeHistory}
 print("WSE_RESULT "..MOCK.Serialize(report))
 local output=assert(io.open(source.."/result-"..(skin and"skin"or"native")..".json","w"));output:write(Env.JSONEncode(report));output:close()
-local exp=assert(io.open(source.."/export-"..(skin and"skin"or"native")..".txt","w"));exp:write(initial);exp:close()
+local exp=assert(io.open(source.."/export-"..(skin and"skin"or"native")..".txt","w"));exp:write(Env.JSONEncode(trace));exp:close()
 CheckErrors()
 print("PASS real AceGUI pooling + actual exporter UI, native exports/copy/save/delete, foreign reuse and 1000 mixed cycles")

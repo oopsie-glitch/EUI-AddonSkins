@@ -155,6 +155,9 @@ local function Object(kind,name,parent)
  objects=objects+1
  local o=setmetatable({kind=kind,name=name,children={},regions={},points={},scripts={},events={},shown=true,level=1},
  {__index=function(_,k)
+    if (k:match("^Get.*Texture$") or k:match("^Set.*Texture$")) and
+      (k:find("Normal") or k:find("Pushed") or k:find("Disabled") or k:find("Highlight") or k:find("Checked")) and
+      kind~="Button" and kind~="CheckButton" then return nil end
     if methods[k]then return methods[k]end
     if k:match("^Set")or k:match("^Enable")or k:match("^Register")or k:match("^Stop")or k:match("^Start")or k=="ClearLines"or k=="AddLine"or k=="AddDoubleLine" then return function()end end
  end})
@@ -383,6 +386,9 @@ if skin then
  assert(foreign.frame:GetBackdrop()~=nil,"stale global captured foreign owner")
  GUI:Release(foreign)
 end
+-- Match native widget-type warmup even for candidate-only ownership assertions.
+local opts=GUI:Create("BlizOptionsGroup");local action=GUI:Create("Button")
+opts:AddChild(action);GUI:Release(opts)
 for i=1,20 do Cycle()end
 UISpecialFrames={"WowSimsExporter"} -- Exclude upstream duplicate escape-history growth.
 wipe(MOCK.prints)

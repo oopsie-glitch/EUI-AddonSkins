@@ -227,6 +227,9 @@ end, function(S, module)
         Root(parent)
     end
     Acquire = function(widget, owner)
+        -- These source-verified leaf widgets keep all native art and fonts.
+        -- Do not attach lifetime hooks or ownership records to untouched leaves.
+        if widget and (widget.type == "Label" or widget.type == "Icon") then return end
         if not widget or not Safe(widget.frame) or widget.frame.obj ~= widget
             or widget.isQueuedForRelease then return end
         local state = records[widget]

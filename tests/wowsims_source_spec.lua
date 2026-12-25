@@ -288,6 +288,11 @@ local function Cycle()
  local tab=Tab("main")
  local boxes=All(tab,"MultiLineEditBox")
  assert(#boxes==1)
+ if skin then
+  for _,kind in ipairs({"Label","Icon"})do for _,leaf in ipairs(All(tab,kind))do
+   assert(leaf.Fire==GUI.WidgetBase.Fire,"untouched leaf acquired a skin hook")
+  end end
+ end
  app:OpenWindow("export")
  local exported=boxes[1]:GetText()
  assert(exported:sub(1,1)=="{")

@@ -39,6 +39,11 @@ with tempfile.TemporaryDirectory(prefix="wowsims-skin-") as work:
   primitives+=engine[engine.index(start):engine.index(end)]+"\n"
  assert "SetFont" not in primitives
  primitives+=engine[engine.index("local PROTECT_KEYS ="):engine.index("WSkin.Restrip = Restrip")+len("WSkin.Restrip = Restrip")]+"\n"
+ # Keep the approved adapter as a separate matched benchmark/control.
+ approved=root/"approved.lua"
+ approved.write_bytes(urllib.request.urlopen("https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/0b61b972eb414c73441ef23567caad0f40bc721a/EUIAddonSkins/Skins/WowSimsExporter.lua",timeout=60).read())
+ eui_main=(root/"eui/EllesmereUI.lua").read_text()
+ assert 'EllesmereUI.RESIZE_ICON' in eui_main and 'icons\\\\eui-resize-5.png' in eui_main
  results={}
  for revision in ["release","current"]:
   src=root/revision
@@ -60,20 +65,31 @@ with tempfile.TemporaryDirectory(prefix="wowsims-skin-") as work:
    files.append(re.sub(r"\s*\[.*$","",line).replace("\\","/"))
   (src/"forever-files.txt").write_text("\n".join(files)+"\n")
   results[revision]={}
-  for mode in ["native","skin"]:
+  for case,marker in [("tabs","tab surface still has an outer border"),("grip","native grip asset still visible"),("character","character launcher still native")]:
+   for candidate in [False,True]:
+    env=dict(os.environ,WSE_SOURCE_DIR=str(src),ACE_SOURCE_DIR=str(root/"ace"),WSE_MOCK_DIR=str(root/"current"),WSE_SKIN="1",WSE_MODE="skin",WSE_VISUAL_CASE=case,WSE_LATE="1")
+    if not candidate:env["WSE_ADAPTER_PATH"]=str(approved)
+    check=subprocess.run([sys.executable,__file__,"--lua"],env=env,text=True,capture_output=True)
+    if candidate:
+     if check.returncode:print(check.stdout);print(check.stderr);raise RuntimeError(f"{revision}/{case} candidate failed")
+    else:
+     assert check.returncode and marker in check.stderr,(case,check.stdout,check.stderr)
+    print("VISUAL",revision,case,"candidate PASS" if candidate else "approved negative reproduced")
+  for mode in ["native","approved","skin"]:
    trials=[]
    for trial in range(5):
-    env=dict(os.environ,WSE_SOURCE_DIR=str(src),ACE_SOURCE_DIR=str(root/"ace"),WSE_MOCK_DIR=str(root/"current"),WSE_SKIN="1"if mode=="skin"else"0",WSE_ITERATIONS="1000",WSE_LATE="1"if trial==0 else"0")
+    env=dict(os.environ,WSE_SOURCE_DIR=str(src),ACE_SOURCE_DIR=str(root/"ace"),WSE_MOCK_DIR=str(root/"current"),WSE_SKIN="0"if mode=="native"else"1",WSE_MODE=mode,WSE_ITERATIONS="1000",WSE_LATE="1"if trial==0 else"0",WSE_EARLY_INIT="1"if trial==1 else"0")
+    if mode=="approved":env["WSE_ADAPTER_PATH"]=str(approved)
     run=subprocess.run([sys.executable,__file__,"--lua"],env=env,text=True,capture_output=True)
     if run.returncode:print(run.stdout);print(run.stderr);raise RuntimeError(f"{revision}/{mode}/{trial} failed")
     trials.append(json.loads((src/f"result-{mode}.json").read_text()))
    ms=[t["elapsed_ms"]for t in trials]
    results[revision][mode]={"trials":trials,"median_ms":statistics.median(ms),"min_ms":min(ms),"max_ms":max(ms)}
    print(revision,mode,json.dumps({"median_ms":statistics.median(ms),"range_ms":[min(ms),max(ms)],"first_open_ms":statistics.median(t["first_open_ms"]for t in trials),"resources":trials[0],"workloads":{k:{"median_ms":statistics.median(t["measures"][k]["ms"]for t in trials),"range_ms":[min(t["measures"][k]["ms"]for t in trials),max(t["measures"][k]["ms"]for t in trials)],"churn_kb":statistics.median(t["measures"][k]["churn_kb"]for t in trials)}for k in trials[0]["measures"]}}))
-  assert (src/"export-native.txt").read_bytes()==(src/"export-skin.txt").read_bytes(),"serialized export changed"
+  assert (src/"export-native.txt").read_bytes()==(src/"export-approved.txt").read_bytes()==(src/"export-skin.txt").read_bytes(),"serialized export changed"
   a=results[revision]["native"]["median_ms"];b=results[revision]["skin"]["median_ms"]
   results[revision]["overhead_ms"]=b-a
   results[revision]["overhead_percent"]=(b/a-1)*100
   print(revision,"1000 mixed cycles",json.dumps({k:v for k,v in results[revision].items()if k.startswith("overhead")}))
  Path("wowsims-results.json").write_text(json.dumps({"sources":evidence,"results":results,"environment":"Ubuntu hosted Lua 5.4, mocked rendering and input; real AceGUI and exporter constructors; not live FPS/taint"},indent=2))
- print("PASS both pinned exporter sources; real AceGUI pooling; five matched 1000-cycle trials; byte-identical native/skin export")
+ print("PASS both pinned exporter sources; real AceGUI pooling; three-way matched trials; visual negatives reproduced; byte-identical native/approved/skin export")

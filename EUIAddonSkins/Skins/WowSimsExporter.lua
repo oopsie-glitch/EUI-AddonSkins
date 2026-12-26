@@ -18,7 +18,7 @@ end, function(S, module)
     local records = setmetatable({}, {__mode="k"})
     local roots = setmetatable({}, {__mode="k"})
     local generation, pending = 0, false
-    local Acquire, Root, Refresh, Restore
+    local Acquire, Root, Refresh, Restore, Character
     local function Ready()
         return Forever() and ns.IsEnabled(module) and not (InCombatLockdown and InCombatLockdown())
     end
@@ -45,7 +45,7 @@ end, function(S, module)
             host:SetAllPoints(frame)
             host:SetFrameLevel(frame:GetFrameLevel()-2)
             if kind == "input" then S.EditBox(host)
-            else S.Panel(host, {noBorder=kind == "group"}) end
+            else S.Panel(host, {noBorder=kind == "group" or kind == "tab"}) end
             art = {host=host,kind=kind}
             state.surfaces[frame] = art
         end
@@ -62,7 +62,7 @@ end, function(S, module)
         if not Safe(frame) then return end
         local art = state.surfaces[frame]
         for _, region in ipairs({frame:GetRegions()}) do
-            if not art or (region ~= art.hover and region ~= art.thumb) then Fade(state, region) end
+            if not art or (region ~= art.hover and region ~= art.thumb and region ~= art.separator) then Fade(state, region) end
         end
     end
     local function Backdrop(state, frame)
@@ -101,23 +101,38 @@ end, function(S, module)
             art.host:Hide()
             if art.hover then art.hover:Hide() end
             if art.thumb then art.thumb:Hide() end
+            if art.separator then art.separator:Hide() end
+        end
+        if state.grip then
+            local old = state.grip
+            local region = old.region
+            if H.Allowed(region) then
+                region:SetTexture(old.texture)
+                region:SetTexCoord(unpack(old.coords))
+                region:SetVertexColor(unpack(old.color))
+                region:ClearAllPoints()
+                for _, point in ipairs(old.points) do region:SetPoint(unpack(point)) end
+                region:SetSize(old.width,old.height)
+            end
+            state.grip=nil
         end
         wipe(state.alpha); wipe(state.backdrops); wipe(state.colors)
         state.parent, state.owner, state.generation = nil, nil, nil
     end
-    local function Button(state, frame)
+    local function Button(state, frame, kind)
         if not Safe(frame) then return end
         FadeArt(state, frame)
-        local art = Surface(state, frame, "button")
+        local art = Surface(state, frame, kind or "button")
         if not art then return end
         if not art.hover then
             -- HIGHLIGHT belongs to the native button's existing hover/disabled
             -- state machine. No added mouse-state hooks or input interception.
             art.hover = frame:CreateTexture(nil, "HIGHLIGHT")
-            art.hover:SetAllPoints(frame)
+            art.hover:SetAllPoints(kind == "tab" and art.host or frame)
             art.hover:SetColorTexture(1,1,1,.07)
         end
         art.hover:Show()
+        return art
     end
     local function Scroll(state, bar)
         if not Safe(bar) or not bar.GetThumbTexture then return end
@@ -165,17 +180,66 @@ end, function(S, module)
             art.value, art.disabled, art.generation = value, disabled, generation
         end
     end
+    local function Overlap(left, right, widget)
+        if not left or not right or left.obj ~= widget or right.obj ~= widget or not Safe(right) then return 0 end
+        local point,relative,to,x,y = right:GetPoint(1)
+        if issecretvalue and (issecretvalue(x) or issecretvalue(y)) then return 0 end
+        if point == "LEFT" and relative == left and to == "RIGHT" and type(x) == "number" and x < 0 and y == 0 then return -x end
+        return 0
+    end
     local function Tabs(widget,state)
         if widget.border then Backdrop(state,widget.border); Surface(state,widget.border,"group") end
-        for _, tab in ipairs(widget.tabs or {}) do
+        local tabs = widget.tabs or {}
+        for i, tab in ipairs(tabs) do
             if tab.obj == widget and Safe(tab) then
-                Button(state,tab)
+                -- AceGUI overlaps its cap artwork. Trim only our painted cells;
+                -- native sizes, anchors, label placement and click areas stay put.
+                local left = Overlap(tabs[i-1],tab,widget)/2
+                local right = Overlap(tab,tabs[i+1],widget)/2
+                local art = Button(state,tab,"tab")
+                if art then
+                    if art.left ~= left or art.right ~= right then
+                        art.host:ClearAllPoints()
+                        art.host:SetPoint("TOPLEFT",tab,"TOPLEFT",left,0)
+                        art.host:SetPoint("BOTTOMRIGHT",tab,"BOTTOMRIGHT",-right,0)
+                        art.left,art.right=left,right
+                    end
+                    if right > 0 and not art.separator then
+                        art.separator = tab:CreateTexture(nil,"BORDER")
+                        art.separator:SetPoint("TOPRIGHT",art.host,"TOPRIGHT",0,-3)
+                        art.separator:SetPoint("BOTTOMRIGHT",art.host,"BOTTOMRIGHT",0,3)
+                        art.separator:SetWidth(1)
+                        art.separator:SetColorTexture(.25,.25,.25,.7)
+                    end
+                    if art.separator then art.separator:SetShown(right > 0 and tabs[i+1]:IsShown()) end
+                end
                 local text = tab.Text or (tab.GetFontString and tab:GetFontString())
-                if tab.selected then Color(state,text,S.GetAccentColor())
-                elseif tab.disabled then Color(state,text,.5,.5,.5)
+                if tab.disabled then Color(state,text,.5,.5,.5)
+                elseif tab.selected then Color(state,text,S.GetAccentColor())
                 else Color(state,text,.9,.9,.9) end
             end
         end
+    end
+    local function Grip(widget,state)
+        if state.grip or widget.frame ~= _G.WowSimsExporter then return end
+        local sizer = widget.sizer_se
+        local icon = _G.EllesmereUI and _G.EllesmereUI.RESIZE_ICON
+        if type(icon) ~= "string" or icon == "" or not Safe(sizer) or sizer:GetParent() ~= widget.frame then return end
+        local regions = {sizer:GetRegions()}
+        if #regions ~= 2 then return end
+        for _, region in ipairs(regions) do
+            if not H.Texture(region) or region:GetTexture() ~= 137057 then return end
+        end
+        local region = regions[1]
+        local points = {}
+        for i=1,region:GetNumPoints() do points[i]={region:GetPoint(i)} end
+        state.grip={region=region,texture=region:GetTexture(),coords={region:GetTexCoord()},
+            color={region:GetVertexColor()},points=points,width=region:GetWidth(),height=region:GetHeight()}
+        region:SetTexture(icon); region:SetTexCoord(0,1,0,1)
+        region:SetVertexColor(1,1,1,.65)
+        region:ClearAllPoints(); region:SetPoint("BOTTOMRIGHT",sizer,"BOTTOMRIGHT",-2,2)
+        region:SetSize(14,14)
+        Fade(state,regions[2])
     end
     local function Paint(widget,state)
         if not Ready() or not Owned(widget) or not Safe(widget.frame) then return end
@@ -184,6 +248,7 @@ end, function(S, module)
             Backdrop(state,widget.frame); FadeArt(state,widget.frame)
             Surface(state,widget.frame,"window")
             Color(state,widget.titletext,S.GetAccentColor())
+            Grip(widget,state)
             -- AceGUI Frame exports neither the Close nor the status host.
             -- Only its own direct obj-bound controls are eligible.
             for _, child in ipairs({widget.frame:GetChildren()}) do
@@ -288,6 +353,36 @@ end, function(S, module)
             and frame:IsShown() and widget.children and widget.children[1]
             and widget.children[1].type == "TabGroup" then Root(widget) end
     end
+    Character = function(expected)
+        local button = _G.WSECharacterFrameButton
+        if expected and expected ~= button then return end
+        if not button or not Safe(button) then return end
+        local state = records[button]
+        if button:GetObjectType() ~= "Button" or button:GetParent() ~= _G.CharacterFrame then
+            if state and state.launcher then Restore(button) end
+            return
+        end
+        if not Ready() then
+            if InCombatLockdown and InCombatLockdown() then pending=true
+            elseif state and state.owner then Restore(button) end
+            return
+        end
+        if not state then
+            state={surfaces={},alpha={},backdrops={},colors={},launcher=true}
+            records[button]=state
+            H.Script(button,"OnShow",Character)
+            H.Script(button,"OnEnable",Character)
+            H.Script(button,"OnDisable",Character)
+        end
+        -- This is a permanent exporter-owned button, not an AceGUI widget.
+        state.owner=button
+        if state.generation ~= generation then
+            Button(state,button); state.generation=generation
+        end
+        local label=button:GetFontString()
+        if button:IsEnabled() then Color(state,label,S.GetAccentColor())
+        else Color(state,label,.5,.5,.5) end
+    end
     Refresh = function()
         if not Ready() then
             if InCombatLockdown and InCombatLockdown() then pending=true
@@ -295,6 +390,7 @@ end, function(S, module)
             return
         end
         generation=generation+1
+        Character()
         for widget in pairs(roots) do
             if widget.frame:IsShown() and records[widget].generation ~= generation then Acquire(widget,widget) end
         end
@@ -302,6 +398,7 @@ end, function(S, module)
     local app=App()
     H.Hook(app,"CreateWindow",Main)
     H.Hook(app,"ExportGear",Main)
+    H.Hook(app,"OnInitialize",function() Character() end)
     local dialog=Library("AceConfigDialog-3.0")
     if dialog and type(dialog.FeedGroup) == "function" then
         hooksecurefunc(dialog,"FeedGroup",function(_,name,_,container,root)
@@ -315,6 +412,7 @@ end, function(S, module)
     events:SetScript("OnEvent",function() if pending then pending=false; Refresh() end end)
     module.refresh=Refresh
     if S.OnLooksChanged then S.OnLooksChanged(Refresh) end
+    Character()
     -- A stale global can point at a Frame already borrowed by another addon.
     -- Initial ownership therefore begins only at an observed completed exporter
     -- call (or app-filtered FeedGroup), never through global lookup on refresh.

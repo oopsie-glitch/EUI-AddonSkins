@@ -4,6 +4,7 @@ local source=assert(os.getenv("WSE_SOURCE_DIR"))
 local aceSource=assert(os.getenv("ACE_SOURCE_DIR"))
 local mockSource=assert(os.getenv("WSE_MOCK_DIR"))
 local skin=os.getenv("WSE_SKIN") ~= "0"
+local mode=os.getenv("WSE_MODE") or (skin and "skin" or "native")
 local iterations=tonumber(os.getenv("WSE_ITERATIONS")) or 1000
 FLAVOR="forever"
 assert(loadfile(source.."/first-talents.lua"))()
@@ -74,7 +75,13 @@ function methods:GetTop()return 500 end
 function methods:GetLeft()return 200 end
 function methods:GetRight()return self:GetLeft()+self:GetWidth() end
 function methods:GetBottom()return self:GetTop()-self:GetHeight() end
-function methods:GetEffectiveScale()return 1 end
+function methods:GetEffectiveScale()return self.scale or 1 end
+function methods:SetResizeBounds(w,h)self.minw,self.minh=w,h end
+function methods:GetResizeBounds()return self.minw,self.minh end
+function methods:StartSizing(direction)self.sizing=direction end
+function methods:StopMovingOrSizing()self.sizing=nil end
+function methods:SetMovable(v)self.movable=v end
+function methods:SetResizable(v)self.resizable=v end
 function methods:GetTextWidth()return #self:GetText()*6 end
 function methods:GetStringWidth()return self:GetTextWidth()end
 function methods:GetTextHeight()return 12 end
@@ -122,10 +129,18 @@ function methods:Hide()if self.shown then self.shown=false;if self.scripts.OnHid
 function methods:SetShown(v)if v then self:Show()else self:Hide()end end
 function methods:IsShown()return self.shown==true end
 function methods:IsVisible()return self:IsShown() and (not self.parent or self.parent:IsVisible())end
-function methods:Enable()self.enabled=true end
-function methods:Disable()self.enabled=false end
+function methods:Enable()
+ local changed=self.enabled==false;self.enabled=true
+ if changed and self.scripts.OnEnable then self.scripts.OnEnable(self)end
+end
+function methods:Disable()
+ local changed=self.enabled~=false;self.enabled=false
+ if changed and self.scripts.OnDisable then self.scripts.OnDisable(self)end
+end
 function methods:IsEnabled()return self.enabled~=false end
-function methods:SetEnabled(v)self.enabled=v end
+function methods:SetEnabled(v)if v then self:Enable()else self:Disable()end end
+function methods:SetButtonState(value)self.buttonState=value end
+function methods:GetButtonState()return self.buttonState or "NORMAL" end
 function methods:GetFontString()return self.label end
 function methods:SetFontString(v)self.label=v end
 function methods:SetNormalFontObject(v)if self.label then self.label:SetFontObject(v)end end
@@ -220,9 +235,8 @@ local Env={}
 for file in io.lines(source.."/forever-files.txt")do assert(loadfile(source.."/"..file))("WowSimsExporter",Env)end
 MOCK.FireFrameEvent("SPELLS_CHANGED")
 local app=MOCK.addons.WowSimsExporter
-app:OnInitialize()
-local onWorld=app.events.PLAYER_ENTERING_WORLD
-onWorld("PLAYER_ENTERING_WORLD",true,false)
+local early=os.getenv("WSE_EARLY_INIT")=="1"
+if not early then app:OnInitialize()end
 local looks={}
 local module
 local ns={IsEnabled=function()return enabled end}
@@ -240,19 +254,22 @@ FadeRegions=function(f,keep)for _,r in ipairs({f:GetRegions()})do if r.kind=="Te
 Register=function(f)assert(not f.obj,"EUI primitive registered native pooled widget");f.eui=true;_restrip[f]=true end
 AddBorder=function(f)f.edge=f.edge or f:CreateTexture(nil,"BORDER");f.edge:SetColorTexture(.2,.2,.2,1)end
 SolidTex=function(f,layer,...)local t=f:CreateTexture(nil,layer);t:SetColorTexture(...);return t end
-WSkin=S;EllesmereUI={}
+WSkin=S;EllesmereUI={RESIZE_ICON="Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-resize-5.png"}
 TrackControl=function(f)assert(not f.obj);f.eui=true end
 assert(loadfile(source.."/public-primitives.lua"))()
 
 libs["AceConfigDialog-3.0"].FeedGroup=function(_,_,_,container)container:Fire("OnShow");return "feed-native"end
 local late=os.getenv("WSE_LATE")=="1"
-if late then app:OpenWindow() end
+if late and not early then app:OpenWindow() end
 if skin then
- assert(loadfile("EUIAddonSkins/Skins/WowSimsExporter.lua"))("EUIAddonSkins",ns)
+ assert(loadfile(os.getenv("WSE_ADAPTER_PATH") or "EUIAddonSkins/Skins/WowSimsExporter.lua"))("EUIAddonSkins",ns)
  assert(module.available())
  module.install(S,module)
- if late then assert(WowSimsExporter:GetBackdrop()~=nil,"adopted unobserved pooled global")end
+ if late and not early then assert(WowSimsExporter:GetBackdrop()~=nil,"adopted unobserved pooled global")end
 end
+if early then app:OnInitialize()end
+local onWorld=app.events.PLAYER_ENTERING_WORLD
+onWorld("PLAYER_ENTERING_WORLD",true,false)
 local function CheckErrors()
  assert(#errors==0,table.concat(errors,"\n"))
 end
@@ -282,6 +299,165 @@ local function Foreign(theme)
  assert(writes==before,"foreign callbacks repainted")
  GUI:Release(frame)
 end
+-- Focused geometry/art assertions execute the actual AceGUI constructors.
+local function Geometry(frame)
+ local value={width=frame:GetWidth(),height=frame:GetHeight(),points={}}
+ for i=1,frame:GetNumPoints()do value.points[i]=table.pack(frame:GetPoint(i))end
+ return value
+end
+local function SameGeometry(frame,old)
+ assert(frame:GetWidth()==old.width and frame:GetHeight()==old.height,"native dimensions changed")
+ assert(frame:GetNumPoints()==#old.points,"native anchors changed")
+ for i,p in ipairs(old.points)do
+  local current=table.pack(frame:GetPoint(i))
+  assert(current.n==p.n,"native point arity changed")
+  for j=1,p.n do assert(current[j]==p[j],"native point changed")end
+ end
+end
+local function SurfaceOf(frame)
+ for _,child in ipairs({frame:GetChildren()})do if child.eui then return child end end
+end
+local function ArtOf(frame,layer)
+ for _,r in ipairs({frame:GetRegions()})do
+  if r.kind=="Texture" and r.layer==layer and r.colorTexture then return r end
+ end
+end
+local function VisualTabs()
+ local group=Main().children[1]
+ local reference=GUI:Create("TabGroup")
+ reference:SetTabs({{text=Env.L.Main,value="main"},{text=Env.L["Saved Data"],value="saveddata"},{text=Env.L.About,value="about"}})
+ for _,width in ipairs({344,640,1100,160})do
+  reference:SetWidth(width)
+  group:SetWidth(width) -- Real native BuildTabs and its existing resize completion hook.
+  for _,scale in ipairs({.64,.85,1,1.3})do
+   group.frame.scale=scale
+   local positions={}
+   local prior
+   for i,tab in ipairs(group.tabs)do
+    local native=reference.tabs[i]
+    assert(tab:GetWidth()==native:GetWidth() and tab:GetHeight()==native:GetHeight())
+    local p,relative,to,x,y=tab:GetPoint()
+    local np,nrel,nto,nx,ny=native:GetPoint()
+    assert(p==np and to==nto and x==nx and y==ny,"tab layout changed")
+    if p=="LEFT"then
+     assert(relative==group.tabs[i-1] and nrel==reference.tabs[i-1])
+     positions[i]=positions[i-1]+group.tabs[i-1]:GetWidth()+x
+    else positions[i]=0 end
+    local host=assert(SurfaceOf(tab),"tab surface absent")
+    assert(not host.edge,"tab surface still has an outer border")
+    local a,owner,at,l,top=host:GetPoint(1)
+    local b,bowner,bt,r,bottom=host:GetPoint(2)
+    assert(a=="TOPLEFT" and owner==tab and at=="TOPLEFT" and top==0)
+    assert(b=="BOTTOMRIGHT" and bowner==tab and bt=="BOTTOMRIGHT" and bottom==0)
+    if p=="LEFT"then
+     local prev=group.tabs[i-1];local phost=SurfaceOf(prev)
+     local _,_,_,pr=phost:GetPoint(2)
+     assert(math.abs((positions[i]+l-(positions[i-1]+prev:GetWidth()+pr))*scale)<.00001,"painted tabs overlap/gap")
+     local separator=ArtOf(prev,"BORDER")
+     assert(separator and separator:IsShown() and separator:GetWidth()==1,"missing single tab separator")
+    end
+    -- Hover is restricted to the same painted cell, not the overlapping click cap.
+    assert(ArtOf(tab,"HIGHLIGHT").anchor==host,"tab hover extends into adjacent cell")
+    prior=tab
+   end
+  end
+ end
+ group:SetWidth(640)
+ for _,value in ipairs({"main","saveddata","about"})do
+  group:SelectTab(value)
+  for _,tab in ipairs(group.tabs)do
+   local r=tab.Text:GetTextColor()
+   assert(r==(tab.value==value and accentR or .9),"tab selection color stale")
+  end
+ end
+ group:SelectTab("saveddata")
+ local tab=group.tabs[2]
+ tab:SetDisabled(true);group:BuildTabs()
+ -- BuildTabs uses its tablist: mark that native data disabled for this state.
+ group.tablist[2].disabled=true;group:BuildTabs()
+ assert(select(1,tab.Text:GetTextColor())==.5)
+ group.tablist[2].disabled=nil;group:BuildTabs()
+ GUI:Release(reference);Close()
+end
+local function VisualGrip()
+ local root=Main();local sizer=root.sizer_se
+ local input=sizer:GetScript("OnMouseDown")
+ local output=sizer:GetScript("OnMouseUp")
+ assert(sizer:GetWidth()==25 and sizer:GetHeight()==25)
+ local r={sizer:GetRegions()};assert(#r==2,"grip allocated decorative regions")
+ assert(r[1]:GetTexture()==EllesmereUI.RESIZE_ICON,"native grip asset still visible")
+ assert(r[2]:GetAlpha()==0,"second native grip still visible")
+ assert(r[1]:GetWidth()==14 and r[1]:GetHeight()==14)
+ local p,relative,to,x,y=r[1]:GetPoint()
+ assert(p=="BOTTOMRIGHT" and relative==sizer and to=="BOTTOMRIGHT" and x==-2 and y==2)
+ local _,_,_,alpha=r[1]:GetVertexColor();assert(alpha==.65)
+ local minw,minh=root.frame:GetResizeBounds()
+ assert(minw==400 and minh==200,"native resize bounds changed")
+ input(sizer);assert(root.frame.sizing=="BOTTOMRIGHT","native drag handler lost")
+ root:SetWidth(math.max(100,minw));root:SetHeight(math.max(100,minh))
+ output(sizer)
+ assert(not root.frame.sizing and root.localstatus.width==400 and root.localstatus.height==200)
+ root:EnableResize(false);assert(not sizer:IsShown())
+ root:EnableResize(true);assert(sizer:IsShown())
+ assert(input==sizer:GetScript("OnMouseDown") and output==sizer:GetScript("OnMouseUp"))
+ local oldPoint={"BOTTOMRIGHT",-8,8}
+ local used=root
+ Close()
+ assert(r[1]:GetTexture()==137057 and r[2]:GetTexture()==137057,"foreign grip art leaked")
+ assert(r[1]:GetWidth()==14 and r[1]:GetHeight()==14 and r[2]:GetWidth()==8)
+ assert(r[2]:GetAlpha()==1)
+ local uv={r[1]:GetTexCoord()};assert(#uv==8,"native diagonal UVs not restored")
+ local foreign=GUI:Create("Frame")
+ assert(foreign.sizer_se:GetRegions():GetTexture()==137057)
+ GUI:Release(foreign)
+end
+local function VisualCharacter()
+ local b=assert(WSECharacterFrameButton)
+ local geometry=Geometry(b)
+ local click=b:GetScript("OnClick")
+ local enter=b:GetScript("OnEnter")
+ assert(b:GetNormalTexture():GetAlpha()==0,"character launcher still native")
+ assert(SurfaceOf(b) and SurfaceOf(b).edge,"launcher matte/border absent")
+ assert(select(1,b:GetFontString():GetTextColor())==accentR)
+ assert(b:GetParent()==CharacterFrame and b:GetWidth()>0)
+ b:SetButtonState("PUSHED");module.refresh();assert(b:GetButtonState()=="PUSHED");b:SetButtonState("NORMAL")
+ enter(b);assert(GameTooltip:IsShown());b:GetScript("OnLeave")(b);assert(not GameTooltip:IsShown())
+ b:Disable();assert(select(1,b:GetFontString():GetTextColor())==.5)
+ b:Enable();assert(select(1,b:GetFontString():GetTextColor())==accentR)
+ accentR=.21;module.refresh();assert(select(1,b:GetFontString():GetTextColor())==.21)
+ accentR=.8;module.refresh()
+ local count={objects,hooks};local prior=writes
+ for i=1,1000 do
+  CharacterFrame:Hide();CharacterFrame:Show()
+  if b:GetScript("OnShow")then b:GetScript("OnShow")(b)end
+ end
+ assert(objects==count[1] and hooks==count[2] and writes==prior,"launcher warm reopens repaint or grow")
+ SameGeometry(b,geometry)
+ assert(b:GetScript("OnClick")==click and b:GetScript("OnEnter")==enter)
+ click(b);assert(WowSimsExporter and WowSimsExporter:IsShown(),"launcher click broken")
+ Close()
+ enabled=false;module.refresh();assert(b:GetNormalTexture():GetAlpha()==1,"launcher disable restore")
+ enabled=true;combat=true
+ b:Hide();b:Show();assert(b:GetNormalTexture():GetAlpha()==1,"launcher combat mutation")
+ combat=false
+ for _,f in ipairs(MOCK.frames)do if f.events.PLAYER_REGEN_ENABLED and f.scripts.OnEvent then f.scripts.OnEvent(f,"PLAYER_REGEN_ENABLED")end end
+ assert(b:GetNormalTexture():GetAlpha()==0,"launcher recovery failed")
+ local parent=b:GetParent();local level=b:GetFrameLevel()
+ b:SetParent(UIParent);module.refresh();assert(b:GetNormalTexture():GetAlpha()==1,"foreign launcher parent styled")
+ b:SetParent(parent);b:SetFrameLevel(level);module.refresh()
+ SameGeometry(b,geometry)
+end
+local visual=os.getenv("WSE_VISUAL_CASE")
+if visual then
+ if visual=="tabs"then VisualTabs()
+ elseif visual=="grip"then VisualGrip()
+ elseif visual=="character"then VisualCharacter()
+ else error("unknown visual case")end
+ CheckErrors()
+ print("PASS WSE_VISUAL "..visual)
+ return
+end
+
 local trace={}
 local function Cycle()
  local w=Main()
@@ -478,6 +654,10 @@ local function Bench(fn,n)
  return {ms=ms,churn_kb=churn}
 end
 local measures={}
+measures.character=Bench(function()
+ CharacterFrame:Hide();CharacterFrame:Show()
+ local show=WSECharacterFrameButton:GetScript("OnShow");if show then show(WSECharacterFrameButton)end
+end,iterations)
 measures.reopen=Bench(function()Main();Close()end,iterations)
 Main()
 measures.export=Bench(function()app:OpenWindow("export");wipe(MOCK.prints)end,iterations)
@@ -512,7 +692,7 @@ assert(final.objects==warm.objects and final.textures==warm.textures and final.f
 -- string-array growth from adapter leak claims and expose the count.
 local report={skin=skin,iterations=iterations,elapsed_ms=elapsed,first_open_ms=firstOpen,measures=measures,warm=warm,final=final,steady_kb=steady,native_special_frames=nativeHistory}
 print("WSE_RESULT "..MOCK.Serialize(report))
-local output=assert(io.open(source.."/result-"..(skin and"skin"or"native")..".json","w"));output:write(Env.JSONEncode(report));output:close()
-local exp=assert(io.open(source.."/export-"..(skin and"skin"or"native")..".txt","w"));exp:write(Env.JSONEncode(trace));exp:close()
+local output=assert(io.open(source.."/result-"..mode..".json","w"));output:write(Env.JSONEncode(report));output:close()
+local exp=assert(io.open(source.."/export-"..mode..".txt","w"));exp:write(Env.JSONEncode(trace));exp:close()
 CheckErrors()
 print("PASS real AceGUI pooling + actual exporter UI, native exports/copy/save/delete, foreign reuse and 1000 mixed cycles")

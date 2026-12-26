@@ -45,6 +45,8 @@ jobs:
             "EUIAddonSkins/EUIAddonSkins.toc","EUIAddonSkins/EUIAddonSkins_Camelot.toc","EUIAddonSkins/EUIAddonSkins_Mainline.toc"}
           changed=set(subprocess.check_output(["git","diff","--name-only",base,"HEAD","--","EUIAddonSkins"],text=True).splitlines())
           assert changed==allowed,changed
+          followup=set(subprocess.check_output(["git","diff","--name-only","0b61b972eb414c73441ef23567caad0f40bc721a","HEAD","--","EUIAddonSkins"],text=True).splitlines())
+          assert followup=={"EUIAddonSkins/Skins/WowSimsExporter.lua"},followup
           path=Path("EUIAddonSkins-1.7.1.zip")
           with ZipFile(path) as z:
             assert len(z.namelist())==89 and z.testzip() is None

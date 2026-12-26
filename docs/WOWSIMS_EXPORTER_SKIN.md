@@ -1,6 +1,6 @@
 # WoWSims Exporter integration candidate
 
-Status: first visual pass; draft PR #123, based on published v1.7.1 `8096d5dfbd939ee2266e4a630ce40bea0bf578d4`. No release/version change. In-game visual and functional approval is still required.
+Status: overall first-pass appearance/functionality approved; three focused visual corrections awaiting final review; draft PR #123, based on published v1.7.1 `8096d5dfbd939ee2266e4a630ce40bea0bf578d4`. No release/version change. In-game visual and functional approval is still required.
 
 ## Verified source baseline
 
@@ -44,7 +44,7 @@ AceConfigDialog's public **FeedGroup** completion is filtered to the exact expor
 | Surface | Treatment | Preserved |
 | --- | --- | --- |
 | Main/copy Frame | Matte public EUI panel, subtle border, restrained accent title; native title ornament suppressed | Window dimensions, placement, drag/resize/Close and status text |
-| TabGroup | Flat dark body and tabs; accent selected title | Native tab layout, selection and dynamic page callbacks |
+| TabGroup | Flat dark body and tabs with overlap-trimmed painted cells and single separators; accent selected title | Native tab layout, selection and dynamic page callbacks |
 | Main tab | Dark export input, consistent action buttons and thin scrollbar thumb | WoWSims logo, instructions, links, fonts, export bytes, text selection and focus |
 | Saved Data | Flat InlineGroups, compact square accent checkboxes, action buttons and slim scrolling | Native autosave preferences, character names, dates, export/delete callbacks and list rebuilds |
 | Forever About | Cohesive dark host and consistent optional Gear Sync action | All original headings, commands, credits, link colors and copy actions |
@@ -55,12 +55,12 @@ Native button text/disabled FontObjects and pressed text offsets remain authorit
 
 ### Deliberately native
 
-- Minimap, compartment and character/inspect-panel launch controls: placement, icons, tooltips and drag behavior are untouched.
+- Minimap, compartment and inspect-panel launch controls: placement, icons, tooltips and drag behavior are untouched.
 - WoWSims logo and native link/semantic colors.
 - Gear Sync's separate UI and all export/data/business logic.
 - AceDB profile dropdown fields/pullouts and any unsupported future widget types: these shared controls remain native rather than receiving incomplete pool/menu overrides. Ordinary exporter settings currently contain an action and four toggles, not sliders or custom menus.
 - Blizzard Settings navigation and other addons' AceConfig pages.
-- Native resize grips and scrolling mechanics.
+- Copy-dialog resize grips and native scrolling mechanics. The main resize handle retains its scripts, dimensions and bounds; only its native artwork is restyled.
 
 ## Settings and activation
 
@@ -96,3 +96,19 @@ The fixture models SetPoint replacement rather than accumulating anchor history.
 8. Test combat opening/tab/copy actions and recovery in Forever. Record any taint or protected-action errors; hosted guards cannot certify live-client safety.
 
 Await screenshots and functional approval. No merge, tag, publication or release preparation is authorized.
+
+## Visual follow-up to approved 0b61b972
+
+The user's in-game review approved the overall UI. These corrections are limited to the exporter adapter:
+
+| Issue | Verified cause | Correction / ownership |
+| --- | --- | --- |
+| Doubled tab borders | AceGUI TabGroup 39 places adjacent tabs at LEFT → preceding RIGHT, **-10**, for overlapping decorative caps. The adapter painted a full bordered rectangle over every click rectangle. | Borderless existing cosmetic hosts; split the observed overlap equally between adjacent painted cells and draw one restrained separator. Native widths, points, labels, click targets and row wrapping remain AceGUI-owned. No extra tab frames. |
+| Mismatched corner grip | AceGUI Frame 30 creates two BACKGROUND textures using file ID **137057** (tooltip border), with diagonal UV crops. Earlier styling intentionally left sizer_se untouched. | Reuse the first native region with public **EllesmereUI.RESIZE_ICON** (eui-resize-5.png), 14×14, inset 2 from the corner, 65% alpha; suppress the second region. Restore both native regions on release. No new grip frames/textures/fonts, no resize-script or minimum-bound changes. Unknown grip structures/public icon absence remain native. |
+| Character Panel launcher | UI:CreateCharacterPanelButton constructs permanent **WSECharacterFrameButton**, parent **CharacterFrame**, via UIPanelButtonTemplate during the addon's public OnInitialize. Launcher controls were previously excluded. | Style only that exact addon-owned button; matte public-EUI surface, subtle border, native hover/pressed mechanics, active accent text / disabled gray. Observe completed OnInitialize and that button's own show/enable/disable events. Preserve its native dimensions, points, tooltip, click script and visibility preference. No CharacterFrame scan or styling. |
+
+Grip snapshots include texture, UVs, vertex color, points and dimensions and are cleared on release. The launcher is a permanent native addon control, not a pooled AceGUI widget; its cosmetic record is weak-keyed alongside the existing restoration records. All other widget release/reacquisition boundaries remain unchanged.
+
+New focused source tests reproduce all three failures against the approved adapter, then pass the candidate against both exporter revisions. Tests compare real AceGUI tab geometry and contiguous painted bounds across widths/scales, selected/hover/disabled states, native resize handlers/minimum bounds, restored foreign grip art, launcher tooltip/click/state/parent ownership, 1,000 warm Character Panel reopens and combat recovery. Native, approved and candidate adapters receive matched five-trial workloads. Render/font/taint limitations remain as stated above.
+
+Final measured timings, resource counts, exact commit and verified download are recorded in [draft PR #123](https://github.com/oopsie-glitch/EUI-AddonSkins/pull/123). No other runtime file, version declaration or shared helper changes in this follow-up.

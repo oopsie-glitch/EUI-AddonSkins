@@ -395,11 +395,8 @@ end, function(S, module)
             ChromeGroup(finder.TitleContainer,state)
             ChromeGroup(finder.PortraitContainer,state)
             ChromeGroup(browse.NineSlice,state);ChromeGroup(browse.Inset,state)
-            local portrait=_G.LFGParentFramePortrait
-            if Safe(portrait) then
-                if state.alpha[portrait]==nil then state.alpha[portrait]=portrait:GetAlpha() end
-                if portrait:GetAlpha()~=0 then portrait:SetAlpha(0) end
-            end
+            -- The animated portrait is also a native navigation/input control.
+            -- Keep its art and hit area together; never leave an invisible button.
             if not state.shell then Primitive(finder,state,"Shell",{noAccent=true});state.shell=true end
             for _,t in ipairs(state.added or {}) do if not t:IsShown() then t:Show() end end
             state.generation=generation

@@ -138,6 +138,7 @@ invite services isolated; it does not send, accept or decline an invitation.
 | Inventory components | Final classification | Deliberate boundary / validation |
 | --- | --- | --- |
 | Host window, title strip, portrait chrome, close | Skinned | Explicit known host only; title and all anchors/scripts retained |
+| Native animated portrait/input identity | Intentionally native | Upstream includes it in native navigation; keep its art and hit area together rather than leave an invisible control |
 | Dragging, resizing, geometry | Intentionally native | No hit regions, dimensions, drag/resize logic or native limits changed |
 | Category/activity fields and settings/refresh controls | Skinned | Exact borrowed controls, full-size public EUI dropdown chevron; functional icons remain |
 | Enhanced AutoSearch refresh action | Skinned | Source-published owned sibling; icon explicitly preserved through public Button keep list; no per-search cosmetic callback |
@@ -255,26 +256,35 @@ This remains a draft test candidate awaiting visual and functional approval.
 
 ## Final matched local results
 
-Five fresh trials per main configuration; batch totals in milliseconds, median [minimum–maximum]. First Browse is the source-backed assembly fixture, not a live complete native constructor. Cold allocation fields are not measured; warm allocations use GC-stopped batches.
+Five fresh trials per main configuration; batch totals in milliseconds, median [minimum–maximum]. First Browse is the source-backed assembly fixture, not a live complete native constructor. Cold allocation fields are not measured; warm allocations use GC-stopped batches. The local CPU clock has approximately 1 ms resolution; zero is below resolution.
 
 | Workload | Native | Initial f92eeb1 | Revised |
 | --- | ---: | ---: | ---: |
-| first_options_1 | 3 [2–3] | 8 [6–12] | 6 [6–9] |
-| first_browse_assembly_1 | 8 [7–9] | 15 [13–15] | 16 [15–18] |
-| options_open_1000 | 1 [1–2] | 64 [58–67] | 73 [71–79] |
-| raid_open_1000 | 1 [0–1] | 136 [118–147] | 145 [138–157] |
-| dropdown_open_1000 | 6 [4–7] | 18 [17–20] | 19 [15–23] |
-| list_refresh_1000 | 309 [289–318] | 312 [282–319] | 312 [286–359] |
-| player_refresh_1000 | 300 [289–321] | 311 [303–324] | 319 [295–370] |
-| large_refresh_1000 | 892 [833–937] | 870 [853–980] | 875 [836–903] |
-| filter_1000 | 247 [237–266] | 240 [233–243] | 258 [232–264] |
-| navigation_1000 | 0 [0–1] | 0 [0–1] | 1 [1–1] |
-| theme_100 | 0 [0–0] | 640 [632–667] | 820 [779–850] |
-| mixed_5000 | 1605 [1554–1659] | 2673 [2592–2808] | 2792 [2745–2884] |
+| first_options_1 | 2 [1–2] | 8 [5–9] | 6 [5–10] |
+| first_browse_assembly_1 | 8 [8–8] | 14 [12–15] | 15 [13–26] |
+| options_open_1000 | 1 [1–2] | 65 [60–88] | 72 [68–77] |
+| raid_open_1000 | 0 [0–1] | 135 [132–155] | 151 [144–166] |
+| dropdown_open_1000 | 4 [3–5] | 19 [18–22] | 17 [16–22] |
+| list_refresh_1000 | 290 [283–328] | 301 [290–325] | 297 [279–314] |
+| player_refresh_1000 | 292 [276–312] | 313 [290–363] | 305 [281–367] |
+| large_refresh_1000 | 856 [815–901] | 892 [832–952] | 870 [835–928] |
+| filter_1000 | 240 [227–283] | 238 [230–294] | 238 [231–241] |
+| navigation_1000 | 0 [0–1] | 0 [0–0] | 1 [1–2] |
+| theme_100 | 0 [0–0] | 591 [568–698] | 796 [769–884] |
+| mixed_5000 | 1625 [1545–1712] | 2675 [2563–2753] | 2822 [2733–3090] |
 
-Revised versus initial: approximately +9 microseconds per options/raid opening, about +1 microsecond per menu opening (overlapping ranges), and +1.8 ms per infrequent all-window theme change in this model. Native list/filter ranges overlap substantially; there is no adapter hook on those updates. Mixed 5,000-cycle delta is 119 ms total, about 24 microseconds per mixed cycle. These are absolute hosted costs, not FPS predictions.
+Revised versus initial: +7 microseconds per options opening, +16 microseconds per raid opening; menu differences overlap ranges. Infrequent all-window theme changes add about 2.05 ms each in this model. Native list/filter ranges overlap substantially; there is no adapter hook on those updates. Mixed 5,000-cycle delta is 147 ms total, about 29 microseconds per mixed cycle. These are absolute hosted costs, not FPS predictions.
 
-Warm fixture totals (native / initial / revised): 3,101 / 3,660 / 3,406 objects; 1,888 / 2,215 / 2,127 textures; 525 / 531 / 531 FontStrings; 952 / 992 / 1,006 native-plus-skin hooks. All object/hook counts stay constant through 5,000 warm cycles. Settled heap growth: 0.109 / 0.422 / 0.422 KiB. Totals include source UI, native animations and adversarial test controls; they are not pure live skin allocations. The direct-layer design removes helper hosts compared with the initial model. Additional hooks are scoped to exact completed addon/native-control boundaries, not ordinary data ticks.
+| Warm fixture resource | Native | Initial | Revised |
+| --- | ---: | ---: | ---: |
+| frames | 649 | 875 | 709 |
+| objects | 3101 | 3660 | 3406 |
+| textures | 1888 | 2215 | 2127 |
+| fonts | 525 | 531 | 531 |
+| hooks | 952 | 992 | 1006 |
+| settled_growth_kib | 0.109 | 0.422 | 0.422 |
+
+Counts remain constant through 5,000 warm cycles. Totals include source UI, native animations and adversarial test controls; they are not pure live skin allocations. The direct-layer design removes helper hosts compared with the initial model. Additional hooks are scoped to exact completed addon/native-control boundaries, not ordinary data ticks. No idle polling or recurring navigation work is introduced.
 
 The full local suite passed 69 Lua specs; packaging validates 89 installable files, one EUIAddonSkins root. BugSack exact-source, Spy SharedMedia, Details native geometry/persistence and SPF external-source fixtures are conditional SKIPs in the general suite, not passes. Dedicated CI additionally executes both supplied LFG Forever builds and pinned new-addon/EUI source tests. No shared or unrelated runtime file changed.
 

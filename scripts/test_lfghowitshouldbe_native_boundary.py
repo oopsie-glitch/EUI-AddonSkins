@@ -34,6 +34,7 @@ def main():
     parser.add_argument("--archive", type=Path)
     parser.add_argument("--sources", type=Path)
     parser.add_argument("--baseline", type=Path)
+    parser.add_argument("--approved-adapter", type=Path)
     args = parser.parse_args()
     sys.path.insert(0, str(ROOT / "scripts"))
     import test_lfghowitshouldbe as target
@@ -110,6 +111,7 @@ if phase=="native-setup"then
  f:SetValue(2)
  BOUNDARY.register=f.RegisterMenu
  BOUNDARY.setup=f.SetupMenu
+ BOUNDARY.activityRegister=LFGBrowseFrame.ActivityDropdown.RegisterMenu
  return
 end
 local f=LFGBrowseFrame.CategoryDropdown
@@ -135,6 +137,13 @@ assert(BOUNDARY.searches==1100,"native category search path executed")
 print("BOUNDARY_OBSERVATION native_description_calls="..BOUNDARY.nativeCalls)
 assert(f.RegisterMenu==BOUNDARY.register,"native RegisterMenu must not gain an adapter hook")
 assert(f.SetupMenu==BOUNDARY.setup,"native SetupMenu unchanged")
+local activity=LFGBrowseFrame.ActivityDropdown
+assert(activity.RegisterMenu==BOUNDARY.activityRegister,"native activity registration unchanged")
+local activityRoot=setmetatable({children={}},D)
+activityRoot:CreateCheckbox("activity",function()return true end,function()end,20)
+activity:RegisterMenu(activityRoot)
+assert(not activityRoot.children[1].initializers and not activityRoot.children[1].resetters,
+ "native activity descriptions not enrolled")
 assert(BOUNDARY.nativeCalls==0,"native search descriptions must never enter adapter menu styling")
 EventRegistry:TriggerEvent("MenuProxy.OnShow",{GetOwnerRegion=function()return f end})
 assert(BOUNDARY.nativeLists==0,"native popup list not enrolled by owner callback")
@@ -159,6 +168,8 @@ print("PASS native search ownership boundary: 1000 exact native responder paths;
     baseline = args.baseline.read_bytes() if args.baseline else urllib.request.urlopen(
         f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{BASELINE}/EUIAddonSkins/Skins/LFGHowItShouldBe.lua").read()
     assert hashlib.sha256(baseline).hexdigest()==BASELINE_SHA,"Baseline pin changed"
+    approved=args.approved_adapter.read_bytes() if args.approved_adapter else urllib.request.urlopen(target.APPROVED_URL).read()
+    assert hashlib.sha256(approved).hexdigest()==target.APPROVED_SHA
     with tempfile.TemporaryDirectory(prefix="native-boundary-", dir=out) as temp:
         temp = Path(temp)
         zpath = temp / "source.zip"
@@ -171,11 +182,14 @@ print("PASS native search ownership boundary: 1000 exact native responder paths;
         cpath.write_text(contract, encoding="utf-8")
         bpath = temp / "baseline.lua"
         bpath.write_bytes(baseline)
+        apath=temp/"approved.lua"
+        apath.write_bytes(approved)
         outcomes = {}
-        for mode in ("baseline", "candidate", "native"):
+        for mode in ("baseline", "approved", "candidate", "native"):
             env = dict(os.environ, LFGHISB_SOURCE=str(temp / "LFG - How It Should Be"),
                        LFGHISB_NATIVE_CONTRACT=str(cpath), LFGHISB_NATIVE="1" if mode=="native" else "0")
             if mode=="baseline": env["LFGHISB_ADAPTER"]=str(bpath)
+            if mode=="approved": env["LFGHISB_ADAPTER"]=str(apath)
             trials=[]
             for trial in range(5):
                 r=subprocess.run([sys.executable,str(ROOT/"scripts/test_lfghowitshouldbe.py"),"--worker"],

@@ -73,10 +73,22 @@ end, function(S, module)
             -- Browse's source backing covers native results at THIS level.
             -- Moving that fill to a lower child breaks the masking contract.
             if not state.fill then
-                state.fill=f:CreateTexture(nil,"BACKGROUND",nil,-8)
+                -- BuildPanel's upper slice originally covers native host art
+                -- at OVERLAY/7. A lower replacement lets that art show through.
+                local upper=kind=="header" and roots[f]=="header"
+                state.fill=f:CreateTexture(nil,upper and "OVERLAY" or "BACKGROUND",nil,upper and 7 or -8)
                 state.fill:SetAllPoints(f);art[state.fill]=true
             end
             local r,g,b = S.GetPanelColor()
+            if kind=="header" and panels[f]=="header" then
+                r,g,b=math.min(1,r*1.16),math.min(1,g*1.16),math.min(1,b*1.16)
+                if not state.rule then
+                    state.rule=f:CreateTexture(nil,"BORDER",nil,1);art[state.rule]=true
+                    state.rule:SetPoint("BOTTOMLEFT");state.rule:SetPoint("BOTTOMRIGHT");state.rule:SetHeight(1)
+                end
+                local ar,ag,ab=S.GetAccentColor()
+                state.rule:SetColorTexture(ar,ag,ab,.22);state.rule:Show()
+            end
             state.fill:SetColorTexture(r,g,b,1);state.fill:Show()
             return
         end
@@ -250,6 +262,27 @@ end, function(S, module)
                 if state.generation~=generation then
                     state.borderColor=state.borderColor or {f.border:GetVertexColor()}
                     f.border:SetVertexColor(.45,.45,.45,1)
+                    -- Exact MakeClassBar / MakeRoleBar controls. Keep the
+                    -- native state-coloured border and slash/check indicators;
+                    -- replace only their brown centre and decorative hover.
+                    local filter=f.isClassFilter==true and Texture(f.classIcon)
+                        or Texture(f.icon) and Texture(f.disabledSlash)
+                    if filter and Owned(f) then
+                        Fade(state,f.fill)
+                        for _,t in ipairs({f:GetRegions()}) do
+                            if Texture(t) and not art[t] and t:GetDrawLayer()=="HIGHLIGHT" then Fade(state,t) end
+                        end
+                        if not state.filterFill then
+                            state.filterFill=f:CreateTexture(nil,"BACKGROUND",nil,2);art[state.filterFill]=true
+                            state.filterFill:SetAllPoints(f.fill)
+                            state.filterHover=f:CreateTexture(nil,"HIGHLIGHT");art[state.filterHover]=true
+                            state.filterHover:SetAllPoints(f)
+                            state.added={state.filterFill,state.filterHover}
+                        end
+                        local r,g,b=S.GetPanelColor()
+                        state.filterFill:SetColorTexture(r,g,b,1);state.filterFill:Show()
+                        state.filterHover:SetColorTexture(1,1,1,.06);state.filterHover:Show()
+                    end
                     state.generation=generation
                 end
             end
@@ -439,6 +472,14 @@ end, function(S, module)
                     end
                 end
                 Explicit(refresh,"button")
+                -- Preserving a texture in Button's keep list does not restore
+                -- an icon already faded by an earlier styling pass.
+                local icon=refresh.euiAddonSkinsRefreshIcon
+                local rs=states[refresh]
+                if Texture(icon) and rs and icon:GetAlpha()~=1 then
+                    if rs.alpha[icon]==nil then rs.alpha[icon]=icon:GetAlpha() end
+                    icon:SetAlpha(1)
+                end
             end
         end
         if Safe(listing) and listing:GetParent()==finder then
@@ -572,6 +613,7 @@ end, function(S, module)
             if state.arrow then state.arrow:Hide() end
             if state.scrollThumb then state.scrollThumb:Hide() end
             if state.fill then state.fill:Hide() end
+            if state.rule then state.rule:Hide() end
             if state.bar then state.bar:Hide() end
             for _,t in ipairs(state.added or {}) do t:Hide() end
             if state.borderColor and Texture(f.border) then f.border:SetVertexColor(unpack(state.borderColor)) end

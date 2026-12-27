@@ -1,6 +1,6 @@
 # LFG How It Should Be: source inventory and overhaul
 
-> Security status: the native dropdown coverage below describes historical b45ba3c. The subsequent [taint investigation](LFG_HOW_IT_SHOULD_BE_TAINT.md) removes native finder dropdown/menu styling. Release integration remains blocked pending live protected-search confirmation.
+> Security status: the native dropdown coverage below describes historical b45ba3c. The subsequent [taint investigation](LFG_HOW_IT_SHOULD_BE_TAINT.md) removes native finder dropdown/menu styling. The user subsequently reported df056c8 works without the prior Lua error so far. See the [current harmonization coverage and approval gate](LFG_HOW_IT_SHOULD_BE_HARMONIZATION.md).
 
 ## Investigation completed before implementation
 

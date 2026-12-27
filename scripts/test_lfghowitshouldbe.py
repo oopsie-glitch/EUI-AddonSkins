@@ -21,6 +21,9 @@ EUI_URL = f"https://raw.githubusercontent.com/EllesmereGaming/EllesmereUI/{EUI_R
 INITIAL_REV = "f92eeb12912a1fd690d7b1bab54ec8794b0343cc"
 INITIAL_SHA = "f0610976a5e9da4534dd15532026278ff7a99e361b7069e76869d13127c418fc"
 INITIAL_URL = f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{INITIAL_REV}/EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
+APPROVED_REV = "df056c8ab02b2862f0fd38b442db945f9ae06a5d"
+APPROVED_SHA = "f096fd947885c52782299058a5c892f82d18cb03ce4d05c49339819513402dab"
+APPROVED_URL = f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{APPROVED_REV}/EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
 ROOT = Path(__file__).resolve().parents[1]
 
 def worker():
@@ -55,6 +58,7 @@ def main():
     parser.add_argument("--trials", type=int, default=5)
     parser.add_argument("--eui-engine", type=Path)
     parser.add_argument("--initial-adapter", type=Path)
+    parser.add_argument("--approved-adapter", type=Path)
     parser.add_argument("--worker", action="store_true")
     args = parser.parse_args()
     if args.worker:
@@ -69,6 +73,8 @@ def main():
     assert hashlib.sha256(engine).hexdigest() == EUI_SHA, "Pinned public EUI source changed"
     initial_data=args.initial_adapter.read_bytes() if args.initial_adapter else urllib.request.urlopen(INITIAL_URL,timeout=90).read()
     assert hashlib.sha256(initial_data).hexdigest()==INITIAL_SHA, "Initial adapter pin changed"
+    approved_data=args.approved_adapter.read_bytes() if args.approved_adapter else urllib.request.urlopen(APPROVED_URL,timeout=90).read()
+    assert hashlib.sha256(approved_data).hexdigest()==APPROVED_SHA,"Approved security baseline pin changed"
     candidate_path=ROOT/"EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
     candidate_hash=hashlib.sha256(candidate_path.read_bytes()).hexdigest()
     with tempfile.TemporaryDirectory(prefix="lfghisb-", dir=out) as directory:
@@ -82,10 +88,16 @@ def main():
         source = Path(directory) / "LFG - How It Should Be"
         initial=Path(directory)/"initial.lua"
         initial.write_bytes(initial_data)
+        approved=Path(directory)/"approved.lua"
+        approved.write_bytes(approved_data)
         # Execute exact public primitive bodies, with lower renderer services isolated.
         # This is not a full client/window engine or proof of rendering.
         bodies = []
-        for name in ("Panel", "EditBox", "Checkbox", "Dropdown"):
+        complete = re.search(r"^function WSkin\.CompleteSetup\(.*?^end\s*$",engine.decode("utf-8-sig"),re.M|re.S)
+        apply_button = re.search(r"^local function ApplyButton\(.*?^end\s*$",engine.decode("utf-8-sig"),re.M|re.S)
+        assert complete and apply_button
+        bodies.extend((complete.group(),apply_button.group()))
+        for name in ("Panel", "EditBox", "Checkbox", "Dropdown", "Button"):
             match = re.search(r"^function WSkin\." + name + r"\(.*?^end\s*$",
                               engine.decode("utf-8-sig"), re.M | re.S)
             assert match, name
@@ -96,7 +108,9 @@ local WSkin={White=function(f)f:SetTextColor(1,1,1)end}
 local Theme={bgR=.08,bgG=.08,bgB=.08,bgA=.92,accR=.8,accG=.3,accB=.2}
 local data=setmetatable({},{__mode="k"})
 local function GetFFD(f)if not data[f]then data[f]={}end;return data[f]end
-local function Register()end
+local setupInProgress=setmetatable({},{__mode="k"})
+local registered=setmetatable({},{__mode="k"})
+local function Register(f,keep)registered[f]=keep end
 local function TrackControl()end
 local function FadeRegions(f,keep)
  for _,r in ipairs({f:GetRegions()})do
@@ -110,6 +124,8 @@ local function AddBorder(f)
  b:SetBackdrop({bgFile="",edgeFile="edge"});b:CreateTexture(nil,"BACKGROUND"):SetTexture("edge")
  d.border=b
 end
+local function ButtonBorder(f)AddBorder(f)end
+function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
 """ + "\n".join(bodies) + "\nreturn WSkin\n", encoding="utf-8")
         toc = (source / "LFG - How It Should Be.toc").read_text(encoding="utf-8-sig")
         assert "## Version: 1.9.24" in toc and "## Interface: 16001" in toc
@@ -118,12 +134,14 @@ end
         results = []
         for theme in ("original", "dark", "classic"):
             for trial in range(args.trials if theme == "original" else 1):
-                for mode in ("native", "initial", "skin"):
+                for mode in ("native", "initial", "approved", "skin"):
                     env = dict(os.environ, LFGHISB_SOURCE=str(source), LFGHISB_THEME=theme,
                                LFGHISB_EUI_PRIMITIVES=str(primitives),
                                LFGHISB_NATIVE="1" if mode == "native" else "0")
                     if mode=="initial":
                         env.update(LFGHISB_ADAPTER=str(initial),LFGHISB_INITIAL="1")
+                    if mode=="approved":
+                        env.update(LFGHISB_ADAPTER=str(approved),LFGHISB_PREHARMONY="1")
                     run = subprocess.run([sys.executable, __file__, "--worker"], env=env,
                                          capture_output=True, text=True, timeout=180, cwd=ROOT)
                     logname = f"{theme}-{mode}-{trial}.log"
@@ -159,8 +177,20 @@ end
         (out/"negative-initial.log").write_text(negative.stdout+negative.stderr,encoding="utf-8")
         assert negative.returncode!=0 and "opaque cover must remain on raised panel" in negative.stderr
         print("PASS negative regression: initial f92eeb1 fails raised-cover invariant; candidate passes")
+        negative_env["LFGHISB_ADAPTER"]=str(approved)
+        for case,message in {
+            "filter":"owned filter brown centre must be replaced",
+            "refresh":"completed owned refresh repairs initially hidden source icon",
+            "header":"upper header cover preserves source masking layer",
+        }.items():
+            negative_env["LFGHISB_HARMONY_CASE"]=case
+            negative=subprocess.run([sys.executable,__file__,"--worker"],env=negative_env,
+                                    capture_output=True,text=True,timeout=180,cwd=ROOT)
+            (out/f"negative-approved-{case}.log").write_text(negative.stdout+negative.stderr,encoding="utf-8")
+            assert negative.returncode!=0 and message in negative.stderr,negative.stdout+negative.stderr
+        print("PASS negative harmonization regressions: df056c8 fails filter fill, hidden refresh and upper-mask layer; candidate passes")
         summary = {}
-        for mode in ("native", "initial", "skin"):
+        for mode in ("native", "initial", "approved", "skin"):
             rows = [r for r in results if r["theme"] == "original" and r["mode"] == mode]
             summary[mode] = {}
             for name in rows[0]["metrics"]:
@@ -171,6 +201,7 @@ end
                       candidate_adapter_sha256=candidate_hash,
                       eui_revision=EUI_REV, eui_engine_sha256=EUI_SHA,
                       initial_revision=INITIAL_REV, initial_adapter_sha256=INITIAL_SHA,
+                      approved_revision=APPROVED_REV, approved_adapter_sha256=APPROVED_SHA,
                       methodology="Fresh Lua 5.4 states; actual owned constructors/data methods; isolated native and public styling APIs; hosted CPU, not rendering/FPS/taint.",
                       summary=summary, trials=results)
         (out / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

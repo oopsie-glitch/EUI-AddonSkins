@@ -2,6 +2,7 @@
 local savedGlobals={};for k,v in pairs(_G)do savedGlobals[k]=v end
 local source=assert(os.getenv("LFGHISB_SOURCE"),"dedicated source runner required")
 local skin=os.getenv("LFGHISB_NATIVE")~="1"
+local harmonyCase=os.getenv("LFGHISB_HARMONY_CASE")
 local MOCK={frames={}}
 local unpack=table.unpack
 _G.unpack=table.unpack
@@ -386,9 +387,14 @@ local S={GetAccentColor=function()return accent,.3,.2,1 end,OnLooksChanged=funct
 local menuPrepared,menuBound=0,0
 if os.getenv("LFGHISB_EUI_PRIMITIVES")then
  local public=assert(loadfile(os.getenv("LFGHISB_EUI_PRIMITIVES")))()
- for _,name in ipairs({"Panel","EditBox","Checkbox","Dropdown"})do
-  S[name]=function(f,opts)f.eui=true;public[name](f,opts)end
+ for _,name in ipairs({"Panel","EditBox","Checkbox","Dropdown","Button"})do
+  S[name]=function(f,opts)
+   if name~="Button"then f.eui=true end
+   if name=="Button"then f.euiButton=true;f.testKeepKeys=opts end
+   public[name](f,opts)
+  end
  end
+ S.TestRestrip=public.TestRestrip
 end
 ns.PreparePopupDescription=function(_,_,owner,desc)menuPrepared=menuPrepared+1 end
 ns.BindPopupList=function(_,_,owner,list)menuBound=menuBound+1 end
@@ -472,6 +478,23 @@ unreadGlow:SetAllPoints(panel.whispersButton)
 panel.raidButton=CreateFrame("Frame",nil,LFGParentFrame)
 panel.raidButton.Icon=panel.raidButton:CreateTexture(nil,"ARTWORK")
 panel.raidButton.Icon:SetTexture("native-raid-icon")
+-- Execute the actual upstream filter constructor/state painter (private only
+-- in the target runtime; extraction here belongs solely to this fixture).
+local browseText=assert(io.open(source.."/Browse.lua","rb")):read("*a")
+assert(browseText:find('headerBackground:CreateTexture(nil, "OVERLAY", nil, 7)',1,true),"pinned upper-mask layer contract")
+local filterCode="local theme=LFGEnhanced.Theme.colors;local addon=LFGEnhanced\n"
+for _,name in ipairs({"ShowFilterSelection","MakeFilterButton"})do
+ local body=assert(browseText:match("\nlocal function "..name.."(%b().-\nend)"),name)
+ filterCode=filterCode.."local function "..name..body.."\n"
+end
+local nativeFilter=assert(load(filterCode.."return {make=MakeFilterButton,paint=ShowFilterSelection}"))()
+local filterButtons={}
+for i=1,5 do
+ local b=nativeFilter.make(panel.tutorialFilterTray,34,34)
+ if i<=3 then b.isClassFilter=true;b.classIcon=b:CreateTexture(nil,"ARTWORK");b.classIcon:SetAtlas("groupfinder-icon-class-warrior")
+ else b.icon=b:CreateTexture(nil,"ARTWORK");b.icon:SetAtlas("tank");b.disabledSlash=b:CreateTexture(nil,"OVERLAY")end
+ nativeFilter.paint(b,nil);filterButtons[#filterButtons+1]=b
+end
 local nativeBacking=panel:CreateTexture(nil,"BACKGROUND")
 nativeBacking:SetColorTexture(.1,.081,.067,1)
 local buriedNative=CreateFrame("Frame",nil,LFGBrowseFrame);buriedNative:SetFrameLevel(11)
@@ -526,10 +549,10 @@ end
 local function host(f)
  for _,c in ipairs({f:GetChildren()})do if c.eui then return c end end
 end
-local function cover(f)
+local function cover(f,upper)
  for _,t in ipairs({f:GetRegions()})do
   local layer,sub=t:GetDrawLayer()
-  if layer=="BACKGROUND"and sub==-8 and t.colorTexture and t.colorTexture[4]==1 then return t end
+  if (layer=="BACKGROUND"and sub==-8 or upper and layer=="OVERLAY"and sub==7)and t.colorTexture and t.colorTexture[4]==1 then return t end
  end
 end
 local function revised(value,message)
@@ -594,6 +617,21 @@ if os.getenv("LFGHISB_NATIVE_CONTRACT")then
  return
 end
 if skin then
+ if os.getenv("LFGHISB_INITIAL")~="1" and os.getenv("LFGHISB_PREHARMONY")~="1"and(not harmonyCase or harmonyCase=="filter")then
+  for _,f in ipairs(filterButtons)do
+   assert(f.fill:GetAlpha()==0,"owned filter brown centre must be replaced")
+   local replacement
+   for _,t in ipairs({f:GetRegions()})do local layer,sub=t:GetDrawLayer();if layer=="BACKGROUND"and sub==2 then replacement=t end end
+   assert(replacement and replacement:GetAlpha()==1,"matte filter surface below native icon")
+   local w,h=f:GetSize();local icon=f.classIcon or f.icon;local atlas=icon:GetAtlas()
+   for _,selected in ipairs({true,false,"neutral"})do
+    local value=selected;if value=="neutral"then value=nil end
+    nativeFilter.paint(f,value)
+    assert(f.fill:GetAlpha()==0 and replacement:GetAlpha()==1,"native state repaint must not restore brown centre")
+   end
+   assert(icon:GetAtlas()==atlas and icon:GetAlpha()==1 and f:GetWidth()==w and f:GetHeight()==h,"filter semantics and geometry preserved")
+  end
+ end
  if os.getenv("LFGHISB_INITIAL")~="1" and os.getenv("LFGHISB_PRETAINT")~="1"then
   for _,f in ipairs({LFGBrowseFrame.CategoryDropdown,LFGBrowseFrame.ActivityDropdown,creation.PlayStyleDropdown,creation.VoiceChatDropdown,LFGWhoListFrame.FilterDropdown})do
    assert(f.Background:GetAlpha()==1 and f.Arrow:GetAlpha()==1,"native secure-data dropdown artwork untouched")
@@ -611,6 +649,13 @@ if skin then
   assert(refresh.euiAddonSkinsRefreshIcon and refresh.euiAddonSkinsRefreshIcon:GetAlpha()==1)
   local keep=false;for _,key in ipairs(refresh.testKeepKeys or{})do if key=="euiAddonSkinsRefreshIcon"then keep=true end end
   assert(keep,"public button primitive explicitly preserves refresh icon")
+  if os.getenv("LFGHISB_PREHARMONY")~="1"and(not harmonyCase or harmonyCase=="refresh")then
+   local icon=refresh.euiAddonSkinsRefreshIcon;local path=icon:GetTexture();local click=refresh:GetScript("OnClick")
+   icon:SetAlpha(0);module.refresh()
+   assert(icon:GetAlpha()==1 and icon:GetTexture()==path,"completed owned refresh repairs initially hidden source icon")
+   assert(refresh:GetScript("OnClick")==click,"refresh search callback unchanged")
+   if S.TestRestrip then S.TestRestrip(refresh);assert(icon:GetAlpha()==1,"public keep registry protects restored refresh glyph")end
+  end
  end
  if os.getenv("LFGHISB_INITIAL")~="1"then
   for _,key in ipairs({"ListingTab","BrowsingTab","WhoListingTab"})do
@@ -660,7 +705,15 @@ local foreignSibling=CreateFrame("Frame",nil,LFGBrowseFrame)
 foreignSibling:SetBackdrop({bgFile="foreign"});local foreignBG=foreignSibling:GetBackdrop()
 if skin then
  module.refresh()
- revised(headerArt:GetAlpha()==0 and cover(header),"source-verified owned header")
+ revised(headerArt:GetAlpha()==0 and cover(header,true),"source-verified owned header")
+ if os.getenv("LFGHISB_INITIAL")~="1" and os.getenv("LFGHISB_PREHARMONY")~="1"and(not harmonyCase or harmonyCase=="header")then
+  local layer,sub=cover(header,true):GetDrawLayer()
+  assert(layer=="OVERLAY"and sub==7,"upper header cover preserves source masking layer")
+  for _,pane in ipairs({panel.groups,panel.players})do
+   local rule;for _,t in ipairs({pane.header:GetRegions()})do if t:GetHeight()==1 and t:GetDrawLayer()=="BORDER"then rule=t end end
+   assert(rule and rule:IsShown(),"owned pane heading separator")
+  end
+ end
  assert(foreignSibling:GetBackdrop()==foreignBG and not host(foreignSibling),"unknown host sibling untouched")
  local late=CreateFrame("Button",nil,panel,"UIPanelButtonTemplate")
  late.label:SetText("Late owned control")

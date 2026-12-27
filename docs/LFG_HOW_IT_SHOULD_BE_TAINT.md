@@ -1,6 +1,6 @@
 # LFG How It Should Be: native search ownership investigation
 
-Status: **BLOCKED pending live protected-search confirmation**. This is a security-boundary test candidate, not a claim that hosted Lua reproduces or certifies WoW taint. Cosmetic expansion is paused. Production remains v1.7.1.
+Status update, 2026-12-27: the user tested df056c8 in WoW Forever and reports normal LFG usage works without the prior Lua error so far. The ownership correction is preserved by the [visual harmonization follow-up](LFG_HOW_IT_SHOULD_BE_HARMONIZATION.md). This is user-reported live evidence, not comprehensive taint certification; the revised candidate still requires in-game approval. Production remains v1.7.1. The investigation and original validation gate below are retained as historical evidence.
 
 ## Evidence and attribution
 

@@ -21,6 +21,8 @@ jobs:
         run: python3 scripts/test_lfghowitshouldbe.py
       - name: Native finder ownership negative regression (not live taint certification)
         run: python3 scripts/test_lfghowitshouldbe_native_boundary.py
+      - name: Read-only native theme feasibility contracts
+        run: python3 scripts/audit_lfghowitshouldbe_theme.py --output artifacts/lfghowitshouldbe/native-theme-feasibility.json
       - name: Existing LFG Forever supplied-build compatibility
         run: python3 scripts/test_lfgforever_coverage.py
       - name: Full regressions and package integrity

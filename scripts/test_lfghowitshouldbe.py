@@ -142,6 +142,8 @@ end
                             values = line.split()[1:]
                             resources = dict(zip(("objects", "textures", "fonts", "hooks", "settled_growth_kib"),
                                                  map(float, values)))
+                        if line.startswith("FRAMES ") and resources is not None:
+                            resources["frames"]=int(line.split()[1])
                     results.append(dict(theme=theme, mode=mode, trial=trial,
                                         metrics=metrics, resources=resources))
         env = dict(os.environ, LFGHISB_SOURCE=str(source), LFGHISB_THEME="original",

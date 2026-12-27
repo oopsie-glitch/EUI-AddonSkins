@@ -741,6 +741,7 @@ if skin then
 end
 assert(#errors==0,table.concat(errors,"\n"))
 print(string.format("RESOURCES %d %d %d %d %.3f",objects,textures,fonts,hooks,collectgarbage("count")-warm[5]))
+print("FRAMES "..#MOCK.frames)
 print("PASS actual source lifecycle stress and bounded resource usage")
 if skin then
  for _,f in ipairs(MOCK.frames)do

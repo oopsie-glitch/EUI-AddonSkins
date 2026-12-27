@@ -49,6 +49,7 @@ Skins\HuntersFieldGuide.lua
 Skins\ItemRack.lua
 Skins\ItemTree.lua
 Skins\KiwiFarm.lua
+Skins\LFGHowItShouldBe.lua
 Skins\LFGForever.lua
 Skins\LiteMount.lua
 Skins\Myslot.lua

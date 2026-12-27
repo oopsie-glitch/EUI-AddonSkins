@@ -33,6 +33,7 @@ EllesmereUI skins for World of Warcraft addons.
 - ItemTree (WoW Forever)
 - KiwiFarm
 - LFG Forever (WoW Forever)
+- LFG - How It Should Be (WoW Forever)
 - LiteMount
 - Myslot
 - Nova Instance Tracker

@@ -1,0 +1,158 @@
+"""Pinned attachment UI constructors and matched native/skin trials; no live game."""
+import argparse
+import ctypes
+import hashlib
+import json
+import os
+import re
+from pathlib import Path
+import statistics
+import subprocess
+import sys
+import tempfile
+import urllib.request
+import zipfile
+
+URL = "https://github.com/user-attachments/files/36864740/LFG-How-It-Should-Be-1.9.24.zip"
+SHA = "f3cefed7fbc601d458c67c4b4af84961373ca6bbd4f35220bd1b89f5b4812d7c"
+EUI_REV = "c31cfb9c0ef6f61a4b99bcc5a0878ab799f6d37a"
+EUI_SHA = "6341576b5c15db645b9b5b7c5620bb92284f34bbe213521c9a62b127ba475939"
+EUI_URL = f"https://raw.githubusercontent.com/EllesmereGaming/EllesmereUI/{EUI_REV}/EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua"
+ROOT = Path(__file__).resolve().parents[1]
+
+def worker():
+    os.chdir(ROOT)
+    if sys.platform == "win32":
+        from lupa.lua54 import LuaRuntime  # Existing portable local test runtime only.
+        LuaRuntime(unpack_returned_tuples=True).execute(
+            (ROOT / "tests/lfghowitshouldbe_source_spec.lua").read_text(encoding="utf-8"))
+        return
+    lua = ctypes.CDLL("liblua5.4.so.0")
+    lua.luaL_newstate.restype = ctypes.c_void_p
+    lua.luaL_openlibs.argtypes = [ctypes.c_void_p]
+    lua.luaL_loadfilex.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p]
+    lua.lua_pcallk.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_longlong, ctypes.c_void_p]
+    lua.lua_tolstring.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p]
+    lua.lua_tolstring.restype = ctypes.c_char_p
+    lua.lua_close.argtypes = [ctypes.c_void_p]
+    state = lua.luaL_newstate()
+    lua.luaL_openlibs(state)
+    try:
+        rc = lua.luaL_loadfilex(state, b"tests/lfghowitshouldbe_source_spec.lua", None)
+        if not rc:
+            rc = lua.lua_pcallk(state, 0, 0, 0, 0, None)
+        if rc:
+            raise RuntimeError(lua.lua_tolstring(state, -1, None).decode())
+    finally:
+        lua.lua_close(state)
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--archive", type=Path)
+    parser.add_argument("--trials", type=int, default=5)
+    parser.add_argument("--eui-engine", type=Path)
+    parser.add_argument("--worker", action="store_true")
+    args = parser.parse_args()
+    if args.worker:
+        worker()
+        return
+    assert args.trials >= 5, "Use at least five independent matched trials"
+    out = ROOT / "artifacts/lfghowitshouldbe"
+    out.mkdir(parents=True, exist_ok=True)
+    data = args.archive.read_bytes() if args.archive else urllib.request.urlopen(URL, timeout=90).read()
+    assert hashlib.sha256(data).hexdigest() == SHA, "Authoritative attachment changed"
+    engine = args.eui_engine.read_bytes() if args.eui_engine else urllib.request.urlopen(EUI_URL, timeout=90).read()
+    assert hashlib.sha256(engine).hexdigest() == EUI_SHA, "Pinned public EUI source changed"
+    with tempfile.TemporaryDirectory(prefix="lfghisb-", dir=out) as directory:
+        archive = Path(directory) / "source.zip"
+        archive.write_bytes(data)
+        with zipfile.ZipFile(archive) as z:
+            for name in z.namelist():
+                target = (Path(directory) / name).resolve()
+                assert target.is_relative_to(Path(directory).resolve()), "Unsafe source ZIP path"
+            z.extractall(directory)
+        source = Path(directory) / "LFG - How It Should Be"
+        # Execute exact public primitive bodies, with lower renderer services isolated.
+        # This is not a full client/window engine or proof of rendering.
+        bodies = []
+        for name in ("Panel", "EditBox", "Checkbox"):
+            match = re.search(r"^function WSkin\." + name + r"\(.*?^end\s*$",
+                              engine.decode("utf-8-sig"), re.M | re.S)
+            assert match, name
+            bodies.append(match.group())
+        primitives = Path(directory) / "primitives.lua"
+        primitives.write_text("""
+local WSkin={}
+local Theme={bgR=.06,bgG=.06,bgB=.06,bgA=1,accR=.8,accG=.3,accB=.2}
+local data=setmetatable({},{__mode="k"})
+local function GetFFD(f)if not data[f]then data[f]={}end;return data[f]end
+local function Register()end
+local function TrackControl()end
+local function FadeRegions(f,keep)
+ for _,r in ipairs({f:GetRegions()})do
+  if r:GetObjectType()=="Texture"and not(keep and keep[r])then r:SetAlpha(0)end
+ end
+end
+local function SolidTex(f,layer,...)local t=f:CreateTexture(nil,layer);t:SetColorTexture(...);return t end
+local function AddBorder(f)
+ local d=GetFFD(f);if d.border then return end
+ local b=CreateFrame("Frame",nil,f);b.euiDecoration=true;b:SetFrameLevel(f:GetFrameLevel()+1)
+ b:SetBackdrop({bgFile="",edgeFile="edge"});b:CreateTexture(nil,"BACKGROUND"):SetTexture("edge")
+ d.border=b
+end
+""" + "\n".join(bodies) + "\nreturn WSkin\n", encoding="utf-8")
+        toc = (source / "LFG - How It Should Be.toc").read_text(encoding="utf-8-sig")
+        assert "## Version: 1.9.24" in toc and "## Interface: 16001" in toc
+        files = {p.relative_to(source).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                 for p in sorted(source.rglob("*")) if p.is_file()}
+        results = []
+        for theme in ("original", "dark", "classic"):
+            for trial in range(args.trials if theme == "original" else 1):
+                for mode in ("native", "skin"):
+                    env = dict(os.environ, LFGHISB_SOURCE=str(source), LFGHISB_THEME=theme,
+                               LFGHISB_EUI_PRIMITIVES=str(primitives),
+                               LFGHISB_NATIVE="1" if mode == "native" else "0")
+                    run = subprocess.run([sys.executable, __file__, "--worker"], env=env,
+                                         capture_output=True, text=True, timeout=180, cwd=ROOT)
+                    logname = f"{theme}-{mode}-{trial}.log"
+                    (out / logname).write_text(run.stdout + run.stderr, encoding="utf-8")
+                    if run.returncode:
+                        raise RuntimeError(f"{logname}: {run.stdout[-3000:]}\n{run.stderr[-3000:]}")
+                    assert "PASS actual source lifecycle stress" in run.stdout
+                    metrics = {}
+                    resources = None
+                    for line in run.stdout.splitlines():
+                        if line.startswith("METRIC "):
+                            _, name, ms, heap, retained = line.split()
+                            metrics[name] = dict(ms=float(ms), heap_delta_kib=float(heap),
+                                                 settled_delta_kib=float(retained))
+                        if line.startswith("RESOURCES "):
+                            values = line.split()[1:]
+                            resources = dict(zip(("objects", "textures", "fonts", "hooks", "settled_growth_kib"),
+                                                 map(float, values)))
+                    results.append(dict(theme=theme, mode=mode, trial=trial,
+                                        metrics=metrics, resources=resources))
+        env = dict(os.environ, LFGHISB_SOURCE=str(source), LFGHISB_THEME="original",
+                   LFGHISB_EUI_PRIMITIVES=str(primitives), LFGHISB_NATIVE="0", LFGHISB_LATE="1")
+        late = subprocess.run([sys.executable, __file__, "--worker"], env=env,
+                              capture_output=True, text=True, timeout=180, cwd=ROOT)
+        (out / "late-activation.log").write_text(late.stdout + late.stderr, encoding="utf-8")
+        assert late.returncode == 0, late.stdout + late.stderr
+        summary = {}
+        for mode in ("native", "skin"):
+            rows = [r for r in results if r["theme"] == "original" and r["mode"] == mode]
+            summary[mode] = {}
+            for name in rows[0]["metrics"]:
+                values = [r["metrics"][name]["ms"] for r in rows]
+                summary[mode][name] = dict(median_ms=statistics.median(values), min_ms=min(values),
+                                          max_ms=max(values))
+        report = dict(source_url=URL, archive_sha256=SHA, source_files=files,
+                      eui_revision=EUI_REV, eui_engine_sha256=EUI_SHA,
+                      methodology="Fresh Lua 5.4 states; actual owned constructors/data methods; isolated native and public styling APIs; hosted CPU, not rendering/FPS/taint.",
+                      summary=summary, trials=results)
+        (out / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(summary, indent=2))
+        print("PASS exact source, three native themes, matched trials and bounded resources")
+
+if __name__ == "__main__":
+    main()

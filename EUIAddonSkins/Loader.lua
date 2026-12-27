@@ -30,6 +30,7 @@ ns.skinCatalog = {
     {id = "ItemRack", label = "ItemRack", targets = {"ItemRack", "ItemRackOptions"}},
     {id = "ItemTree", label = "ItemTree", targets = {"ItemTree"}},
     {id = "KiwiFarm", label = "KiwiFarm", targets = {"KiwiFarm"}},
+    {id = "LFGHowItShouldBe", label = "LFG - How It Should Be", targets = {"LFG - How It Should Be"}},
     {id = "LFGForever", label = "LFG Forever", targets = {"LFGForever"}},
     {id = "LiteMount", label = "LiteMount", targets = {"LiteMount"}},
     {id = "Myslot", label = "Myslot", targets = {"Myslot"}},

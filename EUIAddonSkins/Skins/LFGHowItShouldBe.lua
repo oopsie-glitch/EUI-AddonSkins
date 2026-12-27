@@ -20,7 +20,9 @@ end, function(S, module)
     local panels=setmetatable({}, {__mode="k"})
     local sides, rows, sorts = setmetatable({}, {__mode="k"}),
         setmetatable({}, {__mode="k"}), setmetatable({}, {__mode="k"})
-    local Walk, Discover, Refresh, ChromeGroup
+    local Walk, Discover, Refresh, ChromeGroup, Creation
+    local creationButtons=setmetatable({}, {__mode="k"})
+    local creationEpoch=0
     local menuOptions = {compactChecks=true, modernChecks=true}
     local function Ready()
         if not ns.IsEnabled(module) then return false end
@@ -371,6 +373,166 @@ end, function(S, module)
         for _,key in ipairs({"TopLeftCorner","TopRightCorner","BottomLeftCorner","BottomRightCorner",
             "TopEdge","BottomEdge","LeftEdge","RightEdge","Center","Bg","Background"}) do Fade(state,f[key]) end
     end
+    local function Inside(f,parent)
+        for _=1,16 do
+            if not Safe(f) then return false end
+            if f==parent then return true end
+            f=f:GetParent()
+        end
+        return false
+    end
+    local function InsetArt(t,f)
+        if not Texture(t) or t:GetNumPoints()~=2 then return false end
+        local p,r,to,x,y=t:GetPoint(1)
+        local bp,br,bt,bx,by=t:GetPoint(2)
+        if issecretvalue and (issecretvalue(x) or issecretvalue(y) or issecretvalue(bx) or issecretvalue(by)) then return false end
+        return p=="TOPLEFT" and r==f and to=="TOPLEFT" and (x==0 or x==3) and y==-x
+            and bp=="BOTTOMRIGHT" and br==f and bt=="BOTTOMRIGHT" and bx==-x and by==x
+    end
+    local function CreationEdge(child,parent)
+        if not Safe(child) or art[child] or not child.GetBackdrop or child:GetParent()~=parent then return end
+        local bg=child:GetBackdrop()
+        if issecretvalue and issecretvalue(bg) then return end
+        if type(bg)~="table" then return end
+        if issecretvalue and (issecretvalue(bg.bgFile) or issecretvalue(bg.edgeFile) or issecretvalue(bg.edgeSize)) then return end
+        if bg.bgFile or bg.edgeFile~="Interface\\Tooltips\\UI-Tooltip-Border" or bg.edgeSize~=8 then return end
+        local p,r=child:GetPoint(1);local bp,br=child:GetPoint(2)
+        if not (child:GetNumPoints()==2 and p=="TOPLEFT" and r==parent and bp=="BOTTOMRIGHT" and br==parent
+            or child:GetNumPoints()==1 and p=="CENTER" and r==parent) then return end
+        local cs=states[child];if not cs then cs={alpha={}};states[child]=cs end
+        Backdrop(child,cs)
+    end
+    local function CreationButton(f,page)
+        -- Exact native category/footer instances, with a separate caption
+        -- created by Details.MakePanelButton. Never enroll these as menu owners.
+        if not Safe(f) or not Inside(f,page) then return end
+        local label=f.label
+        if not Safe(label) or label:GetObjectType()~="FontString" or label:GetParent()~=f
+            or f.GetFontString and label==f:GetFontString() then return end
+        local state=states[f]
+        if not state then state={alpha={}};states[f]=state end
+        if state.caption and state.caption.label~=label then
+            if Safe(state.caption.label) then state.caption.label:SetTextColor(unpack(state.caption.color)) end
+            state.caption={label=label,color={label:GetTextColor()}}
+            state.creationNeedsScan=true;state.creationGeneration=nil
+        end
+        local count=f:GetNumRegions()
+        local children=f:GetNumChildren()
+        local scale=f:GetEffectiveScale()
+        if issecretvalue and issecretvalue(scale) then return end
+        creationButtons[f]=page;state.creationSeen=creationEpoch
+        if state.creationGeneration==generation and state.regionCount==count and state.childCount==children
+            and state.creationScale==scale and state.caption and state.caption.label==label then return end
+        if not state.creation or state.creationNeedsScan or state.regionCount~=count or state.childCount~=children then
+            local paper
+            for _,t in ipairs({f:GetRegions()}) do
+                if Texture(t) and not art[t] and t~=f.Icon and t~=f.Cover and t~=f.HighlightTexture then
+                    local layer,sub=t:GetDrawLayer()
+                    if layer=="BACKGROUND" and sub==0 and InsetArt(t,f) then paper=t;Fade(state,t)
+                    elseif layer=="HIGHLIGHT" and InsetArt(t,f) then Fade(state,t)
+                    elseif page==_G.LFGListingFrame.CategoryView and layer=="BACKGROUND" and sub==2
+                        and t:GetNumPoints()==2 then
+                        local p,r=t:GetPoint(1);local bp,br=t:GetPoint(2)
+                        if p=="TOPLEFT" and r==f and bp=="BOTTOMRIGHT" and br==f then Fade(state,t) end
+                    elseif page==_G.LFGListingFrame.CategoryView and layer=="ARTWORK" and t:GetNumPoints()==1 then
+                        local p,r,to,x,y=t:GetPoint(1)
+                        if p=="RIGHT" and r==f and to=="RIGHT" and x==-18 and y==0 and not state.categoryArrow then
+                            state.categoryArrow={texture=t,color={t:GetVertexColor()}}
+                        end
+                    end
+                end
+            end
+            if not state.creation and not paper then return end
+            if not state.creation then
+                state.creation=true;state.added=state.added or {}
+                state.creationFill=f:CreateTexture(nil,"BACKGROUND",nil,0);art[state.creationFill]=true
+                state.creationFill:SetAllPoints(paper)
+                state.creationHover=f:CreateTexture(nil,"HIGHLIGHT");art[state.creationHover]=true
+                state.creationHover:SetAllPoints(paper)
+                state.added[#state.added+1]=state.creationFill;state.added[#state.added+1]=state.creationHover
+                state.caption={label=label,color={label:GetTextColor()}}
+            end
+            for _,getter in ipairs({"GetPushedTexture","GetDisabledTexture"}) do
+                local t=f[getter] and f[getter](f)
+                if InsetArt(t,f) then Fade(state,t) end
+            end
+            state.regionCount=f:GetNumRegions();state.childCount=f:GetNumChildren()
+            state.creationNeedsScan=nil
+        end
+        -- Native StyleCategories can restore this edge after a scale/layout
+        -- change. Check only the known button's direct decoration children.
+        for _,child in ipairs({f:GetChildren()}) do CreationEdge(child,f) end
+        if state.creationGeneration~=generation then
+            local r,g,b=S.GetPanelColor();state.creationFill:SetColorTexture(r,g,b,1)
+            state.creationHover:SetColorTexture(1,1,1,.06)
+            label:SetTextColor(S.GetAccentColor())
+            if state.categoryArrow then state.categoryArrow.texture:SetVertexColor(S.GetAccentColor()) end
+            state.creationFill:Show();state.creationHover:Show();state.creationGeneration=generation
+        end
+        state.creationScale=scale
+    end
+    Creation = function()
+        if not Ready() then return end
+        local f=_G.LFGListingFrame
+        if not Safe(f) or f:GetParent()~=_G.LFGParentFrame or not app.CreateListing then return end
+        local state=states[f]
+        if not state then state={alpha={}};states[f]=state end
+        -- This is CreateListing.Attach's own BACKGROUND/7 inset texture,
+        -- not a claim on the native window's entire descendant tree.
+        if not state.creationBacking then
+            for _,t in ipairs({f:GetRegions()}) do
+                if Texture(t) and not art[t] and t:GetNumPoints()==2 then
+                    local layer,sub=t:GetDrawLayer()
+                    local p,r,to,x,y=t:GetPoint(1);local bp,br,bt,bx,by=t:GetPoint(2)
+                    if layer=="BACKGROUND" and sub==7 and p=="TOPLEFT" and r==f and to=="TOPLEFT" and x==8 and y==-25
+                        and bp=="BOTTOMRIGHT" and br==f and bt=="BOTTOMRIGHT" and bx==-8 and by==8 then
+                        state.creationBacking=t;break
+                    end
+                end
+            end
+        end
+        if not state.creationBacking then return end
+        Fade(state,state.creationBacking)
+        if not state.creationFill then
+            state.creationFill=f:CreateTexture(nil,"BACKGROUND",nil,7);art[state.creationFill]=true
+            state.creationFill:SetAllPoints(state.creationBacking)
+            state.added=state.added or {};state.added[#state.added+1]=state.creationFill
+        end
+        if state.creationGeneration~=generation then
+            local r,g,b=S.GetPanelColor();state.creationFill:SetColorTexture(r,g,b,1);state.creationFill:Show()
+            state.creationGeneration=generation
+        end
+        creationEpoch=creationEpoch+1
+        for _,page in ipairs({f.CategoryView,f.ActivityView,f.LockedView}) do
+            Explicit(page,"panel")
+            if Safe(page) then
+                local ps=states[page]
+                local count,scale=page:GetNumChildren(),page:GetEffectiveScale()
+                if ps.creationChildCount~=count or ps.creationScale~=scale or ps.creationEdgesGeneration~=generation then
+                    for _,child in ipairs({page:GetChildren()}) do CreationEdge(child,page) end
+                    ps.creationChildCount=count;ps.creationScale=scale;ps.creationEdgesGeneration=generation
+                end
+            end
+        end
+        for _,button in ipairs(f.CategoryView and f.CategoryView.CategoryButtons or {}) do CreationButton(button,f.CategoryView) end
+        CreationButton(f.BackButton,f);CreationButton(f.PostButton,f)
+        for button,page in pairs(creationButtons) do
+            local s=states[button]
+            if s and s.creationSeen~=creationEpoch and Safe(button) then
+                for t,alpha in pairs(s.alpha) do if Safe(t) then t:SetAlpha(alpha) end end
+                for _,t in ipairs(s.added or {}) do t:Hide() end
+                if s.caption and Safe(s.caption.label) then s.caption.label:SetTextColor(unpack(s.caption.color)) end
+                if s.categoryArrow and Safe(s.categoryArrow.texture) then s.categoryArrow.texture:SetVertexColor(unpack(s.categoryArrow.color)) end
+                s.creationGeneration=nil;creationButtons[button]=nil
+                s.creationNeedsScan=true;wipe(s.alpha)
+            end
+        end
+        local page=f.CategoryView
+        if Safe(page) and not state.creationBound then
+            state.creationBound=true
+            H.Script(page,"OnShow",Creation);H.Script(page,"OnSizeChanged",Creation)
+        end
+    end
     local function Side(f)
         if not Safe(f) or not Texture(f.Icon) then return end
         local state=states[f]
@@ -484,28 +646,6 @@ end, function(S, module)
         end
         if Safe(listing) and listing:GetParent()==finder then
             Explicit(listing,"panel")
-            for _,page in ipairs({listing.CategoryView,listing.ActivityView,listing.LockedView}) do
-                if Safe(page) then
-                    Explicit(page,"panel")
-                    -- Exact private border produced by CreateListing.StylePanel:
-                    -- edge-only tooltip border, size 8, anchored to this known page.
-                    for _,child in ipairs({page:GetChildren()}) do
-                        if Safe(child) and not art[child] and child.GetBackdrop and child:GetNumPoints()==2 then
-                            local bg=child:GetBackdrop()
-                            local p,r,to,x,y=child:GetPoint(1)
-                            local bp,br,bt,bx,by=child:GetPoint(2)
-                            if bg and not bg.bgFile and bg.edgeFile=="Interface\\Tooltips\\UI-Tooltip-Border" and bg.edgeSize==8
-                                and p=="TOPLEFT" and r==page and to=="TOPLEFT" and x==0 and y==0
-                                and bp=="BOTTOMRIGHT" and br==page and bt=="BOTTOMRIGHT" and bx==0 and by==0 then
-                                local cs=states[child]
-                                if not cs then cs={alpha={}};states[child]=cs end
-                                Backdrop(child,cs)
-                            end
-                        end
-                    end
-                end
-            end
-            Explicit(listing.BackButton,"button");Explicit(listing.PostButton,"button")
             local a=listing.ActivityView
             if Safe(a) then
                 local range=a.LevelRangesCheckbox
@@ -516,6 +656,7 @@ end, function(S, module)
             if solo then for _,key in ipairs({"Tank","Healer","DPS"}) do Explicit(solo[key] and solo[key].CheckButton,"check") end end
             local friendly=listing.NewPlayerFriendlyButton
             Explicit(friendly and friendly.CheckButton,"check")
+            Creation()
         end
         if Safe(who) and who:GetParent()==finder then
             Explicit(who.EditBox,"input")
@@ -617,8 +758,12 @@ end, function(S, module)
             if state.bar then state.bar:Hide() end
             for _,t in ipairs(state.added or {}) do t:Hide() end
             if state.borderColor and Texture(f.border) then f.border:SetVertexColor(unpack(state.borderColor)) end
+            if state.caption and Safe(state.caption.label) then state.caption.label:SetTextColor(unpack(state.caption.color)) end
+            if state.categoryArrow and Safe(state.categoryArrow.texture) then state.categoryArrow.texture:SetVertexColor(unpack(state.categoryArrow.color)) end
             state.generation=nil
             state.borrowedGeneration=nil
+            state.creationGeneration=nil
+            if state.creation then state.creationNeedsScan=true end
         end
         for _,state in pairs(rows) do
             for t,color in pairs(state.colors) do t:SetVertexColor(unpack(color)) end
@@ -651,19 +796,8 @@ end, function(S, module)
             if Ready() and Owned(owner) and ns.BindPopupList then ns.BindPopupList(S,module,owner,menu,menuOptions) end
         end) end
         if app.CreateListing then
-            local function ListingReady()
-                local state=states[_G.LFGParentFrame]
-                if state then state.borrowedGeneration=nil end
-                local f=_G.LFGListingFrame
-                if Safe(f) then
-                    for _,part in ipairs({f,f.CategoryView,f.ActivityView,f.LockedView,f.BackButton,f.PostButton}) do
-                        if states[part] then states[part].generation=nil end
-                    end
-                end
-                Discover()
-            end
-            H.Hook(app.CreateListing,"Attach",ListingReady)
-            H.Hook(app.CreateListing,"Refresh",ListingReady)
+            H.Hook(app.CreateListing,"Attach",Creation)
+            H.Hook(app.CreateListing,"Refresh",Creation)
         end
         if app.WhatsNew then H.Hook(app.WhatsNew,"TryShow",Discover) end
         if app.Gamepad then

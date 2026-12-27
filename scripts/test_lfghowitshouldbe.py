@@ -21,8 +21,11 @@ EUI_URL = f"https://raw.githubusercontent.com/EllesmereGaming/EllesmereUI/{EUI_R
 INITIAL_REV = "f92eeb12912a1fd690d7b1bab54ec8794b0343cc"
 INITIAL_SHA = "f0610976a5e9da4534dd15532026278ff7a99e361b7069e76869d13127c418fc"
 INITIAL_URL = f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{INITIAL_REV}/EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
-APPROVED_REV = "df056c8ab02b2862f0fd38b442db945f9ae06a5d"
-APPROVED_SHA = "f096fd947885c52782299058a5c892f82d18cb03ce4d05c49339819513402dab"
+HARMONY_REV = "df056c8ab02b2862f0fd38b442db945f9ae06a5d"
+HARMONY_SHA = "f096fd947885c52782299058a5c892f82d18cb03ce4d05c49339819513402dab"
+HARMONY_URL = f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{HARMONY_REV}/EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
+APPROVED_REV = "1065988c9f0a387f95fbfada12c52c7d6928693a"
+APPROVED_SHA = "95f8fc82b4ffe375316b333f1db6deaf45787dda1d5ab47d0eaa2531e801c4e4"
 APPROVED_URL = f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{APPROVED_REV}/EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -59,6 +62,7 @@ def main():
     parser.add_argument("--eui-engine", type=Path)
     parser.add_argument("--initial-adapter", type=Path)
     parser.add_argument("--approved-adapter", type=Path)
+    parser.add_argument("--harmony-adapter", type=Path)
     parser.add_argument("--worker", action="store_true")
     args = parser.parse_args()
     if args.worker:
@@ -74,7 +78,9 @@ def main():
     initial_data=args.initial_adapter.read_bytes() if args.initial_adapter else urllib.request.urlopen(INITIAL_URL,timeout=90).read()
     assert hashlib.sha256(initial_data).hexdigest()==INITIAL_SHA, "Initial adapter pin changed"
     approved_data=args.approved_adapter.read_bytes() if args.approved_adapter else urllib.request.urlopen(APPROVED_URL,timeout=90).read()
-    assert hashlib.sha256(approved_data).hexdigest()==APPROVED_SHA,"Approved security baseline pin changed"
+    assert hashlib.sha256(approved_data).hexdigest()==APPROVED_SHA,"Approved runtime baseline pin changed"
+    harmony_data=args.harmony_adapter.read_bytes() if args.harmony_adapter else urllib.request.urlopen(HARMONY_URL,timeout=90).read()
+    assert hashlib.sha256(harmony_data).hexdigest()==HARMONY_SHA
     candidate_path=ROOT/"EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
     candidate_hash=hashlib.sha256(candidate_path.read_bytes()).hexdigest()
     with tempfile.TemporaryDirectory(prefix="lfghisb-", dir=out) as directory:
@@ -90,6 +96,8 @@ def main():
         initial.write_bytes(initial_data)
         approved=Path(directory)/"approved.lua"
         approved.write_bytes(approved_data)
+        harmony=Path(directory)/"harmony.lua"
+        harmony.write_bytes(harmony_data)
         # Execute exact public primitive bodies, with lower renderer services isolated.
         # This is not a full client/window engine or proof of rendering.
         bodies = []
@@ -141,7 +149,7 @@ function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
                     if mode=="initial":
                         env.update(LFGHISB_ADAPTER=str(initial),LFGHISB_INITIAL="1")
                     if mode=="approved":
-                        env.update(LFGHISB_ADAPTER=str(approved),LFGHISB_PREHARMONY="1")
+                        env.update(LFGHISB_ADAPTER=str(approved),LFGHISB_PREHARMONY="1",LFGHISB_PRECREATION="1")
                     run = subprocess.run([sys.executable, __file__, "--worker"], env=env,
                                          capture_output=True, text=True, timeout=180, cwd=ROOT)
                     logname = f"{theme}-{mode}-{trial}.log"
@@ -170,14 +178,23 @@ function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
                               capture_output=True, text=True, timeout=180, cwd=ROOT)
         (out / "late-activation.log").write_text(late.stdout + late.stderr, encoding="utf-8")
         assert late.returncode == 0, late.stdout + late.stderr
-        negative_env=dict(env,LFGHISB_ADAPTER=str(initial))
+        late_env=dict(env,LFGHISB_CREATION_LATE="1")
+        late=subprocess.run([sys.executable,__file__,"--worker"],env=late_env,capture_output=True,text=True,timeout=180,cwd=ROOT)
+        (out/"late-creation.log").write_text(late.stdout+late.stderr,encoding="utf-8")
+        assert late.returncode==0,late.stdout+late.stderr
+        for theme in ("original","dark","classic"):
+            disabled_env=dict(env,LFGHISB_NATIVE="1",LFGHISB_REGISTER_ONLY="1",LFGHISB_THEME=theme)
+            disabled=subprocess.run([sys.executable,__file__,"--worker"],env=disabled_env,capture_output=True,text=True,timeout=180,cwd=ROOT)
+            (out/f"{theme}-disabled.log").write_text(disabled.stdout+disabled.stderr,encoding="utf-8")
+            assert disabled.returncode==0,disabled.stdout+disabled.stderr
+        negative_env=dict(env,LFGHISB_ADAPTER=str(initial),LFGHISB_PRECREATION="1")
         negative_env.pop("LFGHISB_INITIAL",None)
         negative=subprocess.run([sys.executable,__file__,"--worker"],env=negative_env,
                                 capture_output=True,text=True,timeout=180,cwd=ROOT)
         (out/"negative-initial.log").write_text(negative.stdout+negative.stderr,encoding="utf-8")
         assert negative.returncode!=0 and "opaque cover must remain on raised panel" in negative.stderr
         print("PASS negative regression: initial f92eeb1 fails raised-cover invariant; candidate passes")
-        negative_env["LFGHISB_ADAPTER"]=str(approved)
+        negative_env["LFGHISB_ADAPTER"]=str(harmony)
         for case,message in {
             "filter":"owned filter brown centre must be replaced",
             "refresh":"completed owned refresh repairs initially hidden source icon",
@@ -189,6 +206,13 @@ function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
             (out/f"negative-approved-{case}.log").write_text(negative.stdout+negative.stderr,encoding="utf-8")
             assert negative.returncode!=0 and message in negative.stderr,negative.stdout+negative.stderr
         print("PASS negative harmonization regressions: df056c8 fails filter fill, hidden refresh and upper-mask layer; candidate passes")
+        negative_env["LFGHISB_ADAPTER"]=str(approved)
+        negative_env.pop("LFGHISB_PRECREATION",None)
+        negative_env.pop("LFGHISB_HARMONY_CASE",None)
+        negative=subprocess.run([sys.executable,__file__,"--worker"],env=negative_env,capture_output=True,text=True,timeout=180,cwd=ROOT)
+        (out/"negative-creation-1065988.log").write_text(negative.stdout+negative.stderr,encoding="utf-8")
+        assert negative.returncode!=0 and "creation source BACKGROUND/7 requires opaque EUI replacement" in negative.stderr,negative.stdout+negative.stderr
+        print("PASS negative creation regression: 1065988 fails source art coverage; candidate passes")
         summary = {}
         for mode in ("native", "initial", "approved", "skin"):
             rows = [r for r in results if r["theme"] == "original" and r["mode"] == mode]

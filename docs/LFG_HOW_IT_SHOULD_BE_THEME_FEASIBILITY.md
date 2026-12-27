@@ -1,5 +1,7 @@
 # LFG How It Should Be: native-theme integration feasibility gate
 
+> Historical architecture gate: the user subsequently approved Approach C using only the existing skin toggle, with EUI appearance under all three native profiles. The earlier additional-appearance-option proposal is superseded. See [the approved implementation](LFG_HOW_IT_SHOULD_BE_APPROACH_C.md).
+
 Baseline: PR #125 at `1065988c9f0a387f95fbfada12c52c7d6928693a`. Investigation date: 2026-12-27. Authoritative v1.9.24 attachment SHA-256: `f3cefed7fbc601d458c67c4b4af84961373ca6bbd4f35220bd1b89f5b4812d7c`; Forever / Interface 16001. Production stays v1.7.1.
 
 **Decision: stop at the requested architecture gate.** Native registration is not safely supported by this archive. No native theme was registered or selected, no preference or first-activation marker was written, and no production Lua changed. An independent theme-aware fallback requires user approval; it has not been silently substituted.

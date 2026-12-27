@@ -3,6 +3,7 @@ local savedGlobals={};for k,v in pairs(_G)do savedGlobals[k]=v end
 local source=assert(os.getenv("LFGHISB_SOURCE"),"dedicated source runner required")
 local skin=os.getenv("LFGHISB_NATIVE")~="1"
 local harmonyCase=os.getenv("LFGHISB_HARMONY_CASE")
+local lateCreation=os.getenv("LFGHISB_CREATION_LATE")=="1"
 local MOCK={frames={}}
 local unpack=table.unpack
 _G.unpack=table.unpack
@@ -19,6 +20,7 @@ issecretvalue=function(v) return type(v)=="table" and v.secret end
 InCombatLockdown=function()return combat end
 GetCurrentKeyBoardFocus=function()return focus end
 PlaySound=function()end
+SetClampedTextureRotation=function()end
 CLOSE,ACCEPT,OKAY="Close","Accept","Okay"
 GameFontNormal,GameFontHighlight,GameFontNormalLarge,GameFontNormalSmall,GameFontHighlightSmall,GameFontDisableSmall,ChatFontNormal="normal","highlight","large","small","highlightSmall","disabled","chat"
 local function MethodHook(obj,key,fn)
@@ -46,6 +48,8 @@ function methods:SetParent(p)
  self.parent=p
  if p then p.children[#p.children+1]=self;self:SetFrameLevel(p:GetFrameLevel()+1) end
 end
+function methods:GetNumChildren()return #self.children end
+function methods:GetNumRegions()return #self.regions end
 function methods:GetChildren()reads=reads+1;return table.unpack(self.children or{})end
 function methods:GetRegions()reads=reads+1;return table.unpack(self.regions or{})end
 function methods:SetPoint(...)
@@ -347,6 +351,7 @@ local function Load(name)return assert(loadfile(source.."/"..name))("LFG - How I
 Load("Filters.lua");Load("Locale.lua");Load("Theme.lua");Load("Options.lua")
 local app=LFGEnhanced
 app.Theme:Initialize(os.getenv("LFGHISB_THEME")or"original")
+LFGEnhancedCharacterDB={options={theme=os.getenv("LFGHISB_THEME")or"original"}}
 app.GetTutorialContext=function()return {}end
 Load("Gamepad.lua")
 Load("Appearance.lua")
@@ -398,6 +403,10 @@ if os.getenv("LFGHISB_EUI_PRIMITIVES")then
 end
 ns.PreparePopupDescription=function(_,_,owner,desc)menuPrepared=menuPrepared+1 end
 ns.BindPopupList=function(_,_,owner,list)menuBound=menuBound+1 end
+if os.getenv("LFGHISB_REGISTER_ONLY")=="1"then
+ assert(loadfile("EUIAddonSkins/Skins/LFGHowItShouldBe.lua"))("EUIAddonSkins",ns)
+ assert(module.available())
+end
 if os.getenv("LFGHISB_NATIVE_CONTRACT")then
  assert(loadfile(os.getenv("LFGHISB_NATIVE_CONTRACT")))("prepare",ns,S,module,MOCK,Description,methods)
 end
@@ -407,7 +416,7 @@ if skin then
  if os.getenv("LFGHISB_LATE")=="1"then
   app.Options:Show("features");app.RaidComp:Build();app.RaidComp:Show()
  end
- local t=os.clock();module.install(S,module)
+ local t=os.clock();if lateCreation then skin=false else module.install(S,module)end
  print(string.format("METRIC activation_1 %.6f 0 0",(os.clock()-t)*1000))
 end
 local firstOpen=os.clock()
@@ -451,10 +460,41 @@ LFGBrowseFrame.ActivityDropdown.ValueReset=function()end
 C_LFGList.Search=function()error("external searches forbidden in source fixture")end
 LFGListingFrame.CategoryView=CreateFrame("Frame",nil,LFGListingFrame)
 LFGListingFrame.CategoryView.CategoryButtons={}
+LFGListingFrame.CategoryView:SetSize(800,500)
+for i=1,5 do
+ local b=CreateFrame("Button",nil,LFGListingFrame.CategoryView,"UIPanelButtonTemplate")
+ local caption=b.label;caption:SetText(({"Dungeons","Raids","Quests & Zones","Battlegrounds","Custom"})[i])
+ b.GetFontString=function()return caption end
+ b.GetText=function()return caption:GetText()end
+ b.SetText=function(_,t)caption:SetText(t)end
+ b.Icon=b:CreateTexture(nil,"ARTWORK");b.Icon:SetAtlas("category-"..i)
+ b.Cover=b:CreateTexture(nil,"BORDER");b.HighlightTexture=b:CreateTexture(nil,"HIGHLIGHT")
+ b.categoryID=i;b:SetSize(700,64)
+ b:SetScript("OnClick",function()LFGListingFrame.selectedCategory=i;return "category",nil,i end)
+ LFGListingFrame.CategoryView.CategoryButtons[i]=b
+end
 LFGListingFrame.ActivityView=CreateFrame("Frame",nil,LFGListingFrame)
 LFGListingFrame.LockedView=CreateFrame("Frame",nil,LFGListingFrame)
 LFGListingFrame.BackButton=CreateFrame("Button",nil,LFGListingFrame,"UIPanelButtonTemplate")
 LFGListingFrame.PostButton=CreateFrame("Button",nil,LFGListingFrame,"UIPanelButtonTemplate")
+for _,b in ipairs({LFGListingFrame.BackButton,LFGListingFrame.PostButton})do
+ local caption=b.label;caption:SetText(b==LFGListingFrame.BackButton and "Back"or"List Self")
+ b.GetFontString=function()return caption end;b.GetText=function()return caption:GetText()end
+ b.SetText=function(_,t)caption:SetText(t)end
+ b:SetScript("OnClick",function()return "native-action",nil,17 end)
+end
+LFGListingFrame.SoloRoleButtons={}
+for _,key in ipairs({"Tank","Healer","DPS"})do
+ local r=CreateFrame("Frame",nil,LFGListingFrame);r.Icon=r:CreateTexture(nil,"ARTWORK");r.Icon:SetAtlas("role-"..key)
+ r.CheckButton=CreateFrame("CheckButton",nil,r,"UICheckButtonTemplate")
+ r.CheckButton:SetScript("OnClick",function(self)self:SetChecked(not self:GetChecked());return true end)
+ LFGListingFrame.SoloRoleButtons[key]=r
+end
+LFGListingFrame.GroupRoleButtons=CreateFrame("Frame",nil,LFGListingFrame)
+LFGListingFrame.GroupRoleButtons.RoleDropdown=CreateFrame("DropdownButton",nil,LFGListingFrame.GroupRoleButtons)
+LFGListingFrame.GroupRoleButtons.RoleIcon=CreateFrame("Frame",nil,LFGListingFrame.GroupRoleButtons)
+LFGListingFrame.NewPlayerFriendlyButton=CreateFrame("Frame",nil,LFGListingFrame)
+LFGListingFrame.NewPlayerFriendlyButton.CheckButton=CreateFrame("CheckButton",nil,LFGListingFrame.NewPlayerFriendlyButton,"UICheckButtonTemplate")
 local creation=LFGListingFrame.ActivityView
 creation.PlayStyleDropdown=CreateFrame("DropdownButton",nil,creation)
 creation.VoiceChatDropdown=CreateFrame("DropdownButton",nil,creation)
@@ -513,10 +553,45 @@ end
 app.GetTutorialContext=function()return {panel=panel,finder=LFGParentFrame,browse=LFGBrowseFrame,listing=LFGListingFrame}end
 if skin then module.refresh()end
 app.CreateListing:Attach()
+if lateCreation then skin=true;module.install(S,module);module.refresh()end
+if os.getenv("LFGHISB_CREATION_PROBE")=="1"then print("CREATION_SOURCE_ATTACHED")end
 app.AttachAutoSearch(LFGBrowseFrame,function()end,function()return false end,function()return{}end)
 assert(#errors==0,table.concat(errors,"\n"))
 assert(#errors==0,table.concat(errors,"\n"))
 print("PASS actual listing pane constructors")
+local function creationMask(f)
+ for _,t in ipairs({f:GetRegions()})do
+  local layer,sub=t:GetDrawLayer();if layer=="BACKGROUND"and sub==7 and not t.gradient and t.colorTexture and t.colorTexture[4]==1 then return t end
+ end
+end
+local function creationPlate(f)
+ for _,t in ipairs({f:GetRegions()})do
+  local layer,sub=t:GetDrawLayer();if layer=="BACKGROUND"and sub==0 and t.colorTexture and t.colorTexture[4]==1 and t.anchor then return t end
+ end
+end
+local creationChecks=skin and not harmonyCase and not os.getenv("LFGHISB_NATIVE_CONTRACT")
+ and os.getenv("LFGHISB_PRECREATION")~="1" and os.getenv("LFGHISB_PREHARMONY")~="1" and os.getenv("LFGHISB_INITIAL")~="1"
+if creationChecks then
+ assert(creationMask(LFGListingFrame),"creation source BACKGROUND/7 requires opaque EUI replacement")
+ for _,b in ipairs(LFGListingFrame.CategoryView.CategoryButtons)do
+  local plate=creationPlate(b);assert(plate and plate:IsShown(),"all native categories require verified source-art styling")
+  local icon
+  for _,t in ipairs({b:GetRegions()})do local layer,sub=t:GetDrawLayer();if layer=="BACKGROUND"and sub==1 and t:GetAtlas()==b.Icon:GetAtlas()then icon=t end end
+  assert(icon and icon:GetAlpha()==1 and b.Icon:GetAlpha()==0,"source category illustration preserved")
+  local click=b:GetScript("OnClick");local width,height=b:GetSize()
+  b:Disable();assert(icon:GetAlpha()==.35 and b.label:GetAlpha()==.45,"native disabled category feedback preserved")
+  b:Enable();assert(icon:GetAlpha()==1 and b.label:GetAlpha()==1)
+  local a,n,id=click();assert(a=="category"and n==nil and id==b.categoryID)
+  assert(b:GetScript("OnClick")==click and b:GetWidth()==width and b:GetHeight()==height)
+ end
+ for _,b in ipairs({LFGListingFrame.BackButton,LFGListingFrame.PostButton})do
+  assert(creationPlate(b),"source Back/Post papers styled without generic native-button enrollment")
+  local a,n,v=b:GetScript("OnClick")();assert(a=="native-action"and n==nil and v==17)
+ end
+ assert(not LFGListingFrame.GroupRoleButtons.RoleDropdown.eui,"native group role dropdown excluded")
+end
+print("PASS source creation/category art, captions, disabled feedback, callbacks and native menu exclusion")
+
 
 local entries={}
 for i=1,20 do entries[i]={id=i,name="Player "..i,level=60,class="WARRIOR",activity="Dungeon",isGroup=false,roles={TANK=true}}end
@@ -743,9 +818,26 @@ if skin then
  revised(cover(panel.details),"detached owned detail cover")
  local n=objects;enabled=false;module.refresh()
  if cover(panel)then assert(not cover(panel):IsShown(),"disabled matte cover hidden")end
+ if creationChecks then
+  assert(not creationMask(LFGListingFrame):IsShown(),"disabled creation mask hidden")
+  for _,b in ipairs(LFGListingFrame.CategoryView.CategoryButtons)do
+   assert(not creationPlate(b):IsShown(),"disabled category matte hidden")
+   for _,t in ipairs({b:GetRegions()})do
+    if t.gradient and t:GetDrawLayer()=="BACKGROUND"then assert(t:GetAlpha()==1,"source creation gradients restored")end
+   end
+  end
+ end
  assert(headerArt:GetAlpha()==1,"disable restores tracked chrome")
  enabled=true;module.refresh()
  assert((not cover(panel)or cover(panel):IsShown())and headerArt:GetAlpha()==0 and objects==n,"reenable reuses cosmetics")
+ if creationChecks then
+  for _,b in ipairs(LFGListingFrame.CategoryView.CategoryButtons)do
+   assert(creationPlate(b):IsShown())
+   for _,t in ipairs({b:GetRegions()})do
+    if t.gradient and t:GetDrawLayer()=="BACKGROUND"then assert(t:GetAlpha()==0,"reenable suppresses source gradients again")end
+   end
+  end
+ end
  for _,alpha in ipairs({0,.25,.5,.92,1})do
   panelAlpha=alpha;module.refresh()
   revised(cover(panel)and cover(panel).colorTexture[4]==1,"native mask opacity independent of translucent EUI token")
@@ -780,6 +872,11 @@ metric("filter_1000",1000,function(i)
  panel.players:SetListings(filtered,true)
 end)
 panel.players:SetListings(entries,true)
+metric("creation_refresh_1000",1000,function()app.CreateListing:Refresh()end)
+metric("category_navigation_1000",1000,function(i)
+ local b=LFGListingFrame.CategoryView.CategoryButtons[(i-1)%5+1];b:GetScript("OnClick")()
+ LFGListingFrame.CategoryView:Hide();LFGListingFrame.CategoryView:Show()
+end)
 metric("navigation_1000",1000,function(i)LFGParentFrame.BrowsingTab:SetChecked(i%2==0)end)
 metric("theme_100",100,function(i)
  accent=(i%2==0)and .8 or .4
@@ -808,7 +905,45 @@ end
 assert(#errors==0,table.concat(errors,"\n"))
 print(string.format("RESOURCES %d %d %d %d %.3f",objects,textures,fonts,hooks,collectgarbage("count")-warm[5]))
 print("FRAMES "..#MOCK.frames)
+assert(LFGEnhancedCharacterDB.options.theme==(os.getenv("LFGHISB_THEME")or"original"),"skin never changes native theme preference")
 print("PASS actual source lifecycle stress and bounded resource usage")
+-- Separate long creation/theme lifecycle, including a late pooled category.
+local categories=LFGListingFrame.CategoryView.CategoryButtons
+local lateCategory=CreateFrame("Button",nil,LFGListingFrame.CategoryView,"UIPanelButtonTemplate")
+local lateCaption=lateCategory.label;lateCaption:SetText("Late category")
+lateCategory.GetFontString=function()return lateCaption end
+lateCategory.GetText=function()return lateCaption:GetText()end
+lateCategory.SetText=function(_,t)lateCaption:SetText(t)end
+lateCategory.Icon=lateCategory:CreateTexture(nil,"ARTWORK");lateCategory.Icon:SetAtlas("late-category")
+lateCategory.Cover=lateCategory:CreateTexture(nil,"BORDER");lateCategory.HighlightTexture=lateCategory:CreateTexture(nil,"HIGHLIGHT")
+categories[#categories+1]=lateCategory
+app.CreateListing:Refresh()
+if creationChecks then assert(creationPlate(lateCategory),"late category styles at completed refresh")end
+for i=1,20 do app.CreateListing:Refresh()end
+collectgarbage("collect");local settled=collectgarbage("count")
+local counts={objects,textures,fonts,hooks}
+for i=1,5000 do
+ app.CreateListing:Refresh()
+ if i%3==0 then LFGListingFrame.CategoryView:Hide();LFGListingFrame.CategoryView:Show()end
+ if skin and i%100==0 then for _,fn in ipairs(looks)do fn()end end
+end
+collectgarbage("collect")
+assert(objects==counts[1]and textures==counts[2]and fonts==counts[3]and hooks==counts[4],"creation mixed stress has no UI/hook growth")
+assert(math.abs(collectgarbage("count")-settled)<4,"creation mixed settled memory bounded")
+print(string.format("CREATION_STRESS cycles=5000 extra_objects=0 extra_hooks=0 settled_KiB=%.3f",collectgarbage("count")-settled))
+if creationChecks then
+ table.remove(categories,#categories)
+ local foreignHost=CreateFrame("Frame",nil,UIParent);lateCategory:SetParent(foreignHost)
+ app.CreateListing:Refresh()
+ assert(not creationPlate(lateCategory):IsShown(),"retired/reparented category releases EUI art")
+ local labelColor={lateCategory.label:GetTextColor()}
+ for i=1,10 do app.CreateListing:Refresh()end
+ local r,g,b=lateCategory.label:GetTextColor();assert(r==labelColor[1]and g==labelColor[2]and b==labelColor[3],"foreign category not repeatedly recolored")
+ local guarded=CreateFrame("Frame",nil,categories[1]);local backdrop={edgeFile={secret=true},edgeSize=8}
+ guarded:SetAllPoints(categories[1]);guarded:SetBackdrop(backdrop)
+ app.CreateListing:Refresh();assert(guarded:GetBackdrop()==backdrop,"secret backdrop identity stays untouched")
+end
+assert(#errors==0,table.concat(errors,"\n"))
 if skin then
  for _,f in ipairs(MOCK.frames)do
   if f.euiDecoration then assert(not host(f),"public primitive decoration never becomes a content panel")end

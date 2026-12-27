@@ -392,6 +392,9 @@ if os.getenv("LFGHISB_EUI_PRIMITIVES")then
 end
 ns.PreparePopupDescription=function(_,_,owner,desc)menuPrepared=menuPrepared+1 end
 ns.BindPopupList=function(_,_,owner,list)menuBound=menuBound+1 end
+if os.getenv("LFGHISB_NATIVE_CONTRACT")then
+ assert(loadfile(os.getenv("LFGHISB_NATIVE_CONTRACT")))("prepare",ns,S,module,MOCK,Description,methods)
+end
 if skin then
  assert(loadfile(os.getenv("LFGHISB_ADAPTER")or"EUIAddonSkins/Skins/LFGHowItShouldBe.lua"))("EUIAddonSkins",ns)
  assert(module.available())
@@ -456,6 +459,9 @@ creation.Comment.EditBox=CreateFrame("EditBox",nil,creation.Comment,"InputBoxTem
 creation.Comment.EditBox.Instructions=creation.Comment.EditBox:CreateFontString()
 LFGWhoListFrame.EditBox=CreateFrame("EditBox",nil,LFGWhoListFrame,"InputBoxTemplate")
 LFGWhoListFrame.FilterDropdown=CreateFrame("DropdownButton",nil,LFGWhoListFrame)
+if os.getenv("LFGHISB_NATIVE_CONTRACT")then
+ assert(loadfile(os.getenv("LFGHISB_NATIVE_CONTRACT")))("native-setup",ns,S,module,MOCK,Description,methods)
+end
 local panel=CreateFrame("Frame",nil,LFGBrowseFrame);panel:SetFrameLevel(12)
 panel.tutorialFilterTray=CreateFrame("Frame",nil,panel)
 panel.tutorialFilterTray:CreateTexture(nil,"BACKGROUND"):SetColorTexture(.24,.195,.14,1)
@@ -583,10 +589,17 @@ for _,f in ipairs(dropdowns)do
  if skin then assert(f.Background:GetAlpha()==0 and f.Arrow:GetAlpha()==0,"owned native field chrome suppressed")end
 end
 assert(selectedTotal>0,"real native selected predicates exercised")
+if os.getenv("LFGHISB_NATIVE_CONTRACT")then
+ assert(loadfile(os.getenv("LFGHISB_NATIVE_CONTRACT")))("verify",ns,S,module,MOCK,Description,methods)
+ return
+end
 if skin then
- revised(LFGBrowseFrame.CategoryDropdown.Background:GetAlpha()==0,"native category control explicitly styled")
- revised(LFGBrowseFrame.ActivityDropdown.Background:GetAlpha()==0,"native activity control explicitly styled")
- revised(creation.PlayStyleDropdown.Background:GetAlpha()==0,"creation playstyle explicitly styled")
+ if os.getenv("LFGHISB_INITIAL")~="1" and os.getenv("LFGHISB_PRETAINT")~="1"then
+  for _,f in ipairs({LFGBrowseFrame.CategoryDropdown,LFGBrowseFrame.ActivityDropdown,creation.PlayStyleDropdown,creation.VoiceChatDropdown,LFGWhoListFrame.FilterDropdown})do
+   assert(f.Background:GetAlpha()==1 and f.Arrow:GetAlpha()==1,"native secure-data dropdown artwork untouched")
+   assert(not f.eui and not f.euiDropdown,"native secure-data dropdown never passed to EUI primitive")
+  end
+ end
  revised(creation.LevelRangesCheckbox.Checkbox.euiCheck or creation.LevelRangesCheckbox.Checkbox.eui,"inner range check, not label frame, styled")
  revised(not creation.LevelRangesCheckbox.euiCheck,"range container is not a checkbox")
  revised(LFGParentFrame.TitleContainer.Bg:GetAlpha()==0,"native title strip removed without hiding title text")

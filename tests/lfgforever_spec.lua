@@ -444,6 +444,12 @@ do
  nativeDropdown.GenerateMenu=dropdown.GenerateMenu;nativeDropdown.GetMenuDescription=dropdown.GetMenuDescription
  module.refresh()
  assert(not role.checkArt and not nativeDropdown.dropdown,"native Blizzard listing page was skinned")
+ local nativeRegister=nativeDropdown.RegisterMenu
+ local nativePopup=frame("Frame");nativePopup.openOwner=nativeDropdown
+ function nativePopup:GetOwnerRegion()return self.openOwner end
+ EventRegistry:TriggerEvent("MenuProxy.OnShow",nativePopup)
+ assert(not nativePopup.eui and nativeDropdown.RegisterMenu==nativeRegister,
+  "LFG Forever must not enroll a native finder menu or hook its registration")
  local counts={stats.frames,stats.textures,stats.hooks}
  for _=1,1000 do EventRegistry:TriggerEvent("MenuProxy.OnShow",first)end
  assert(stats.frames==counts[1]and stats.textures==counts[2]and stats.hooks==counts[3])

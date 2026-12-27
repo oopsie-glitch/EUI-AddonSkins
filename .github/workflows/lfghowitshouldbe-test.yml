@@ -19,6 +19,8 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
       - name: Exact attachment and public EUI source lifecycle trials
         run: python3 scripts/test_lfghowitshouldbe.py
+      - name: Native finder ownership negative regression (not live taint certification)
+        run: python3 scripts/test_lfghowitshouldbe_native_boundary.py
       - name: Existing LFG Forever supplied-build compatibility
         run: python3 scripts/test_lfgforever_coverage.py
       - name: Full regressions and package integrity

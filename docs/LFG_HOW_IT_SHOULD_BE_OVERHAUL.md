@@ -1,5 +1,7 @@
 # LFG How It Should Be: source inventory and overhaul
 
+> Security status: the native dropdown coverage below describes historical b45ba3c. The subsequent [taint investigation](LFG_HOW_IT_SHOULD_BE_TAINT.md) removes native finder dropdown/menu styling. Release integration remains blocked pending live protected-search confirmation.
+
 ## Investigation completed before implementation
 
 Baseline: PR #125 at f92eeb12912a1fd690d7b1bab54ec8794b0343cc.

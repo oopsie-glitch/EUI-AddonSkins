@@ -18,7 +18,7 @@ end, function(S, module)
     local excluded = setmetatable({}, {__mode="k"})
     local generation, pending, headerFound, excludedRaid = 1, false, false, nil
     local panels=setmetatable({}, {__mode="k"})
-    local menuOwners, sides, rows, sorts = setmetatable({}, {__mode="k"}), setmetatable({}, {__mode="k"}),
+    local sides, rows, sorts = setmetatable({}, {__mode="k"}),
         setmetatable({}, {__mode="k"}), setmetatable({}, {__mode="k"})
     local Walk, Discover, Refresh, ChromeGroup
     local menuOptions = {compactChecks=true, modernChecks=true}
@@ -103,7 +103,7 @@ end, function(S, module)
         end
     end
     local function MenuDescription(owner,description)
-        if Ready() and (Owned(owner) or menuOwners[owner]) and ns.PreparePopupDescription then
+        if Ready() and Owned(owner) and ns.PreparePopupDescription then
             ns.PreparePopupDescription(S,module,owner,description,menuOptions)
         end
     end
@@ -322,11 +322,12 @@ end, function(S, module)
         if Ready() then Walk(f) end
     end
     local function Explicit(f,kind)
-        if not Safe(f) then return end
+        -- Native finder dropdowns carry secure search/listing state. Their
+        -- descriptions must never be enrolled in our owned-menu callbacks.
+        if not Safe(f) or kind=="dropdown" and not Owned(f) then return end
         local state=states[f]
         if not state then state={alpha={}};states[f]=state end
         if state.generation==generation then return end
-        if kind=="dropdown" then menuOwners[f]=true end
         Paint(f,state,kind);state.generation=generation
     end
     ChromeGroup = function(f,state)
@@ -410,9 +411,8 @@ end, function(S, module)
         end
         for _,key in ipairs({"ListingTab","BrowsingTab","WhoListingTab"}) do Side(finder[key]) end
         Side(panel.raidButton)
-        for _,f in ipairs({browse.CategoryDropdown,browse.ActivityDropdown}) do
-            if Safe(f) and type(f.SetupMenu)=="function" then Explicit(f,"dropdown") end
-        end
+        -- Category/activity fields and their regenerated menu descriptions stay
+        -- wholly native; IsProtected() alone does not establish secure ownership.
         for _,f in ipairs({browse.RefreshButton,browse.OptionsButton}) do
             if Safe(f) then
                 local s=states[f]
@@ -467,9 +467,6 @@ end, function(S, module)
             Explicit(listing.BackButton,"button");Explicit(listing.PostButton,"button")
             local a=listing.ActivityView
             if Safe(a) then
-                for _,d in ipairs({a.PlayStyleDropdown,a.VoiceChatDropdown}) do
-                    if Safe(d) and type(d.SetupMenu)=="function" then Explicit(d,"dropdown") end
-                end
                 local range=a.LevelRangesCheckbox
                 if Safe(range) then Explicit(range.Checkbox or (range:GetObjectType()=="CheckButton" and range),"check") end
                 if a.Comment then Explicit(a.Comment.EditBox,"input") end
@@ -478,12 +475,9 @@ end, function(S, module)
             if solo then for _,key in ipairs({"Tank","Healer","DPS"}) do Explicit(solo[key] and solo[key].CheckButton,"check") end end
             local friendly=listing.NewPlayerFriendlyButton
             Explicit(friendly and friendly.CheckButton,"check")
-            local group=listing.GroupRoleButtons
-            if group and Safe(group.RoleDropdown) then Explicit(group.RoleDropdown,"dropdown") end
         end
         if Safe(who) and who:GetParent()==finder then
             Explicit(who.EditBox,"input")
-            if Safe(who.FilterDropdown) and type(who.FilterDropdown.SetupMenu)=="function" then Explicit(who.FilterDropdown,"dropdown") end
         end
     end
     local names={"LFGEnhancedOptionsFrame","LFGEnhancedRaidCompFrame","LFGEnhancedWhatsNewFrame",
@@ -672,7 +666,7 @@ end, function(S, module)
     if EventRegistry and EventRegistry.RegisterCallback then
         EventRegistry:RegisterCallback("MenuProxy.OnShow",function(_,menu)
             local owner=menu and menu.GetOwnerRegion and menu:GetOwnerRegion()
-            if (Owned(owner) or menuOwners[owner]) and Ready() and ns.BindPopupList then ns.BindPopupList(S,module,owner,menu,menuOptions) end
+            if Owned(owner) and Ready() and ns.BindPopupList then ns.BindPopupList(S,module,owner,menu,menuOptions) end
         end,module)
     end
     module.refresh=Refresh

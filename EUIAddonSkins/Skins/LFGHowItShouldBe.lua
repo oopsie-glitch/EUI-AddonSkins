@@ -13,11 +13,14 @@ ns.RegisterModule("LFGHowItShouldBe", "LFG - How It Should Be", function()
 end, function(S, module)
     local app = App()
     local H = ns.CreateSkinHelper(S, module)
+    local soft = ns.CreateSoftSkin(S, module)
     local roots, states, art = setmetatable({}, {__mode="k"}), setmetatable({}, {__mode="k"}), setmetatable({}, {__mode="k"})
     local excluded = setmetatable({}, {__mode="k"})
     local generation, pending, headerFound, excludedRaid = 1, false, false, nil
     local panels=setmetatable({}, {__mode="k"})
-    local Walk, Discover, Refresh
+    local menuOwners, sides, rows, sorts = setmetatable({}, {__mode="k"}), setmetatable({}, {__mode="k"}),
+        setmetatable({}, {__mode="k"}), setmetatable({}, {__mode="k"})
+    local Walk, Discover, Refresh, ChromeGroup
     local menuOptions = {compactChecks=true, modernChecks=true}
     local function Ready()
         if not ns.IsEnabled(module) then return false end
@@ -50,7 +53,7 @@ end, function(S, module)
     end
     local function Chrome(f,state,all)
         for _,t in ipairs({f:GetRegions()}) do
-            if Texture(t) and t ~= state.hover and not art[t] then
+            if Texture(t) and t ~= state.hover and t~=f.euiAddonSkinsUnreadGlow and not art[t] then
                 local layer=t:GetDrawLayer()
                 if all or layer=="BACKGROUND" or layer=="BORDER" then Fade(state,t) end
             end
@@ -66,6 +69,17 @@ end, function(S, module)
         end
     end
     local function Surface(f,state,kind)
+        if kind=="panel" or kind=="window" or kind=="header" then
+            -- Browse's source backing covers native results at THIS level.
+            -- Moving that fill to a lower child breaks the masking contract.
+            if not state.fill then
+                state.fill=f:CreateTexture(nil,"BACKGROUND",nil,-8)
+                state.fill:SetAllPoints(f);art[state.fill]=true
+            end
+            local r,g,b = S.GetPanelColor()
+            state.fill:SetColorTexture(r,g,b,1);state.fill:Show()
+            return
+        end
         if not state.host then
             local host=CreateFrame("Frame",nil,f)
             art[host]=true
@@ -89,22 +103,30 @@ end, function(S, module)
         end
     end
     local function MenuDescription(owner,description)
-        if Ready() and Owned(owner) and ns.PreparePopupDescription then
+        if Ready() and (Owned(owner) or menuOwners[owner]) and ns.PreparePopupDescription then
             ns.PreparePopupDescription(S,module,owner,description,menuOptions)
         end
     end
+    local function Primitive(f,state,method,...)
+        if not soft[method] then return end
+        local before={}
+        for _,c in ipairs({f:GetChildren()}) do before[c]=true end
+        for _,t in ipairs({f:GetRegions()}) do before[t]=true end
+        soft[method](f,...)
+        state.added=state.added or {}
+        for _,c in ipairs({f:GetChildren()}) do
+            if not before[c] then art[c]=true;state.added[#state.added+1]=c end
+        end
+        for _,t in ipairs({f:GetRegions()}) do
+            if not before[t] then art[t]=true;state.added[#state.added+1]=t end
+        end
+    end
     local function Paint(f,state,kind)
+        for _,t in ipairs(state.added or {}) do if not t:IsShown() then t:Show() end end
         if kind=="dropdown" then
             Backdrop(f,state);Chrome(f,state)
             Fade(state,f.Background);Fade(state,f.Arrow)
-            Surface(f,state,"button")
-            if not state.arrow then
-                local arrow=f:CreateTexture(nil,"ARTWORK")
-                arrow:SetSize(12,12);arrow:SetPoint("RIGHT",f,"RIGHT",-5,0)
-                arrow:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
-                state.arrow=arrow;art[arrow]=true
-            end
-            state.arrow:SetVertexColor(S.GetAccentColor());state.arrow:Show()
+            if not state.dropdown then Primitive(f,state,"Dropdown");state.dropdown=true end
             if not state.menu then
                 state.menu=true;H.Hook(f,"RegisterMenu",MenuDescription)
             end
@@ -114,12 +136,30 @@ end, function(S, module)
             if not state.check then
                 local native={}
                 for _,child in ipairs({f:GetChildren()}) do native[child]=true end
+                for _,t in ipairs({f:GetRegions()}) do native[t]=true end
                 S.Checkbox(f,{borderInset=4})
                 -- Children created synchronously by this call are EUI decoration.
                 -- Existing native children remain eligible for normal discovery.
-                for _,child in ipairs({f:GetChildren()}) do if not native[child] then art[child]=true end end
+                state.checkArt={}
+                for _,child in ipairs({f:GetChildren()}) do
+                    if not native[child] then art[child]=true;state.checkArt[#state.checkArt+1]=child end
+                end
+                for _,t in ipairs({f:GetRegions()}) do
+                    if not native[t] then art[t]=true;state.checkArt[#state.checkArt+1]=t end
+                end
                 state.check=true
             end
+            local size=math.min(14,f:GetWidth(),f:GetHeight())
+            if state.checkSize~=size then
+                state.checkSize=size
+                for _,t in ipairs(state.checkArt) do t:ClearAllPoints();t:SetPoint("CENTER",f,"CENTER");t:SetSize(size,size) end
+                for _,getter in ipairs({"GetCheckedTexture","GetDisabledCheckedTexture"}) do
+                    local t=f[getter] and f[getter](f)
+                    if Texture(t) then t:ClearAllPoints();t:SetPoint("CENTER",f,"CENTER");t:SetSize(size-4,size-4) end
+                end
+            end
+            local mark=f.GetCheckedTexture and f:GetCheckedTexture()
+            if Texture(mark) then mark:SetVertexColor(1,1,1,1);mark:SetColorTexture(S.GetAccentColor()) end
         elseif kind=="input" then
             Backdrop(f,state);Chrome(f,state);Surface(f,state,"input")
         elseif kind=="scroll" then
@@ -143,18 +183,32 @@ end, function(S, module)
         elseif kind=="button" then
             Backdrop(f,state);Chrome(f,state)
             for _,t in ipairs({f:GetRegions()}) do
-                if Texture(t) and t~=state.hover and t:GetDrawLayer()=="HIGHLIGHT" then Fade(state,t) end
+                if Texture(t) and not art[t] and t~=state.hover and t:GetDrawLayer()=="HIGHLIGHT" then Fade(state,t) end
             end
             for _,getter in ipairs({"GetNormalTexture","GetPushedTexture","GetDisabledTexture"}) do
-                if f[getter] then Fade(state,f[getter](f)) end
+                if f[getter] then
+                    local t=f[getter](f)
+                    if not art[t] then Fade(state,t) end
+                end
             end
-            Surface(f,state,"button")
-            if not state.hover then
+            if not state.button then
+                Primitive(f,state,"Button",{"Icon","icon","IconMask","euiAddonSkinsRefreshIcon","euiAddonSkinsUnreadGlow"})
+                state.button=true
+            end
+            if not S.Button and not state.hover then
                 state.hover=f:CreateTexture(nil,"HIGHLIGHT")
                 state.hover:SetAllPoints(f);state.hover:SetColorTexture(1,1,1,.07)
                 art[state.hover]=true
             end
-            state.hover:Show()
+            if state.hover then state.hover:Show() end
+        elseif kind=="strip" then
+            Backdrop(f,state);Chrome(f,state,true)
+        elseif kind=="sort" then
+            Backdrop(f,state);Chrome(f,state)
+            if type(f.SetupMenu)=="function" and not state.menu then
+                state.menu=true;H.Hook(f,"RegisterMenu",MenuDescription)
+                if f.GetMenuDescription then MenuDescription(f,f:GetMenuDescription()) end
+            end
         elseif kind=="panel" or kind=="window" or kind=="header" then
             Backdrop(f,state);Chrome(f,state,kind=="header");Surface(f,state,kind)
         end
@@ -165,36 +219,91 @@ end, function(S, module)
         if type(f.ActivateListing)=="function" and type(f.OpenContextMenu)=="function" then return true end
         if Texture(f.preview) or f.Unearned and f.Earned or Texture(f.fill) and Texture(f.border) then return true end
     end
+    local function Row(f)
+        if not Safe(f) or not Owned(f) or not Ready() then return end
+        local state=rows[f]
+        if state and state.generation==generation then return end
+        if not state then state={colors={}};rows[f]=state end
+        for _,t in ipairs({f:GetRegions()}) do
+            if Texture(t) and t~=f.selection and t~=f.marker then
+                local layer=t:GetDrawLayer()
+                if layer=="HIGHLIGHT" and not f.unreadGradient then
+                    if not state.colors[t] then state.colors[t]={t:GetVertexColor()} end
+                    -- Preserve the native hover texture and activation logic.
+                    t:SetVertexColor(.65,.65,.65,1)
+                elseif layer=="BACKGROUND" then
+                    if not state.colors[t] then state.colors[t]={t:GetVertexColor()} end
+                    t:SetVertexColor(.6,.6,.6,1)
+                end
+            end
+        end
+        state.generation=generation
+    end
     Walk = function(f,depth)
         depth=depth or 0
-        if depth>20 or not Safe(f) or Native(f) or Semantic(f) then return end
+        if depth>20 or not Safe(f) or Native(f) then return end
+        if type(f.ActivateListing)=="function" and type(f.OpenContextMenu)=="function" then Row(f);return end
+        if Semantic(f) then
+            if not art[f] and Texture(f.border) and Texture(f.fill) then
+                local state=states[f]
+                if not state then state={alpha={}};states[f]=state end
+                if state.generation~=generation then
+                    state.borderColor=state.borderColor or {f.border:GetVertexColor()}
+                    f.border:SetVertexColor(.45,.45,.45,1)
+                    state.generation=generation
+                end
+            end
+            return
+        end
         local state=states[f]
         if state and state.generation==generation then return end
         local kind=f:GetObjectType()
         if kind=="GameTooltip" or kind=="PlayerModel" or kind=="ModelScene" then return end
         -- Snapshot before styling; never discover our own EUI decoration children.
         local children={f:GetChildren()}
-        if f.header and type(f.SetListings)=="function" then panels[f.header]=true end
+        if f.header and type(f.SetListings)=="function" then
+            panels[f.header]="header"
+            if f.filterBar then panels[f.filterBar]="panel" end
+            for _,c in ipairs({f.header:GetChildren()}) do
+                if c:GetObjectType()=="Button" or type(c.SetupMenu)=="function" then sorts[c]=true end
+            end
+        end
         if type(f.SetNote)=="function" and type(f.RefreshNote)=="function" and not roots[f] then
             roots[f]="panel"
             H.Script(f,"OnShow",function()if Ready()then Walk(f)end end)
         end
         if not state then state={alpha={}};states[f]=state end
+        if roots[f]=="window" then
+            ChromeGroup(f.NineSlice,state);ChromeGroup(f.Border,state)
+            if f==_G.LFGHowItShouldBeTutorialBubble then
+                for _,position in ipairs({"TopLeft","TopRight","BottomLeft","BottomRight","Top","Bottom","Left","Right"}) do
+                    Fade(state,f["Glow"..position]);Fade(state,f["Shadow"..position])
+                end
+            end
+        end
         local style
-        if type(f.SetupMenu)=="function" and type(f.GetMenuDescription)=="function" then style="dropdown"
+        if panels[f] then style=panels[f]
+        elseif sorts[f] then style="sort"
+        elseif type(f.SetupMenu)=="function" and type(f.GetMenuDescription)=="function" then style="dropdown"
         elseif kind=="CheckButton" then style="check"
         elseif kind=="EditBox" then style="input"
         elseif kind=="Slider" and f.GetThumbTexture then style="scroll"
         elseif kind=="Button" and Text(f) then style="button"
         elseif roots[f] then style=roots[f]
-        elseif panels[f] then style="panel"
         elseif f.GetBackdrop then
             local bg=f:GetBackdrop()
-            if bg and type(bg.bgFile)=="string" and bg.bgFile~="" then style="panel"
-            elseif bg and bg.edgeFile then
-                -- An owned card's real fill is separate from its edge-only backdrop.
+            if ns.HasPanelBackground(bg) then style="panel"
+            elseif bg and bg.bgFile==nil and bg.edgeSize==1 then
+                -- Options.Card uses a separate, inset, full-card solid fill.
+                -- An empty bgFile or border-edge texture is never panel evidence.
                 for _,t in ipairs({f:GetRegions()}) do
-                    if Texture(t) and t:GetDrawLayer()=="BACKGROUND" then style="panel";break end
+                    if Texture(t) and t:GetDrawLayer()=="BACKGROUND" and t:GetNumPoints()==2
+                        and not t:GetTexture() and not (t.GetAtlas and t:GetAtlas()) then
+                        local p,r,to,x,y=t:GetPoint(1)
+                        local bp,br,bt,bx,by=t:GetPoint(2)
+                        if p=="TOPLEFT" and r==f and x==3 and y==-3
+                            and bp=="BOTTOMRIGHT" and br==f and bx==-3 and by==3 then style="panel";break end
+                    end
                 end
             end
         end
@@ -211,6 +320,174 @@ end, function(S, module)
             H.Script(f,"OnShow",function()if Ready() then Walk(f) end end)
         end
         if Ready() then Walk(f) end
+    end
+    local function Explicit(f,kind)
+        if not Safe(f) then return end
+        local state=states[f]
+        if not state then state={alpha={}};states[f]=state end
+        if state.generation==generation then return end
+        if kind=="dropdown" then menuOwners[f]=true end
+        Paint(f,state,kind);state.generation=generation
+    end
+    ChromeGroup = function(f,state)
+        if Texture(f) then Fade(state,f);return end
+        if not Safe(f) or not f.GetRegions then return end
+        for _,t in ipairs({f:GetRegions()}) do Fade(state,t) end
+        -- NineSlice pieces can be keyed regions rather than GetRegions().
+        for _,key in ipairs({"TopLeftCorner","TopRightCorner","BottomLeftCorner","BottomRightCorner",
+            "TopEdge","BottomEdge","LeftEdge","RightEdge","Center","Bg","Background"}) do Fade(state,f[key]) end
+    end
+    local function Side(f)
+        if not Safe(f) or not Texture(f.Icon) then return end
+        local state=states[f]
+        if not state then state={alpha={}};states[f]=state end
+        if not sides[f] then
+            sides[f]=state
+            state.sideChrome={}
+            local seen={}
+            local function Capture(t)
+                if Texture(t) and t~=f.Icon and t~=f.IconMask and not seen[t] then
+                    seen[t]=true;state.sideChrome[#state.sideChrome+1]=t;Fade(state,t)
+                end
+            end
+            for _,t in ipairs({f:GetRegions()}) do Capture(t) end
+            for _,key in ipairs({"Background","NormalTexture","SelectedTexture","HighlightTexture","PushedTexture"}) do Capture(f[key]) end
+            ChromeGroup(f.Border,state)
+            Surface(f,state,"button")
+            state.bar=f:CreateTexture(nil,"OVERLAY")
+            art[state.bar]=true;state.bar:SetHeight(1)
+            state.bar:SetPoint("BOTTOMLEFT");state.bar:SetPoint("BOTTOMRIGHT")
+            H.Hook(f,"SetChecked",function(_,checked)
+                if not Ready() or issecretvalue and issecretvalue(checked) then return end
+                for _,t in ipairs(state.sideChrome) do if t:GetAlpha()~=0 then t:SetAlpha(0) end end
+                local show=checked==true
+                if state.selected~=show then state.selected=show;state.bar:SetShown(show) end
+            end)
+        end
+        if state.generation~=generation then
+            if state.host and not state.host:IsShown() then state.host:Show() end
+            state.bar:SetColorTexture(S.GetAccentColor())
+            local checked=f.GetChecked and f:GetChecked()
+            if not (issecretvalue and issecretvalue(checked)) then
+                state.selected=checked==true;state.bar:SetShown(state.selected)
+            end
+            state.generation=generation
+        end
+    end
+    local function Borrowed(panel)
+        -- The addon takes over this exact native host. Never recurse its tree.
+        local finder,browse=_G.LFGParentFrame,_G.LFGBrowseFrame
+        if not Safe(finder) or not Safe(browse) or browse:GetParent()~=finder then return end
+        local state=states[finder]
+        if not state then state={alpha={}};states[finder]=state end
+        local listing,who=_G.LFGListingFrame,_G.LFGWhoListFrame
+        local activity=listing and listing.ActivityView
+        if state.borrowedGeneration==generation and state.activity==activity
+            and state.whoInput==(who and who.EditBox) and state.raidButton==panel.raidButton
+            and state.languageRefresh==app.BrowseLanguageRefreshButton then return end
+        state.borrowedGeneration=generation;state.activity=activity
+        state.whoInput=who and who.EditBox;state.raidButton=panel.raidButton
+        state.languageRefresh=app.BrowseLanguageRefreshButton
+        if state.generation~=generation then
+            Chrome(finder,state,true);Backdrop(finder,state)
+            ChromeGroup(finder.NineSlice,state)
+            ChromeGroup(finder.Border,state)
+            ChromeGroup(finder.TitleContainer,state)
+            ChromeGroup(finder.PortraitContainer,state)
+            ChromeGroup(browse.NineSlice,state);ChromeGroup(browse.Inset,state)
+            local portrait=_G.LFGParentFramePortrait
+            if Safe(portrait) then
+                if state.alpha[portrait]==nil then state.alpha[portrait]=portrait:GetAlpha() end
+                if portrait:GetAlpha()~=0 then portrait:SetAlpha(0) end
+            end
+            if not state.shell then Primitive(finder,state,"Shell",{noAccent=true});state.shell=true end
+            for _,t in ipairs(state.added or {}) do if not t:IsShown() then t:Show() end end
+            state.generation=generation
+        end
+        local close=finder.CloseButton or _G.LFGParentFrameCloseButton
+        if Safe(close) then
+            local cs=states[close]
+            if not cs then cs={alpha={}};states[close]=cs end
+            if not cs.close then Primitive(close,cs,"CloseButton");cs.close=true end
+            for _,t in ipairs(cs.added or {}) do if not t:IsShown() then t:Show() end end
+        end
+        for _,key in ipairs({"ListingTab","BrowsingTab","WhoListingTab"}) do Side(finder[key]) end
+        Side(panel.raidButton)
+        for _,f in ipairs({browse.CategoryDropdown,browse.ActivityDropdown}) do
+            if Safe(f) and type(f.SetupMenu)=="function" then Explicit(f,"dropdown") end
+        end
+        for _,f in ipairs({browse.RefreshButton,browse.OptionsButton}) do
+            if Safe(f) then
+                local s=states[f]
+                if not s then s={alpha={}};states[f]=s end
+                if s.generation~=generation then
+                    Chrome(f,s);Backdrop(f,s);Surface(f,s,"button");s.generation=generation
+                end
+            end
+        end
+        local refresh=app.BrowseLanguageRefreshButton
+        local stock=browse.RefreshButton
+        if Safe(refresh) and Safe(stock) and refresh:GetParent()==stock:GetParent() then
+            local p,r=refresh:GetPoint(1)
+            local bp,br=refresh:GetPoint(2)
+            if p=="TOPLEFT" and r==stock and bp=="BOTTOMRIGHT" and br==stock then
+                if not refresh.euiAddonSkinsRefreshIcon then
+                    for _,t in ipairs({refresh:GetRegions()}) do
+                        if Texture(t) then
+                            local layer,sub=t:GetDrawLayer()
+                            if layer=="ARTWORK" and sub==5 and t:GetWidth()==16 and t:GetHeight()==16 then
+                                refresh.euiAddonSkinsRefreshIcon=t;break
+                            end
+                        end
+                    end
+                end
+                Explicit(refresh,"button")
+            end
+        end
+        if Safe(listing) and listing:GetParent()==finder then
+            Explicit(listing,"panel")
+            for _,page in ipairs({listing.CategoryView,listing.ActivityView,listing.LockedView}) do
+                if Safe(page) then
+                    Explicit(page,"panel")
+                    -- Exact private border produced by CreateListing.StylePanel:
+                    -- edge-only tooltip border, size 8, anchored to this known page.
+                    for _,child in ipairs({page:GetChildren()}) do
+                        if Safe(child) and not art[child] and child.GetBackdrop and child:GetNumPoints()==2 then
+                            local bg=child:GetBackdrop()
+                            local p,r,to,x,y=child:GetPoint(1)
+                            local bp,br,bt,bx,by=child:GetPoint(2)
+                            if bg and not bg.bgFile and bg.edgeFile=="Interface\\Tooltips\\UI-Tooltip-Border" and bg.edgeSize==8
+                                and p=="TOPLEFT" and r==page and to=="TOPLEFT" and x==0 and y==0
+                                and bp=="BOTTOMRIGHT" and br==page and bt=="BOTTOMRIGHT" and bx==0 and by==0 then
+                                local cs=states[child]
+                                if not cs then cs={alpha={}};states[child]=cs end
+                                Backdrop(child,cs)
+                            end
+                        end
+                    end
+                end
+            end
+            Explicit(listing.BackButton,"button");Explicit(listing.PostButton,"button")
+            local a=listing.ActivityView
+            if Safe(a) then
+                for _,d in ipairs({a.PlayStyleDropdown,a.VoiceChatDropdown}) do
+                    if Safe(d) and type(d.SetupMenu)=="function" then Explicit(d,"dropdown") end
+                end
+                local range=a.LevelRangesCheckbox
+                if Safe(range) then Explicit(range.Checkbox or (range:GetObjectType()=="CheckButton" and range),"check") end
+                if a.Comment then Explicit(a.Comment.EditBox,"input") end
+            end
+            local solo=listing.SoloRoleButtons
+            if solo then for _,key in ipairs({"Tank","Healer","DPS"}) do Explicit(solo[key] and solo[key].CheckButton,"check") end end
+            local friendly=listing.NewPlayerFriendlyButton
+            Explicit(friendly and friendly.CheckButton,"check")
+            local group=listing.GroupRoleButtons
+            if group and Safe(group.RoleDropdown) then Explicit(group.RoleDropdown,"dropdown") end
+        end
+        if Safe(who) and who:GetParent()==finder then
+            Explicit(who.EditBox,"input")
+            if Safe(who.FilterDropdown) and type(who.FilterDropdown.SetupMenu)=="function" then Explicit(who.FilterDropdown,"dropdown") end
+        end
     end
     local names={"LFGEnhancedOptionsFrame","LFGEnhancedRaidCompFrame","LFGEnhancedWhatsNewFrame",
         "LFGHowItShouldBeControllerSettings","LFGHowItShouldBeControllerActions",
@@ -233,11 +510,22 @@ end, function(S, module)
         if Safe(panel) and panel:GetParent()==_G.LFGBrowseFrame
             and panel.groups and type(panel.groups.SetListings)=="function"
             and panel.players and type(panel.players.SetListings)=="function" then
-            if panel.groups.header then panels[panel.groups.header]=true end
-            if panel.players.header then panels[panel.players.header]=true end
+            if panel.groups.header then panels[panel.groups.header]="header" end
+            if panel.players.header then panels[panel.players.header]="header" end
+            if Safe(panel.tutorialFilterTray) then panels[panel.tutorialFilterTray]="panel" end
+            local whisper=panel.whispersButton
+            if Safe(whisper) and not whisper.euiAddonSkinsUnreadGlow then
+                for _,t in ipairs({whisper:GetRegions()}) do
+                    local path=Texture(t) and t:GetTexture()
+                    if type(path)=="string" and path:lower()=="interface\\addons\\lfg - how it should be\\whispersglow.tga" then
+                        whisper.euiAddonSkinsUnreadGlow=t;break
+                    end
+                end
+            end
             if Safe(panel.details) and type(panel.details.UpdateListing)=="function" then Observe(panel.details,"window") end
             if Safe(panel.whisperWindow) and panel.whispers and type(panel.whispers.SetListings)=="function" then Observe(panel.whisperWindow,"panel") end
             Observe(panel,"window")
+            Borrowed(panel)
             if not headerFound then
                 -- Exactly one source-owned sibling references the owned panel.
                 -- No UIParent/native-host recursion; only these direct children.
@@ -255,7 +543,19 @@ end, function(S, module)
         end
         for _,name in ipairs(names) do
             local f=_G[name]
-            if Safe(f) and f:GetParent()==_G.UIParent then Observe(f,"window") end
+            if Safe(f) and f:GetParent()==_G.UIParent then
+                if name=="LFGEnhancedOptionsFrame" and not roots[f] then
+                    for _,child in ipairs({f:GetChildren()}) do
+                        if Safe(child) and child:GetNumPoints()==2 and child:GetHeight()==48 then
+                            local p,r,to,x,y=child:GetPoint(1)
+                            local bp,br,bt,bx,by=child:GetPoint(2)
+                            if p=="TOPLEFT" and r==f and x==8 and y==-8
+                                and bp=="TOPRIGHT" and br==f and bx==-8 and by==-8 then panels[child]="header" end
+                        end
+                    end
+                end
+                Observe(f,"window")
+            end
         end
         local who=app.WhoList
         if who and who.view and who.view.page==_G.LFGWhoListFrame then Observe(who.view.frame,"panel") end
@@ -264,6 +564,7 @@ end, function(S, module)
         if not Safe(f) or states[f] or not Owned(f) or not Ready() then return end
         -- Registered listing actions belong to semantic rows, not generic buttons.
         local parent=f:GetParent()
+        if parent and type(parent.ActivateListing)=="function" then Row(parent);return end
         if parent and Semantic(parent) then return end
         Walk(f)
     end
@@ -279,6 +580,15 @@ end, function(S, module)
             if state.hover then state.hover:Hide() end
             if state.arrow then state.arrow:Hide() end
             if state.scrollThumb then state.scrollThumb:Hide() end
+            if state.fill then state.fill:Hide() end
+            if state.bar then state.bar:Hide() end
+            for _,t in ipairs(state.added or {}) do t:Hide() end
+            if state.borderColor and Texture(f.border) then f.border:SetVertexColor(unpack(state.borderColor)) end
+            state.generation=nil
+            state.borrowedGeneration=nil
+        end
+        for _,state in pairs(rows) do
+            for t,color in pairs(state.colors) do t:SetVertexColor(unpack(color)) end
             state.generation=nil
         end
     end
@@ -298,14 +608,57 @@ end, function(S, module)
     end
     local function Bind()
         H.Hook(app,"AttachFinderDragging",Discover)
+        H.Hook(app,"AttachAutoSearch",Discover)
         H.Hook(app,"ToggleGroupFinder",Discover)
         for _,name in ipairs({"Toggle","Show","ShowTutorialSection"}) do H.Hook(app.Options,name,Discover) end
         if app.RaidComp then for _,name in ipairs({"Build","Show","Toggle"}) do H.Hook(app.RaidComp,name,Discover) end end
+        if app.RaidComp then H.Hook(app.RaidComp,"ShowShareMenu",function()
+            local menu=app.RaidComp.shareMenu
+            local owner=menu and menu.GetOwnerRegion and menu:GetOwnerRegion()
+            if Ready() and Owned(owner) and ns.BindPopupList then ns.BindPopupList(S,module,owner,menu,menuOptions) end
+        end) end
+        if app.CreateListing then
+            local function ListingReady()
+                local state=states[_G.LFGParentFrame]
+                if state then state.borrowedGeneration=nil end
+                local f=_G.LFGListingFrame
+                if Safe(f) then
+                    for _,part in ipairs({f,f.CategoryView,f.ActivityView,f.LockedView,f.BackButton,f.PostButton}) do
+                        if states[part] then states[part].generation=nil end
+                    end
+                end
+                Discover()
+            end
+            H.Hook(app.CreateListing,"Attach",ListingReady)
+            H.Hook(app.CreateListing,"Refresh",ListingReady)
+        end
         if app.WhatsNew then H.Hook(app.WhatsNew,"TryShow",Discover) end
         if app.Gamepad then
             H.Hook(app.Gamepad,"RegisterControl",NewControl)
-            H.Hook(app.Gamepad,"RegisterRoot",function(_,f)
-                if Safe(f) and Owned(f:GetParent()) then Observe(f,"panel") end
+            H.Hook(app.Gamepad,"RegisterRoot",function(_,f,label,priority)
+                if not Safe(f) then return end
+                local parent=f:GetParent()
+                if Owned(parent) then Observe(f,"panel")
+                elseif type(app.InvitePopup)=="table"
+                    and not (issecretvalue and (issecretvalue(label) or issecretvalue(priority)))
+                    and label=="Group invitation" and priority==75 and Safe(parent) then
+                    -- InvitePopup.CreateView registers its completed PRIVATE child,
+                    -- never confer ownership on the native popup or secure buttons.
+                    local name=parent.GetName and parent:GetName()
+                    if parent==_G.LFGInvitePopup or type(name)=="string" and name:match("^StaticPopup[1-4]$") then
+                        for _,child in ipairs({f:GetChildren()}) do
+                            if Safe(child) and child.GetBackdrop and child:GetNumPoints()==2 then
+                                local bg=child:GetBackdrop()
+                                local p,r=child:GetPoint(1)
+                                local bp,br=child:GetPoint(2)
+                                if bg and not bg.bgFile and bg.edgeSize==12
+                                    and bg.edgeFile=="Interface\\Tooltips\\UI-Tooltip-Border"
+                                    and p=="TOPLEFT" and r==f and bp=="BOTTOMRIGHT" and br==f then panels[child]="strip" end
+                            end
+                        end
+                        Observe(f,"window")
+                    end
+                end
             end)
             for _,name in ipairs({"ShowSettings","OpenKeyboard","ShowBindingConflict","ShowActions"}) do H.Hook(app.Gamepad,name,Discover) end
         end
@@ -322,7 +675,7 @@ end, function(S, module)
     if EventRegistry and EventRegistry.RegisterCallback then
         EventRegistry:RegisterCallback("MenuProxy.OnShow",function(_,menu)
             local owner=menu and menu.GetOwnerRegion and menu:GetOwnerRegion()
-            if Owned(owner) and Ready() and ns.BindPopupList then ns.BindPopupList(S,module,owner,menu,menuOptions) end
+            if (Owned(owner) or menuOwners[owner]) and Ready() and ns.BindPopupList then ns.BindPopupList(S,module,owner,menu,menuOptions) end
         end,module)
     end
     module.refresh=Refresh

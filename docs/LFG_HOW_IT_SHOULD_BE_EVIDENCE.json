@@ -56,15 +56,23 @@
     "WhoList.lua": "a0e3fb6c2eff677ae96e8b339ae378833040eef01b1d7cfd049705909715d7f2",
     "ZoneConnections.lua": "3ea40bdc0da478a97ec5651cd2a2ec9b1fc87c049318ecd39f3c1f88c5278269"
   },
+  "candidate_adapter_sha256": "ec21f0ad733c26db10d237316425e97362a749cb0305fe757668003742e5e872",
   "eui_revision": "c31cfb9c0ef6f61a4b99bcc5a0878ab799f6d37a",
   "eui_engine_sha256": "6341576b5c15db645b9b5b7c5620bb92284f34bbe213521c9a62b127ba475939",
+  "initial_revision": "f92eeb12912a1fd690d7b1bab54ec8794b0343cc",
+  "initial_adapter_sha256": "f0610976a5e9da4534dd15532026278ff7a99e361b7069e76869d13127c418fc",
   "methodology": "Fresh Lua 5.4 states; actual owned constructors/data methods; isolated native and public styling APIs; hosted CPU, not rendering/FPS/taint.",
   "summary": {
     "native": {
       "first_options_1": {
-        "median_ms": 2.0,
-        "min_ms": 1.0,
+        "median_ms": 3.0,
+        "min_ms": 2.0,
         "max_ms": 3.0
+      },
+      "first_browse_assembly_1": {
+        "median_ms": 8.0,
+        "min_ms": 7.0,
+        "max_ms": 9.0
       },
       "options_open_1000": {
         "median_ms": 1.0,
@@ -72,29 +80,116 @@
         "max_ms": 2.0
       },
       "raid_open_1000": {
-        "median_ms": 0.0,
+        "median_ms": 1.0,
         "min_ms": 0.0,
         "max_ms": 1.0
       },
       "dropdown_open_1000": {
-        "median_ms": 4.0,
+        "median_ms": 6.0,
         "min_ms": 4.0,
-        "max_ms": 5.0
+        "max_ms": 7.0
       },
       "list_refresh_1000": {
-        "median_ms": 19.0,
-        "min_ms": 18.0,
-        "max_ms": 22.0
+        "median_ms": 309.0,
+        "min_ms": 289.0,
+        "max_ms": 318.0
+      },
+      "player_refresh_1000": {
+        "median_ms": 300.0,
+        "min_ms": 289.0,
+        "max_ms": 321.0
+      },
+      "large_refresh_1000": {
+        "median_ms": 892.0,
+        "min_ms": 833.0,
+        "max_ms": 937.0
+      },
+      "filter_1000": {
+        "median_ms": 247.0,
+        "min_ms": 237.0,
+        "max_ms": 266.0
+      },
+      "navigation_1000": {
+        "median_ms": 0.0,
+        "min_ms": 0.0,
+        "max_ms": 1.0
       },
       "theme_100": {
         "median_ms": 0.0,
         "min_ms": 0.0,
         "max_ms": 0.0
       },
-      "mixed_1000": {
-        "median_ms": 36.0,
-        "min_ms": 34.0,
-        "max_ms": 38.0
+      "mixed_5000": {
+        "median_ms": 1605.0,
+        "min_ms": 1554.0,
+        "max_ms": 1659.0
+      }
+    },
+    "initial": {
+      "activation_1": {
+        "median_ms": 0.0,
+        "min_ms": 0.0,
+        "max_ms": 0.0
+      },
+      "first_options_1": {
+        "median_ms": 8.0,
+        "min_ms": 6.0,
+        "max_ms": 12.0
+      },
+      "first_browse_assembly_1": {
+        "median_ms": 15.0,
+        "min_ms": 13.0,
+        "max_ms": 15.0
+      },
+      "options_open_1000": {
+        "median_ms": 64.0,
+        "min_ms": 58.0,
+        "max_ms": 67.0
+      },
+      "raid_open_1000": {
+        "median_ms": 136.0,
+        "min_ms": 118.0,
+        "max_ms": 147.0
+      },
+      "dropdown_open_1000": {
+        "median_ms": 18.0,
+        "min_ms": 17.0,
+        "max_ms": 20.0
+      },
+      "list_refresh_1000": {
+        "median_ms": 312.0,
+        "min_ms": 282.0,
+        "max_ms": 319.0
+      },
+      "player_refresh_1000": {
+        "median_ms": 311.0,
+        "min_ms": 303.0,
+        "max_ms": 324.0
+      },
+      "large_refresh_1000": {
+        "median_ms": 870.0,
+        "min_ms": 853.0,
+        "max_ms": 980.0
+      },
+      "filter_1000": {
+        "median_ms": 240.0,
+        "min_ms": 233.0,
+        "max_ms": 243.0
+      },
+      "navigation_1000": {
+        "median_ms": 0.0,
+        "min_ms": 0.0,
+        "max_ms": 1.0
+      },
+      "theme_100": {
+        "median_ms": 640.0,
+        "min_ms": 632.0,
+        "max_ms": 667.0
+      },
+      "mixed_5000": {
+        "median_ms": 2673.0,
+        "min_ms": 2592.0,
+        "max_ms": 2808.0
       }
     },
     "skin": {
@@ -106,37 +201,62 @@
       "first_options_1": {
         "median_ms": 6.0,
         "min_ms": 6.0,
-        "max_ms": 6.0
+        "max_ms": 9.0
+      },
+      "first_browse_assembly_1": {
+        "median_ms": 16.0,
+        "min_ms": 15.0,
+        "max_ms": 18.0
       },
       "options_open_1000": {
-        "median_ms": 50.0,
-        "min_ms": 47.0,
-        "max_ms": 52.0
+        "median_ms": 73.0,
+        "min_ms": 71.0,
+        "max_ms": 79.0
       },
       "raid_open_1000": {
-        "median_ms": 94.0,
-        "min_ms": 93.0,
-        "max_ms": 104.0
+        "median_ms": 145.0,
+        "min_ms": 138.0,
+        "max_ms": 157.0
       },
       "dropdown_open_1000": {
-        "median_ms": 20.0,
-        "min_ms": 17.0,
-        "max_ms": 20.0
+        "median_ms": 19.0,
+        "min_ms": 15.0,
+        "max_ms": 23.0
       },
       "list_refresh_1000": {
-        "median_ms": 20.0,
-        "min_ms": 17.0,
-        "max_ms": 21.0
+        "median_ms": 312.0,
+        "min_ms": 286.0,
+        "max_ms": 359.0
+      },
+      "player_refresh_1000": {
+        "median_ms": 319.0,
+        "min_ms": 295.0,
+        "max_ms": 370.0
+      },
+      "large_refresh_1000": {
+        "median_ms": 875.0,
+        "min_ms": 836.0,
+        "max_ms": 903.0
+      },
+      "filter_1000": {
+        "median_ms": 258.0,
+        "min_ms": 232.0,
+        "max_ms": 264.0
+      },
+      "navigation_1000": {
+        "median_ms": 1.0,
+        "min_ms": 1.0,
+        "max_ms": 1.0
       },
       "theme_100": {
-        "median_ms": 547.0,
-        "min_ms": 503.0,
-        "max_ms": 569.0
+        "median_ms": 820.0,
+        "min_ms": 779.0,
+        "max_ms": 850.0
       },
-      "mixed_1000": {
-        "median_ms": 211.0,
-        "min_ms": 200.0,
-        "max_ms": 214.0
+      "mixed_5000": {
+        "median_ms": 2792.0,
+        "min_ms": 2745.0,
+        "max_ms": 2884.0
       }
     }
   },
@@ -147,14 +267,19 @@
       "trial": 0,
       "metrics": {
         "first_options_1": {
-          "ms": 3.0,
+          "ms": 2.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 9.0,
           "heap_delta_kib": 0.0,
           "settled_delta_kib": 0.0
         },
         "options_open_1000": {
           "ms": 1.0,
           "heap_delta_kib": 0.0,
-          "settled_delta_kib": -0.188
+          "settled_delta_kib": -0.25
         },
         "raid_open_1000": {
           "ms": 1.0,
@@ -167,27 +292,126 @@
           "settled_delta_kib": 0.062
         },
         "list_refresh_1000": {
-          "ms": 20.0,
-          "heap_delta_kib": 266.0,
-          "settled_delta_kib": 0.125
+          "ms": 289.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.438
+        },
+        "player_refresh_1000": {
+          "ms": 289.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 901.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 249.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.188
         },
         "theme_100": {
           "ms": 0.0,
           "heap_delta_kib": 0.0,
           "settled_delta_kib": -0.062
         },
-        "mixed_1000": {
-          "ms": 37.0,
-          "heap_delta_kib": 2322.023,
-          "settled_delta_kib": 0.125
+        "mixed_5000": {
+          "ms": 1592.0,
+          "heap_delta_kib": 31414.195,
+          "settled_delta_kib": 0.531
         }
       },
       "resources": {
-        "objects": 2020.0,
-        "textures": 1240.0,
-        "fonts": 387.0,
-        "hooks": 622.0,
-        "settled_growth_kib": -0.047
+        "objects": 3101.0,
+        "textures": 1888.0,
+        "fonts": 525.0,
+        "hooks": 952.0,
+        "settled_growth_kib": 0.109
+      }
+    },
+    {
+      "theme": "original",
+      "mode": "initial",
+      "trial": 0,
+      "metrics": {
+        "activation_1": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_options_1": {
+          "ms": 8.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 15.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 64.0,
+          "heap_delta_kib": 226.75,
+          "settled_delta_kib": -0.188
+        },
+        "raid_open_1000": {
+          "ms": 127.0,
+          "heap_delta_kib": 453.812,
+          "settled_delta_kib": 0.25
+        },
+        "dropdown_open_1000": {
+          "ms": 17.0,
+          "heap_delta_kib": 2134.586,
+          "settled_delta_kib": 0.125
+        },
+        "list_refresh_1000": {
+          "ms": 319.0,
+          "heap_delta_kib": 4230.094,
+          "settled_delta_kib": 0.375
+        },
+        "player_refresh_1000": {
+          "ms": 309.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 980.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 241.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.188
+        },
+        "theme_100": {
+          "ms": 632.0,
+          "heap_delta_kib": 6283.594,
+          "settled_delta_kib": 0.562
+        },
+        "mixed_5000": {
+          "ms": 2592.0,
+          "heap_delta_kib": 35203.32,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3660.0,
+        "textures": 2215.0,
+        "fonts": 531.0,
+        "hooks": 992.0,
+        "settled_growth_kib": 0.422
       }
     },
     {
@@ -205,632 +429,19 @@
           "heap_delta_kib": 0.0,
           "settled_delta_kib": 0.0
         },
-        "options_open_1000": {
-          "ms": 50.0,
-          "heap_delta_kib": 156.438,
-          "settled_delta_kib": -0.188
-        },
-        "raid_open_1000": {
-          "ms": 93.0,
-          "heap_delta_kib": 313.188,
-          "settled_delta_kib": 0.25
-        },
-        "dropdown_open_1000": {
-          "ms": 20.0,
-          "heap_delta_kib": 2134.586,
-          "settled_delta_kib": 0.125
-        },
-        "list_refresh_1000": {
-          "ms": 21.0,
-          "heap_delta_kib": 265.938,
-          "settled_delta_kib": 0.062
-        },
-        "theme_100": {
-          "ms": 535.0,
-          "heap_delta_kib": 5520.625,
-          "settled_delta_kib": 0.562
-        },
-        "mixed_1000": {
-          "ms": 211.0,
-          "heap_delta_kib": 2869.211,
-          "settled_delta_kib": 0.25
-        }
-      },
-      "resources": {
-        "objects": 2517.0,
-        "textures": 1531.0,
-        "fonts": 392.0,
-        "hooks": 655.0,
-        "settled_growth_kib": 0.141
-      }
-    },
-    {
-      "theme": "original",
-      "mode": "native",
-      "trial": 1,
-      "metrics": {
-        "first_options_1": {
-          "ms": 1.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "options_open_1000": {
-          "ms": 1.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": -0.188
-        },
-        "raid_open_1000": {
-          "ms": 0.0,
-          "heap_delta_kib": 0.25,
-          "settled_delta_kib": 0.062
-        },
-        "dropdown_open_1000": {
-          "ms": 5.0,
-          "heap_delta_kib": 2056.273,
-          "settled_delta_kib": 0.062
-        },
-        "list_refresh_1000": {
-          "ms": 19.0,
-          "heap_delta_kib": 266.0,
-          "settled_delta_kib": 0.125
-        },
-        "theme_100": {
-          "ms": 0.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": -0.062
-        },
-        "mixed_1000": {
-          "ms": 34.0,
-          "heap_delta_kib": 2322.023,
-          "settled_delta_kib": 0.125
-        }
-      },
-      "resources": {
-        "objects": 2020.0,
-        "textures": 1240.0,
-        "fonts": 387.0,
-        "hooks": 622.0,
-        "settled_growth_kib": -0.047
-      }
-    },
-    {
-      "theme": "original",
-      "mode": "skin",
-      "trial": 1,
-      "metrics": {
-        "activation_1": {
-          "ms": 0.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "first_options_1": {
-          "ms": 6.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "options_open_1000": {
-          "ms": 52.0,
-          "heap_delta_kib": 156.438,
-          "settled_delta_kib": -0.188
-        },
-        "raid_open_1000": {
-          "ms": 104.0,
-          "heap_delta_kib": 313.188,
-          "settled_delta_kib": 0.25
-        },
-        "dropdown_open_1000": {
-          "ms": 20.0,
-          "heap_delta_kib": 2134.586,
-          "settled_delta_kib": 0.125
-        },
-        "list_refresh_1000": {
-          "ms": 21.0,
-          "heap_delta_kib": 265.938,
-          "settled_delta_kib": 0.062
-        },
-        "theme_100": {
-          "ms": 561.0,
-          "heap_delta_kib": 5520.625,
-          "settled_delta_kib": 0.562
-        },
-        "mixed_1000": {
-          "ms": 214.0,
-          "heap_delta_kib": 2869.211,
-          "settled_delta_kib": 0.25
-        }
-      },
-      "resources": {
-        "objects": 2517.0,
-        "textures": 1531.0,
-        "fonts": 392.0,
-        "hooks": 655.0,
-        "settled_growth_kib": 0.141
-      }
-    },
-    {
-      "theme": "original",
-      "mode": "native",
-      "trial": 2,
-      "metrics": {
-        "first_options_1": {
-          "ms": 2.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "options_open_1000": {
-          "ms": 2.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": -0.188
-        },
-        "raid_open_1000": {
-          "ms": 0.0,
-          "heap_delta_kib": 0.25,
-          "settled_delta_kib": 0.062
-        },
-        "dropdown_open_1000": {
-          "ms": 4.0,
-          "heap_delta_kib": 2056.273,
-          "settled_delta_kib": 0.062
-        },
-        "list_refresh_1000": {
-          "ms": 19.0,
-          "heap_delta_kib": 266.0,
-          "settled_delta_kib": 0.125
-        },
-        "theme_100": {
-          "ms": 0.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": -0.062
-        },
-        "mixed_1000": {
-          "ms": 38.0,
-          "heap_delta_kib": 2322.023,
-          "settled_delta_kib": 0.125
-        }
-      },
-      "resources": {
-        "objects": 2020.0,
-        "textures": 1240.0,
-        "fonts": 387.0,
-        "hooks": 622.0,
-        "settled_growth_kib": -0.047
-      }
-    },
-    {
-      "theme": "original",
-      "mode": "skin",
-      "trial": 2,
-      "metrics": {
-        "activation_1": {
-          "ms": 0.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "first_options_1": {
-          "ms": 6.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "options_open_1000": {
-          "ms": 48.0,
-          "heap_delta_kib": 156.438,
-          "settled_delta_kib": -0.188
-        },
-        "raid_open_1000": {
-          "ms": 94.0,
-          "heap_delta_kib": 313.188,
-          "settled_delta_kib": 0.25
-        },
-        "dropdown_open_1000": {
-          "ms": 20.0,
-          "heap_delta_kib": 2134.586,
-          "settled_delta_kib": 0.125
-        },
-        "list_refresh_1000": {
-          "ms": 20.0,
-          "heap_delta_kib": 265.938,
-          "settled_delta_kib": 0.062
-        },
-        "theme_100": {
-          "ms": 569.0,
-          "heap_delta_kib": 5520.625,
-          "settled_delta_kib": 0.562
-        },
-        "mixed_1000": {
-          "ms": 201.0,
-          "heap_delta_kib": 2869.211,
-          "settled_delta_kib": 0.25
-        }
-      },
-      "resources": {
-        "objects": 2517.0,
-        "textures": 1531.0,
-        "fonts": 392.0,
-        "hooks": 655.0,
-        "settled_growth_kib": 0.141
-      }
-    },
-    {
-      "theme": "original",
-      "mode": "native",
-      "trial": 3,
-      "metrics": {
-        "first_options_1": {
-          "ms": 3.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "options_open_1000": {
-          "ms": 2.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": -0.188
-        },
-        "raid_open_1000": {
-          "ms": 0.0,
-          "heap_delta_kib": 0.25,
-          "settled_delta_kib": 0.062
-        },
-        "dropdown_open_1000": {
-          "ms": 5.0,
-          "heap_delta_kib": 2056.273,
-          "settled_delta_kib": 0.062
-        },
-        "list_refresh_1000": {
-          "ms": 22.0,
-          "heap_delta_kib": 266.0,
-          "settled_delta_kib": 0.125
-        },
-        "theme_100": {
-          "ms": 0.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": -0.062
-        },
-        "mixed_1000": {
-          "ms": 36.0,
-          "heap_delta_kib": 2322.023,
-          "settled_delta_kib": 0.125
-        }
-      },
-      "resources": {
-        "objects": 2020.0,
-        "textures": 1240.0,
-        "fonts": 387.0,
-        "hooks": 622.0,
-        "settled_growth_kib": -0.047
-      }
-    },
-    {
-      "theme": "original",
-      "mode": "skin",
-      "trial": 3,
-      "metrics": {
-        "activation_1": {
-          "ms": 0.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "first_options_1": {
-          "ms": 6.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "options_open_1000": {
-          "ms": 52.0,
-          "heap_delta_kib": 156.438,
-          "settled_delta_kib": -0.188
-        },
-        "raid_open_1000": {
-          "ms": 103.0,
-          "heap_delta_kib": 313.188,
-          "settled_delta_kib": 0.25
-        },
-        "dropdown_open_1000": {
-          "ms": 18.0,
-          "heap_delta_kib": 2134.586,
-          "settled_delta_kib": 0.125
-        },
-        "list_refresh_1000": {
-          "ms": 18.0,
-          "heap_delta_kib": 265.938,
-          "settled_delta_kib": 0.062
-        },
-        "theme_100": {
-          "ms": 547.0,
-          "heap_delta_kib": 5520.625,
-          "settled_delta_kib": 0.562
-        },
-        "mixed_1000": {
-          "ms": 211.0,
-          "heap_delta_kib": 2869.211,
-          "settled_delta_kib": 0.25
-        }
-      },
-      "resources": {
-        "objects": 2517.0,
-        "textures": 1531.0,
-        "fonts": 392.0,
-        "hooks": 655.0,
-        "settled_growth_kib": 0.141
-      }
-    },
-    {
-      "theme": "original",
-      "mode": "native",
-      "trial": 4,
-      "metrics": {
-        "first_options_1": {
-          "ms": 2.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "options_open_1000": {
-          "ms": 1.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": -0.188
-        },
-        "raid_open_1000": {
-          "ms": 1.0,
-          "heap_delta_kib": 0.25,
-          "settled_delta_kib": 0.062
-        },
-        "dropdown_open_1000": {
-          "ms": 4.0,
-          "heap_delta_kib": 2056.273,
-          "settled_delta_kib": 0.062
-        },
-        "list_refresh_1000": {
-          "ms": 18.0,
-          "heap_delta_kib": 266.0,
-          "settled_delta_kib": 0.125
-        },
-        "theme_100": {
-          "ms": 0.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": -0.062
-        },
-        "mixed_1000": {
-          "ms": 36.0,
-          "heap_delta_kib": 2322.023,
-          "settled_delta_kib": 0.125
-        }
-      },
-      "resources": {
-        "objects": 2020.0,
-        "textures": 1240.0,
-        "fonts": 387.0,
-        "hooks": 622.0,
-        "settled_growth_kib": -0.047
-      }
-    },
-    {
-      "theme": "original",
-      "mode": "skin",
-      "trial": 4,
-      "metrics": {
-        "activation_1": {
-          "ms": 0.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "first_options_1": {
-          "ms": 6.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "options_open_1000": {
-          "ms": 47.0,
-          "heap_delta_kib": 156.438,
-          "settled_delta_kib": -0.188
-        },
-        "raid_open_1000": {
-          "ms": 94.0,
-          "heap_delta_kib": 313.188,
-          "settled_delta_kib": 0.25
-        },
-        "dropdown_open_1000": {
-          "ms": 17.0,
-          "heap_delta_kib": 2134.586,
-          "settled_delta_kib": 0.125
-        },
-        "list_refresh_1000": {
-          "ms": 17.0,
-          "heap_delta_kib": 265.938,
-          "settled_delta_kib": 0.062
-        },
-        "theme_100": {
-          "ms": 503.0,
-          "heap_delta_kib": 5520.625,
-          "settled_delta_kib": 0.562
-        },
-        "mixed_1000": {
-          "ms": 200.0,
-          "heap_delta_kib": 2869.211,
-          "settled_delta_kib": 0.25
-        }
-      },
-      "resources": {
-        "objects": 2517.0,
-        "textures": 1531.0,
-        "fonts": 392.0,
-        "hooks": 655.0,
-        "settled_growth_kib": 0.141
-      }
-    },
-    {
-      "theme": "dark",
-      "mode": "native",
-      "trial": 0,
-      "metrics": {
-        "first_options_1": {
-          "ms": 2.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "options_open_1000": {
-          "ms": 2.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": -0.188
-        },
-        "raid_open_1000": {
-          "ms": 1.0,
-          "heap_delta_kib": 0.25,
-          "settled_delta_kib": 0.062
-        },
-        "dropdown_open_1000": {
-          "ms": 5.0,
-          "heap_delta_kib": 2056.273,
-          "settled_delta_kib": 0.062
-        },
-        "list_refresh_1000": {
+        "first_browse_assembly_1": {
           "ms": 16.0,
-          "heap_delta_kib": 266.0,
-          "settled_delta_kib": 0.125
-        },
-        "theme_100": {
-          "ms": 0.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": -0.062
-        },
-        "mixed_1000": {
-          "ms": 30.0,
-          "heap_delta_kib": 2322.023,
-          "settled_delta_kib": 0.125
-        }
-      },
-      "resources": {
-        "objects": 2020.0,
-        "textures": 1240.0,
-        "fonts": 387.0,
-        "hooks": 622.0,
-        "settled_growth_kib": -0.047
-      }
-    },
-    {
-      "theme": "dark",
-      "mode": "skin",
-      "trial": 0,
-      "metrics": {
-        "activation_1": {
-          "ms": 0.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "first_options_1": {
-          "ms": 5.0,
           "heap_delta_kib": 0.0,
           "settled_delta_kib": 0.0
         },
         "options_open_1000": {
-          "ms": 49.0,
-          "heap_delta_kib": 156.438,
+          "ms": 72.0,
+          "heap_delta_kib": 226.75,
           "settled_delta_kib": -0.188
         },
         "raid_open_1000": {
-          "ms": 85.0,
-          "heap_delta_kib": 313.188,
-          "settled_delta_kib": 0.25
-        },
-        "dropdown_open_1000": {
-          "ms": 16.0,
-          "heap_delta_kib": 2134.586,
-          "settled_delta_kib": 0.125
-        },
-        "list_refresh_1000": {
-          "ms": 17.0,
-          "heap_delta_kib": 265.938,
-          "settled_delta_kib": 0.062
-        },
-        "theme_100": {
-          "ms": 527.0,
-          "heap_delta_kib": 5520.625,
-          "settled_delta_kib": 0.562
-        },
-        "mixed_1000": {
-          "ms": 202.0,
-          "heap_delta_kib": 2869.211,
-          "settled_delta_kib": 0.25
-        }
-      },
-      "resources": {
-        "objects": 2517.0,
-        "textures": 1531.0,
-        "fonts": 392.0,
-        "hooks": 655.0,
-        "settled_growth_kib": 0.141
-      }
-    },
-    {
-      "theme": "classic",
-      "mode": "native",
-      "trial": 0,
-      "metrics": {
-        "first_options_1": {
-          "ms": 2.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "options_open_1000": {
-          "ms": 2.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": -0.188
-        },
-        "raid_open_1000": {
-          "ms": 1.0,
-          "heap_delta_kib": 0.25,
-          "settled_delta_kib": 0.062
-        },
-        "dropdown_open_1000": {
-          "ms": 5.0,
-          "heap_delta_kib": 2056.273,
-          "settled_delta_kib": 0.062
-        },
-        "list_refresh_1000": {
-          "ms": 21.0,
-          "heap_delta_kib": 266.0,
-          "settled_delta_kib": 0.125
-        },
-        "theme_100": {
-          "ms": 0.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": -0.062
-        },
-        "mixed_1000": {
-          "ms": 37.0,
-          "heap_delta_kib": 2322.023,
-          "settled_delta_kib": 0.125
-        }
-      },
-      "resources": {
-        "objects": 2020.0,
-        "textures": 1240.0,
-        "fonts": 387.0,
-        "hooks": 496.0,
-        "settled_growth_kib": -0.047
-      }
-    },
-    {
-      "theme": "classic",
-      "mode": "skin",
-      "trial": 0,
-      "metrics": {
-        "activation_1": {
-          "ms": 0.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "first_options_1": {
-          "ms": 6.0,
-          "heap_delta_kib": 0.0,
-          "settled_delta_kib": 0.0
-        },
-        "options_open_1000": {
-          "ms": 47.0,
-          "heap_delta_kib": 156.438,
-          "settled_delta_kib": -0.188
-        },
-        "raid_open_1000": {
-          "ms": 93.0,
-          "heap_delta_kib": 313.188,
+          "ms": 141.0,
+          "heap_delta_kib": 453.812,
           "settled_delta_kib": 0.25
         },
         "dropdown_open_1000": {
@@ -839,27 +450,1439 @@
           "settled_delta_kib": 0.125
         },
         "list_refresh_1000": {
-          "ms": 18.0,
-          "heap_delta_kib": 265.938,
-          "settled_delta_kib": 0.062
+          "ms": 359.0,
+          "heap_delta_kib": 4230.094,
+          "settled_delta_kib": 0.375
+        },
+        "player_refresh_1000": {
+          "ms": 295.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 836.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 232.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 78.25,
+          "settled_delta_kib": -0.125
         },
         "theme_100": {
-          "ms": 542.0,
-          "heap_delta_kib": 5520.625,
+          "ms": 779.0,
+          "heap_delta_kib": 8407.031,
           "settled_delta_kib": 0.562
         },
-        "mixed_1000": {
-          "ms": 212.0,
-          "heap_delta_kib": 2869.211,
+        "mixed_5000": {
+          "ms": 2746.0,
+          "heap_delta_kib": 35203.32,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3406.0,
+        "textures": 2127.0,
+        "fonts": 531.0,
+        "hooks": 1006.0,
+        "settled_growth_kib": 0.422
+      }
+    },
+    {
+      "theme": "original",
+      "mode": "native",
+      "trial": 1,
+      "metrics": {
+        "first_options_1": {
+          "ms": 3.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 8.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 2.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.25
+        },
+        "raid_open_1000": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.25,
+          "settled_delta_kib": 0.062
+        },
+        "dropdown_open_1000": {
+          "ms": 6.0,
+          "heap_delta_kib": 2056.273,
+          "settled_delta_kib": 0.062
+        },
+        "list_refresh_1000": {
+          "ms": 305.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.438
+        },
+        "player_refresh_1000": {
+          "ms": 300.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 833.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 247.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.188
+        },
+        "theme_100": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.062
+        },
+        "mixed_5000": {
+          "ms": 1639.0,
+          "heap_delta_kib": 31414.195,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3101.0,
+        "textures": 1888.0,
+        "fonts": 525.0,
+        "hooks": 952.0,
+        "settled_growth_kib": 0.109
+      }
+    },
+    {
+      "theme": "original",
+      "mode": "initial",
+      "trial": 1,
+      "metrics": {
+        "activation_1": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_options_1": {
+          "ms": 10.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 15.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 66.0,
+          "heap_delta_kib": 226.75,
+          "settled_delta_kib": -0.188
+        },
+        "raid_open_1000": {
+          "ms": 138.0,
+          "heap_delta_kib": 453.812,
+          "settled_delta_kib": 0.25
+        },
+        "dropdown_open_1000": {
+          "ms": 18.0,
+          "heap_delta_kib": 2134.586,
+          "settled_delta_kib": 0.125
+        },
+        "list_refresh_1000": {
+          "ms": 306.0,
+          "heap_delta_kib": 4230.094,
+          "settled_delta_kib": 0.375
+        },
+        "player_refresh_1000": {
+          "ms": 324.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 853.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 237.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.188
+        },
+        "theme_100": {
+          "ms": 640.0,
+          "heap_delta_kib": 6283.594,
+          "settled_delta_kib": 0.562
+        },
+        "mixed_5000": {
+          "ms": 2646.0,
+          "heap_delta_kib": 35203.32,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3660.0,
+        "textures": 2215.0,
+        "fonts": 531.0,
+        "hooks": 992.0,
+        "settled_growth_kib": 0.422
+      }
+    },
+    {
+      "theme": "original",
+      "mode": "skin",
+      "trial": 1,
+      "metrics": {
+        "activation_1": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_options_1": {
+          "ms": 6.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 15.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 73.0,
+          "heap_delta_kib": 226.75,
+          "settled_delta_kib": -0.188
+        },
+        "raid_open_1000": {
+          "ms": 145.0,
+          "heap_delta_kib": 453.812,
+          "settled_delta_kib": 0.25
+        },
+        "dropdown_open_1000": {
+          "ms": 19.0,
+          "heap_delta_kib": 2134.586,
+          "settled_delta_kib": 0.125
+        },
+        "list_refresh_1000": {
+          "ms": 309.0,
+          "heap_delta_kib": 4230.094,
+          "settled_delta_kib": 0.375
+        },
+        "player_refresh_1000": {
+          "ms": 370.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 903.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 264.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 78.25,
+          "settled_delta_kib": -0.125
+        },
+        "theme_100": {
+          "ms": 847.0,
+          "heap_delta_kib": 8407.031,
+          "settled_delta_kib": 0.562
+        },
+        "mixed_5000": {
+          "ms": 2856.0,
+          "heap_delta_kib": 35203.32,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3406.0,
+        "textures": 2127.0,
+        "fonts": 531.0,
+        "hooks": 1006.0,
+        "settled_growth_kib": 0.422
+      }
+    },
+    {
+      "theme": "original",
+      "mode": "native",
+      "trial": 2,
+      "metrics": {
+        "first_options_1": {
+          "ms": 2.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 8.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.25
+        },
+        "raid_open_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 0.25,
+          "settled_delta_kib": 0.062
+        },
+        "dropdown_open_1000": {
+          "ms": 5.0,
+          "heap_delta_kib": 2056.273,
+          "settled_delta_kib": 0.062
+        },
+        "list_refresh_1000": {
+          "ms": 309.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.438
+        },
+        "player_refresh_1000": {
+          "ms": 321.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 883.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 237.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.188
+        },
+        "theme_100": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.062
+        },
+        "mixed_5000": {
+          "ms": 1554.0,
+          "heap_delta_kib": 31414.195,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3101.0,
+        "textures": 1888.0,
+        "fonts": 525.0,
+        "hooks": 952.0,
+        "settled_growth_kib": 0.109
+      }
+    },
+    {
+      "theme": "original",
+      "mode": "initial",
+      "trial": 2,
+      "metrics": {
+        "activation_1": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_options_1": {
+          "ms": 12.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 13.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 62.0,
+          "heap_delta_kib": 226.75,
+          "settled_delta_kib": -0.188
+        },
+        "raid_open_1000": {
+          "ms": 136.0,
+          "heap_delta_kib": 453.812,
+          "settled_delta_kib": 0.25
+        },
+        "dropdown_open_1000": {
+          "ms": 19.0,
+          "heap_delta_kib": 2134.586,
+          "settled_delta_kib": 0.125
+        },
+        "list_refresh_1000": {
+          "ms": 319.0,
+          "heap_delta_kib": 4230.094,
+          "settled_delta_kib": 0.375
+        },
+        "player_refresh_1000": {
+          "ms": 312.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 870.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 233.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.188
+        },
+        "theme_100": {
+          "ms": 667.0,
+          "heap_delta_kib": 6283.594,
+          "settled_delta_kib": 0.562
+        },
+        "mixed_5000": {
+          "ms": 2808.0,
+          "heap_delta_kib": 35203.32,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3660.0,
+        "textures": 2215.0,
+        "fonts": 531.0,
+        "hooks": 992.0,
+        "settled_growth_kib": 0.422
+      }
+    },
+    {
+      "theme": "original",
+      "mode": "skin",
+      "trial": 2,
+      "metrics": {
+        "activation_1": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_options_1": {
+          "ms": 6.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 17.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 79.0,
+          "heap_delta_kib": 226.75,
+          "settled_delta_kib": -0.188
+        },
+        "raid_open_1000": {
+          "ms": 154.0,
+          "heap_delta_kib": 453.812,
+          "settled_delta_kib": 0.25
+        },
+        "dropdown_open_1000": {
+          "ms": 23.0,
+          "heap_delta_kib": 2134.586,
+          "settled_delta_kib": 0.125
+        },
+        "list_refresh_1000": {
+          "ms": 286.0,
+          "heap_delta_kib": 4230.094,
+          "settled_delta_kib": 0.375
+        },
+        "player_refresh_1000": {
+          "ms": 327.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 882.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 258.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 78.25,
+          "settled_delta_kib": -0.125
+        },
+        "theme_100": {
+          "ms": 850.0,
+          "heap_delta_kib": 8407.031,
+          "settled_delta_kib": 0.562
+        },
+        "mixed_5000": {
+          "ms": 2884.0,
+          "heap_delta_kib": 35203.32,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3406.0,
+        "textures": 2127.0,
+        "fonts": 531.0,
+        "hooks": 1006.0,
+        "settled_growth_kib": 0.422
+      }
+    },
+    {
+      "theme": "original",
+      "mode": "native",
+      "trial": 3,
+      "metrics": {
+        "first_options_1": {
+          "ms": 3.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 7.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.25
+        },
+        "raid_open_1000": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.25,
+          "settled_delta_kib": 0.062
+        },
+        "dropdown_open_1000": {
+          "ms": 7.0,
+          "heap_delta_kib": 2056.273,
+          "settled_delta_kib": 0.062
+        },
+        "list_refresh_1000": {
+          "ms": 314.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.438
+        },
+        "player_refresh_1000": {
+          "ms": 295.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 937.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 242.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.188
+        },
+        "theme_100": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.062
+        },
+        "mixed_5000": {
+          "ms": 1605.0,
+          "heap_delta_kib": 31414.195,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3101.0,
+        "textures": 1888.0,
+        "fonts": 525.0,
+        "hooks": 952.0,
+        "settled_growth_kib": 0.109
+      }
+    },
+    {
+      "theme": "original",
+      "mode": "initial",
+      "trial": 3,
+      "metrics": {
+        "activation_1": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_options_1": {
+          "ms": 6.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 15.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 67.0,
+          "heap_delta_kib": 226.75,
+          "settled_delta_kib": -0.188
+        },
+        "raid_open_1000": {
+          "ms": 147.0,
+          "heap_delta_kib": 453.812,
+          "settled_delta_kib": 0.25
+        },
+        "dropdown_open_1000": {
+          "ms": 20.0,
+          "heap_delta_kib": 2134.586,
+          "settled_delta_kib": 0.125
+        },
+        "list_refresh_1000": {
+          "ms": 312.0,
+          "heap_delta_kib": 4230.094,
+          "settled_delta_kib": 0.375
+        },
+        "player_refresh_1000": {
+          "ms": 311.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 856.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 243.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.188
+        },
+        "theme_100": {
+          "ms": 655.0,
+          "heap_delta_kib": 6283.594,
+          "settled_delta_kib": 0.562
+        },
+        "mixed_5000": {
+          "ms": 2788.0,
+          "heap_delta_kib": 35203.32,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3660.0,
+        "textures": 2215.0,
+        "fonts": 531.0,
+        "hooks": 992.0,
+        "settled_growth_kib": 0.422
+      }
+    },
+    {
+      "theme": "original",
+      "mode": "skin",
+      "trial": 3,
+      "metrics": {
+        "activation_1": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_options_1": {
+          "ms": 9.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 18.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 79.0,
+          "heap_delta_kib": 226.75,
+          "settled_delta_kib": -0.188
+        },
+        "raid_open_1000": {
+          "ms": 157.0,
+          "heap_delta_kib": 453.812,
+          "settled_delta_kib": 0.25
+        },
+        "dropdown_open_1000": {
+          "ms": 22.0,
+          "heap_delta_kib": 2134.586,
+          "settled_delta_kib": 0.125
+        },
+        "list_refresh_1000": {
+          "ms": 319.0,
+          "heap_delta_kib": 4230.094,
+          "settled_delta_kib": 0.375
+        },
+        "player_refresh_1000": {
+          "ms": 319.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 875.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 260.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 78.25,
+          "settled_delta_kib": -0.125
+        },
+        "theme_100": {
+          "ms": 805.0,
+          "heap_delta_kib": 8407.031,
+          "settled_delta_kib": 0.562
+        },
+        "mixed_5000": {
+          "ms": 2745.0,
+          "heap_delta_kib": 35203.32,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3406.0,
+        "textures": 2127.0,
+        "fonts": 531.0,
+        "hooks": 1006.0,
+        "settled_growth_kib": 0.422
+      }
+    },
+    {
+      "theme": "original",
+      "mode": "native",
+      "trial": 4,
+      "metrics": {
+        "first_options_1": {
+          "ms": 3.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 8.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 2.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.25
+        },
+        "raid_open_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 0.25,
+          "settled_delta_kib": 0.062
+        },
+        "dropdown_open_1000": {
+          "ms": 6.0,
+          "heap_delta_kib": 2056.273,
+          "settled_delta_kib": 0.062
+        },
+        "list_refresh_1000": {
+          "ms": 318.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.438
+        },
+        "player_refresh_1000": {
+          "ms": 304.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 892.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 266.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.188
+        },
+        "theme_100": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.062
+        },
+        "mixed_5000": {
+          "ms": 1659.0,
+          "heap_delta_kib": 31414.195,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3101.0,
+        "textures": 1888.0,
+        "fonts": 525.0,
+        "hooks": 952.0,
+        "settled_growth_kib": 0.109
+      }
+    },
+    {
+      "theme": "original",
+      "mode": "initial",
+      "trial": 4,
+      "metrics": {
+        "activation_1": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_options_1": {
+          "ms": 7.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 13.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 58.0,
+          "heap_delta_kib": 226.75,
+          "settled_delta_kib": -0.188
+        },
+        "raid_open_1000": {
+          "ms": 118.0,
+          "heap_delta_kib": 453.812,
+          "settled_delta_kib": 0.25
+        },
+        "dropdown_open_1000": {
+          "ms": 18.0,
+          "heap_delta_kib": 2134.586,
+          "settled_delta_kib": 0.125
+        },
+        "list_refresh_1000": {
+          "ms": 282.0,
+          "heap_delta_kib": 4230.094,
+          "settled_delta_kib": 0.375
+        },
+        "player_refresh_1000": {
+          "ms": 303.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 906.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 240.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.188
+        },
+        "theme_100": {
+          "ms": 633.0,
+          "heap_delta_kib": 6283.594,
+          "settled_delta_kib": 0.562
+        },
+        "mixed_5000": {
+          "ms": 2673.0,
+          "heap_delta_kib": 35203.32,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3660.0,
+        "textures": 2215.0,
+        "fonts": 531.0,
+        "hooks": 992.0,
+        "settled_growth_kib": 0.422
+      }
+    },
+    {
+      "theme": "original",
+      "mode": "skin",
+      "trial": 4,
+      "metrics": {
+        "activation_1": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_options_1": {
+          "ms": 6.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 16.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 71.0,
+          "heap_delta_kib": 226.75,
+          "settled_delta_kib": -0.188
+        },
+        "raid_open_1000": {
+          "ms": 138.0,
+          "heap_delta_kib": 453.812,
+          "settled_delta_kib": 0.25
+        },
+        "dropdown_open_1000": {
+          "ms": 18.0,
+          "heap_delta_kib": 2134.586,
+          "settled_delta_kib": 0.125
+        },
+        "list_refresh_1000": {
+          "ms": 312.0,
+          "heap_delta_kib": 4230.094,
+          "settled_delta_kib": 0.375
+        },
+        "player_refresh_1000": {
+          "ms": 298.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 857.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 233.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 78.25,
+          "settled_delta_kib": -0.125
+        },
+        "theme_100": {
+          "ms": 820.0,
+          "heap_delta_kib": 8407.031,
+          "settled_delta_kib": 0.562
+        },
+        "mixed_5000": {
+          "ms": 2792.0,
+          "heap_delta_kib": 35203.32,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3406.0,
+        "textures": 2127.0,
+        "fonts": 531.0,
+        "hooks": 1006.0,
+        "settled_growth_kib": 0.422
+      }
+    },
+    {
+      "theme": "dark",
+      "mode": "native",
+      "trial": 0,
+      "metrics": {
+        "first_options_1": {
+          "ms": 2.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 11.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 3.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.25
+        },
+        "raid_open_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 0.25,
+          "settled_delta_kib": 0.062
+        },
+        "dropdown_open_1000": {
+          "ms": 6.0,
+          "heap_delta_kib": 2056.273,
+          "settled_delta_kib": 0.062
+        },
+        "list_refresh_1000": {
+          "ms": 309.0,
+          "heap_delta_kib": 4227.25,
+          "settled_delta_kib": 0.312
+        },
+        "player_refresh_1000": {
+          "ms": 286.0,
+          "heap_delta_kib": 4227.125,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 876.0,
+          "heap_delta_kib": 4258.497,
+          "settled_delta_kib": 31.524
+        },
+        "filter_1000": {
+          "ms": 236.0,
+          "heap_delta_kib": 5578.562,
+          "settled_delta_kib": 0.617
+        },
+        "navigation_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.188
+        },
+        "theme_100": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.062
+        },
+        "mixed_5000": {
+          "ms": 1552.0,
+          "heap_delta_kib": 31411.352,
           "settled_delta_kib": 0.25
         }
       },
       "resources": {
-        "objects": 2517.0,
-        "textures": 1531.0,
-        "fonts": 392.0,
-        "hooks": 529.0,
-        "settled_growth_kib": 0.141
+        "objects": 3101.0,
+        "textures": 1888.0,
+        "fonts": 525.0,
+        "hooks": 952.0,
+        "settled_growth_kib": -0.172
+      }
+    },
+    {
+      "theme": "dark",
+      "mode": "initial",
+      "trial": 0,
+      "metrics": {
+        "activation_1": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_options_1": {
+          "ms": 6.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 17.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 83.0,
+          "heap_delta_kib": 226.75,
+          "settled_delta_kib": -0.188
+        },
+        "raid_open_1000": {
+          "ms": 125.0,
+          "heap_delta_kib": 453.812,
+          "settled_delta_kib": 0.25
+        },
+        "dropdown_open_1000": {
+          "ms": 19.0,
+          "heap_delta_kib": 2134.586,
+          "settled_delta_kib": 0.125
+        },
+        "list_refresh_1000": {
+          "ms": 314.0,
+          "heap_delta_kib": 4230.094,
+          "settled_delta_kib": 0.375
+        },
+        "player_refresh_1000": {
+          "ms": 293.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 827.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 243.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.188
+        },
+        "theme_100": {
+          "ms": 635.0,
+          "heap_delta_kib": 6283.594,
+          "settled_delta_kib": 0.562
+        },
+        "mixed_5000": {
+          "ms": 2696.0,
+          "heap_delta_kib": 35203.32,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3660.0,
+        "textures": 2215.0,
+        "fonts": 531.0,
+        "hooks": 992.0,
+        "settled_growth_kib": 0.422
+      }
+    },
+    {
+      "theme": "dark",
+      "mode": "skin",
+      "trial": 0,
+      "metrics": {
+        "activation_1": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_options_1": {
+          "ms": 6.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 15.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 68.0,
+          "heap_delta_kib": 226.75,
+          "settled_delta_kib": -0.188
+        },
+        "raid_open_1000": {
+          "ms": 140.0,
+          "heap_delta_kib": 453.812,
+          "settled_delta_kib": 0.25
+        },
+        "dropdown_open_1000": {
+          "ms": 17.0,
+          "heap_delta_kib": 2134.586,
+          "settled_delta_kib": 0.125
+        },
+        "list_refresh_1000": {
+          "ms": 302.0,
+          "heap_delta_kib": 4230.094,
+          "settled_delta_kib": 0.375
+        },
+        "player_refresh_1000": {
+          "ms": 326.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 910.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 257.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 78.25,
+          "settled_delta_kib": -0.125
+        },
+        "theme_100": {
+          "ms": 791.0,
+          "heap_delta_kib": 8407.031,
+          "settled_delta_kib": 0.562
+        },
+        "mixed_5000": {
+          "ms": 2801.0,
+          "heap_delta_kib": 35203.32,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3406.0,
+        "textures": 2127.0,
+        "fonts": 531.0,
+        "hooks": 1006.0,
+        "settled_growth_kib": 0.422
+      }
+    },
+    {
+      "theme": "classic",
+      "mode": "native",
+      "trial": 0,
+      "metrics": {
+        "first_options_1": {
+          "ms": 1.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 8.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.25
+        },
+        "raid_open_1000": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.25,
+          "settled_delta_kib": 0.062
+        },
+        "dropdown_open_1000": {
+          "ms": 4.0,
+          "heap_delta_kib": 2056.273,
+          "settled_delta_kib": 0.062
+        },
+        "list_refresh_1000": {
+          "ms": 312.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.438
+        },
+        "player_refresh_1000": {
+          "ms": 312.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 860.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 236.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.188
+        },
+        "theme_100": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.062
+        },
+        "mixed_5000": {
+          "ms": 1652.0,
+          "heap_delta_kib": 31414.195,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3101.0,
+        "textures": 1888.0,
+        "fonts": 525.0,
+        "hooks": 817.0,
+        "settled_growth_kib": 0.109
+      }
+    },
+    {
+      "theme": "classic",
+      "mode": "initial",
+      "trial": 0,
+      "metrics": {
+        "activation_1": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_options_1": {
+          "ms": 6.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 14.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 63.0,
+          "heap_delta_kib": 226.75,
+          "settled_delta_kib": -0.188
+        },
+        "raid_open_1000": {
+          "ms": 128.0,
+          "heap_delta_kib": 453.812,
+          "settled_delta_kib": 0.25
+        },
+        "dropdown_open_1000": {
+          "ms": 19.0,
+          "heap_delta_kib": 2134.586,
+          "settled_delta_kib": 0.125
+        },
+        "list_refresh_1000": {
+          "ms": 314.0,
+          "heap_delta_kib": 4230.094,
+          "settled_delta_kib": 0.375
+        },
+        "player_refresh_1000": {
+          "ms": 313.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 923.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 250.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": -0.188
+        },
+        "theme_100": {
+          "ms": 596.0,
+          "heap_delta_kib": 6283.594,
+          "settled_delta_kib": 0.562
+        },
+        "mixed_5000": {
+          "ms": 2653.0,
+          "heap_delta_kib": 35203.32,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3660.0,
+        "textures": 2215.0,
+        "fonts": 531.0,
+        "hooks": 857.0,
+        "settled_growth_kib": 0.422
+      }
+    },
+    {
+      "theme": "classic",
+      "mode": "skin",
+      "trial": 0,
+      "metrics": {
+        "activation_1": {
+          "ms": 0.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_options_1": {
+          "ms": 5.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "first_browse_assembly_1": {
+          "ms": 16.0,
+          "heap_delta_kib": 0.0,
+          "settled_delta_kib": 0.0
+        },
+        "options_open_1000": {
+          "ms": 71.0,
+          "heap_delta_kib": 226.75,
+          "settled_delta_kib": -0.188
+        },
+        "raid_open_1000": {
+          "ms": 147.0,
+          "heap_delta_kib": 453.812,
+          "settled_delta_kib": 0.25
+        },
+        "dropdown_open_1000": {
+          "ms": 17.0,
+          "heap_delta_kib": 2134.586,
+          "settled_delta_kib": 0.125
+        },
+        "list_refresh_1000": {
+          "ms": 294.0,
+          "heap_delta_kib": 4230.094,
+          "settled_delta_kib": 0.375
+        },
+        "player_refresh_1000": {
+          "ms": 290.0,
+          "heap_delta_kib": 4230.156,
+          "settled_delta_kib": 0.188
+        },
+        "large_refresh_1000": {
+          "ms": 837.0,
+          "heap_delta_kib": 4261.528,
+          "settled_delta_kib": 31.556
+        },
+        "filter_1000": {
+          "ms": 252.0,
+          "heap_delta_kib": 5581.5,
+          "settled_delta_kib": 0.742
+        },
+        "navigation_1000": {
+          "ms": 1.0,
+          "heap_delta_kib": 78.25,
+          "settled_delta_kib": -0.125
+        },
+        "theme_100": {
+          "ms": 829.0,
+          "heap_delta_kib": 8407.031,
+          "settled_delta_kib": 0.562
+        },
+        "mixed_5000": {
+          "ms": 2738.0,
+          "heap_delta_kib": 35203.32,
+          "settled_delta_kib": 0.531
+        }
+      },
+      "resources": {
+        "objects": 3406.0,
+        "textures": 2127.0,
+        "fonts": 531.0,
+        "hooks": 871.0,
+        "settled_growth_kib": 0.422
       }
     }
   ]

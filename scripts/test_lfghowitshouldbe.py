@@ -18,6 +18,9 @@ SHA = "f3cefed7fbc601d458c67c4b4af84961373ca6bbd4f35220bd1b89f5b4812d7c"
 EUI_REV = "c31cfb9c0ef6f61a4b99bcc5a0878ab799f6d37a"
 EUI_SHA = "6341576b5c15db645b9b5b7c5620bb92284f34bbe213521c9a62b127ba475939"
 EUI_URL = f"https://raw.githubusercontent.com/EllesmereGaming/EllesmereUI/{EUI_REV}/EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua"
+INITIAL_REV = "f92eeb12912a1fd690d7b1bab54ec8794b0343cc"
+INITIAL_SHA = "f0610976a5e9da4534dd15532026278ff7a99e361b7069e76869d13127c418fc"
+INITIAL_URL = f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{INITIAL_REV}/EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
 ROOT = Path(__file__).resolve().parents[1]
 
 def worker():
@@ -51,6 +54,7 @@ def main():
     parser.add_argument("--archive", type=Path)
     parser.add_argument("--trials", type=int, default=5)
     parser.add_argument("--eui-engine", type=Path)
+    parser.add_argument("--initial-adapter", type=Path)
     parser.add_argument("--worker", action="store_true")
     args = parser.parse_args()
     if args.worker:
@@ -63,6 +67,10 @@ def main():
     assert hashlib.sha256(data).hexdigest() == SHA, "Authoritative attachment changed"
     engine = args.eui_engine.read_bytes() if args.eui_engine else urllib.request.urlopen(EUI_URL, timeout=90).read()
     assert hashlib.sha256(engine).hexdigest() == EUI_SHA, "Pinned public EUI source changed"
+    initial_data=args.initial_adapter.read_bytes() if args.initial_adapter else urllib.request.urlopen(INITIAL_URL,timeout=90).read()
+    assert hashlib.sha256(initial_data).hexdigest()==INITIAL_SHA, "Initial adapter pin changed"
+    candidate_path=ROOT/"EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
+    candidate_hash=hashlib.sha256(candidate_path.read_bytes()).hexdigest()
     with tempfile.TemporaryDirectory(prefix="lfghisb-", dir=out) as directory:
         archive = Path(directory) / "source.zip"
         archive.write_bytes(data)
@@ -72,18 +80,20 @@ def main():
                 assert target.is_relative_to(Path(directory).resolve()), "Unsafe source ZIP path"
             z.extractall(directory)
         source = Path(directory) / "LFG - How It Should Be"
+        initial=Path(directory)/"initial.lua"
+        initial.write_bytes(initial_data)
         # Execute exact public primitive bodies, with lower renderer services isolated.
         # This is not a full client/window engine or proof of rendering.
         bodies = []
-        for name in ("Panel", "EditBox", "Checkbox"):
+        for name in ("Panel", "EditBox", "Checkbox", "Dropdown"):
             match = re.search(r"^function WSkin\." + name + r"\(.*?^end\s*$",
                               engine.decode("utf-8-sig"), re.M | re.S)
             assert match, name
             bodies.append(match.group())
         primitives = Path(directory) / "primitives.lua"
         primitives.write_text("""
-local WSkin={}
-local Theme={bgR=.06,bgG=.06,bgB=.06,bgA=1,accR=.8,accG=.3,accB=.2}
+local WSkin={White=function(f)f:SetTextColor(1,1,1)end}
+local Theme={bgR=.08,bgG=.08,bgB=.08,bgA=.92,accR=.8,accG=.3,accB=.2}
 local data=setmetatable({},{__mode="k"})
 local function GetFFD(f)if not data[f]then data[f]={}end;return data[f]end
 local function Register()end
@@ -108,10 +118,12 @@ end
         results = []
         for theme in ("original", "dark", "classic"):
             for trial in range(args.trials if theme == "original" else 1):
-                for mode in ("native", "skin"):
+                for mode in ("native", "initial", "skin"):
                     env = dict(os.environ, LFGHISB_SOURCE=str(source), LFGHISB_THEME=theme,
                                LFGHISB_EUI_PRIMITIVES=str(primitives),
                                LFGHISB_NATIVE="1" if mode == "native" else "0")
+                    if mode=="initial":
+                        env.update(LFGHISB_ADAPTER=str(initial),LFGHISB_INITIAL="1")
                     run = subprocess.run([sys.executable, __file__, "--worker"], env=env,
                                          capture_output=True, text=True, timeout=180, cwd=ROOT)
                     logname = f"{theme}-{mode}-{trial}.log"
@@ -138,8 +150,15 @@ end
                               capture_output=True, text=True, timeout=180, cwd=ROOT)
         (out / "late-activation.log").write_text(late.stdout + late.stderr, encoding="utf-8")
         assert late.returncode == 0, late.stdout + late.stderr
+        negative_env=dict(env,LFGHISB_ADAPTER=str(initial))
+        negative_env.pop("LFGHISB_INITIAL",None)
+        negative=subprocess.run([sys.executable,__file__,"--worker"],env=negative_env,
+                                capture_output=True,text=True,timeout=180,cwd=ROOT)
+        (out/"negative-initial.log").write_text(negative.stdout+negative.stderr,encoding="utf-8")
+        assert negative.returncode!=0 and "opaque cover must remain on raised panel" in negative.stderr
+        print("PASS negative regression: initial f92eeb1 fails raised-cover invariant; candidate passes")
         summary = {}
-        for mode in ("native", "skin"):
+        for mode in ("native", "initial", "skin"):
             rows = [r for r in results if r["theme"] == "original" and r["mode"] == mode]
             summary[mode] = {}
             for name in rows[0]["metrics"]:
@@ -147,10 +166,13 @@ end
                 summary[mode][name] = dict(median_ms=statistics.median(values), min_ms=min(values),
                                           max_ms=max(values))
         report = dict(source_url=URL, archive_sha256=SHA, source_files=files,
+                      candidate_adapter_sha256=candidate_hash,
                       eui_revision=EUI_REV, eui_engine_sha256=EUI_SHA,
+                      initial_revision=INITIAL_REV, initial_adapter_sha256=INITIAL_SHA,
                       methodology="Fresh Lua 5.4 states; actual owned constructors/data methods; isolated native and public styling APIs; hosted CPU, not rendering/FPS/taint.",
                       summary=summary, trials=results)
         (out / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        assert hashlib.sha256(candidate_path.read_bytes()).hexdigest()==candidate_hash, "Adapter changed during matched trials"
         print(json.dumps(summary, indent=2))
         print("PASS exact source, three native themes, matched trials and bounded resources")
 

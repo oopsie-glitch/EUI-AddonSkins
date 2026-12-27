@@ -52,10 +52,19 @@ function methods:SetPoint(...)
  for i,p in ipairs(self.points)do if p[1]==point then self.points[i]={...};Changed();return end end
  self.points[#self.points+1]={...};Changed()
 end
-function methods:GetPoint(i)return table.unpack(self.points[i or 1]or{})end
+function methods:GetPoint(i)
+ local p=self.points[i or 1]or{}
+ if type(p[2])=="number"then return p[1],self.parent,p[1],p[2],p[3]end
+ if type(p[3])=="number"then return p[1],p[2],p[1],p[3],p[4]end
+ return table.unpack(p)
+end
 function methods:GetNumPoints()return #self.points end
 function methods:ClearAllPoints()self.points={};Changed()end
-function methods:SetAllPoints(f)self.anchor=f;Changed()end
+function methods:SetAllPoints(f)
+ self.anchor=f or self.parent
+ self.points={{"TOPLEFT",self.anchor,"TOPLEFT",0,0},{"BOTTOMRIGHT",self.anchor,"BOTTOMRIGHT",0,0}}
+ Changed()
+end
 function methods:SetSize(w,h)self.w,self.h=w,h;Changed()end
 function methods:SetWidth(w)self.w=w;Changed()end
 function methods:SetHeight(h)self.h=h;Changed()end
@@ -178,12 +187,17 @@ local function Object(kind,name,parent)
  if parent then o:SetParent(parent)end
  return o
 end
-function methods:CreateTexture(name,layer)
- local o=Object("Texture",name);o.parent=self;o.layer=layer;o.alpha=1;self.regions[#self.regions+1]=o;textures=textures+1;return o
+function methods:CreateTexture(name,layer,template,sublevel)
+ local o=Object("Texture",name);o.parent=self;o.layer=layer;o.sublevel=sublevel;o.alpha=1;self.regions[#self.regions+1]=o;textures=textures+1;return o
 end
 function methods:CreateFontString(name,layer,font)
  local o=Object("FontString",name);o.parent=self;o.layer=layer;o.fontobject=font;self.regions[#self.regions+1]=o;fonts=fonts+1;return o
 end
+function methods:CreateAnimationGroup()return Object("AnimationGroup")end
+function methods:CreateAnimation(kind)return Object(kind)end
+function methods:Play()self.playing=true end
+function methods:Stop()self.playing=false end
+function methods:IsPlaying()return self.playing==true end
 for _,kind in ipairs({"Normal","Pushed","Disabled","Highlight","Checked"})do
  methods["Set"..kind.."Texture"]=function(self,v)if not self[kind]then self[kind]=self:CreateTexture()end;self[kind]:SetTexture(v)end
  methods["Get"..kind.."Texture"]=function(self)return self[kind]end
@@ -193,6 +207,14 @@ local uid=0
 New=function(kind,name,parent,template)
  uid=uid+1
  local f=Object(kind,name,parent)
+ if template=="GlowBoxTemplate"then
+  f.BG=f:CreateTexture(nil,"BACKGROUND")
+  for _,p in ipairs({"TopLeft","TopRight","BottomLeft","BottomRight","Top","Bottom","Left","Right"})do
+   f["Glow"..p]=f:CreateTexture(nil,"OVERLAY");f["Shadow"..p]=f:CreateTexture(nil,"BACKGROUND")
+  end
+ elseif template=="GlowBoxArrowTemplate"then
+  f.Arrow=f:CreateTexture(nil,"ARTWORK");f.Glow=f:CreateTexture(nil,"ARTWORK")
+ end
  if template=="UIPanelButtonTemplate"then
   f.label=f:CreateFontString()
   for _,k in ipairs({"Normal","Pushed","Disabled","Highlight"})do f["Set"..k.."Texture"](f,"native"..k)end
@@ -230,11 +252,12 @@ function methods:SetChecked(v)self.checked=v end
 function methods:GetChecked()return self.checked or false end
 function methods:GetNormalFontObject()return GameFontNormal end
 function methods:SetDrawLayer(v)self.layer=v end
-function methods:GetDrawLayer()return self.layer or "ARTWORK",0 end
+function methods:GetDrawLayer()return self.layer or "ARTWORK",self.sublevel or 0 end
 function methods:SetGradient(...)self.gradient={...}end
 function methods:GetTextInsets()return 0,0,0,0 end
 function methods:GetSpacing()return 0 end
 function methods:UpdateScrollChildRect()end
+function methods:DesaturateHierarchy(value)self.desaturation=value end
 function methods:IsMultiLine()return self.multiline or false end
 function methods:IsNumeric()return false end
 function methods:SetMultiLine(v)self.multiline=v end
@@ -255,6 +278,9 @@ GetLocale=function()return "enUS"end
 GetAvailableLocales=function()return "enUS","deDE","frFR"end
 GetCVar=function()return "0"end;GetCVarBool=function()return false end;SetCVar=function()end
 GetTime=function()return 100 end
+IsAltKeyDown=function()return false end
+IsShiftKeyDown=function()return false end
+IsControlKeyDown=function()return false end
 GetCurrentRegion=function()return 1 end
 UnitName=function()return "Fixture"end;UnitClass=function()return "Warrior","WARRIOR"end
 UnitLevel=function()return 60 end;UnitSex=function()return 2 end;GetNumGroupMembers=function()return 0 end
@@ -324,15 +350,31 @@ app.GetTutorialContext=function()return {}end
 Load("Gamepad.lua")
 Load("Appearance.lua")
 Load("RosterWho.lua");Load("Details.lua")
+Load("InviteContext.lua");Load("InviteLayout.lua");Load("InvitePopup.lua")
 Load("RaidCompData.lua");Load("RaidCompPlan.lua");Load("RaidCompTooltip.lua");Load("RaidComp.lua");Load("Listings.lua")
+Load("CreateListing.lua")
+Load("AutoSearch.lua")
+Load("WhatsNew.lua")
+local whatsNewEvents=MOCK.frames[#MOCK.frames]
+app.IsTutorialEnabled=function()return true end
+Load("Tutorial.lua")
 function app.CreateRoleBadge(parent,size,classRoleLayout)return app.Appearance:CreateRoleBadge(parent,size,true,classRoleLayout)end
 local looks={}
 local module
 local ns={IsEnabled=function(m)return enabled end}
 ns.RegisterModule=function(id,label,available,install)module={id=id,available=available,install=install}end
 assert(loadfile("EUIAddonSkins/Widgets.lua"))("EUIAddonSkins",ns)
-local accent=.8
+local accent,panelAlpha=.8,.92
 local S={GetAccentColor=function()return accent,.3,.2,1 end,OnLooksChanged=function(fn)looks[#looks+1]=fn end,
+ GetPanelColor=function()return .08,.08,.08,panelAlpha end,
+ Shell=function(f)f.eui=true;f.testFill=f:CreateTexture(nil,"BACKGROUND");f.testFill:SetColorTexture(.06,.055,.05,1)end,
+ Button=function(f,keep)f.euiButton=true;f.testKeepKeys=keep;f.testFill=f:CreateTexture(nil,"BACKGROUND");f.testFill:SetColorTexture(.06,.055,.05,1)end,
+ CloseButton=function(f)f.euiClose=true end,
+ Dropdown=function(f)
+  f.euiDropdown=true;f.Background:SetAlpha(0);f.Arrow:SetAlpha(0)
+  local a=f:CreateTexture(nil,"OVERLAY");a:SetAtlas("Azerite-PointingArrow");a:SetSize(14,10)
+  f.testChevron=a
+ end,
  Panel=function(f,opts)f.eui=true;f.testOptions=opts;f.testFill=f:CreateTexture(nil,"BACKGROUND");f.testFill:SetColorTexture(.06,.06,.06,1)end,
  EditBox=function(f)f.eui=true;f.testFill=f:CreateTexture(nil,"BACKGROUND");f.testFill:SetColorTexture(.03,.03,.03,1)end,
  Checkbox=function(f)
@@ -344,14 +386,14 @@ local S={GetAccentColor=function()return accent,.3,.2,1 end,OnLooksChanged=funct
 local menuPrepared,menuBound=0,0
 if os.getenv("LFGHISB_EUI_PRIMITIVES")then
  local public=assert(loadfile(os.getenv("LFGHISB_EUI_PRIMITIVES")))()
- for _,name in ipairs({"Panel","EditBox","Checkbox"})do
+ for _,name in ipairs({"Panel","EditBox","Checkbox","Dropdown"})do
   S[name]=function(f,opts)f.eui=true;public[name](f,opts)end
  end
 end
 ns.PreparePopupDescription=function(_,_,owner,desc)menuPrepared=menuPrepared+1 end
 ns.BindPopupList=function(_,_,owner,list)menuBound=menuBound+1 end
 if skin then
- assert(loadfile("EUIAddonSkins/Skins/LFGHowItShouldBe.lua"))("EUIAddonSkins",ns)
+ assert(loadfile(os.getenv("LFGHISB_ADAPTER")or"EUIAddonSkins/Skins/LFGHowItShouldBe.lua"))("EUIAddonSkins",ns)
  assert(module.available())
  if os.getenv("LFGHISB_LATE")=="1"then
   app.Options:Show("features");app.RaidComp:Build();app.RaidComp:Show()
@@ -374,11 +416,60 @@ print("PASS actual Raid Composition constructor")
 
 
 local function Label(parent,text,font)local t=parent:CreateFontString(nil,"ARTWORK",font);t:SetText(text or "");return t end
+local firstBrowse=os.clock()
 LFGParentFrame=CreateFrame("Frame","LFGParentFrame",UIParent)
 LFGBrowseFrame=CreateFrame("Frame","LFGBrowseFrame",LFGParentFrame)
 LFGListingFrame=CreateFrame("Frame","LFGListingFrame",LFGParentFrame)
 LFGWhoListFrame=CreateFrame("Frame","LFGWhoListFrame",LFGParentFrame)
+LFGParentFrame.TitleContainer=CreateFrame("Frame",nil,LFGParentFrame)
+LFGParentFrame.TitleContainer.Bg=LFGParentFrame.TitleContainer:CreateTexture(nil,"BACKGROUND")
+LFGParentFrame.TitleContainer.Bg:SetAtlas("UI-Frame-Metal")
+LFGParentFrame.CloseButton=CreateFrame("Button",nil,LFGParentFrame,"UIPanelButtonTemplate")
+for _,key in ipairs({"ListingTab","BrowsingTab","WhoListingTab"})do
+ local f=CreateFrame("Frame",nil,LFGParentFrame)
+ f.Icon=f:CreateTexture(nil,"ARTWORK");f.Icon:SetTexture("native-navigation")
+ f.SelectedTexture=f:CreateTexture(nil,"BACKGROUND");f.SelectedTexture:SetAtlas("native-gold-tab")
+ LFGParentFrame[key]=f
+end
+LFGBrowseFrame.CategoryDropdown=CreateFrame("DropdownButton",nil,LFGBrowseFrame)
+LFGBrowseFrame.ActivityDropdown=CreateFrame("DropdownButton",nil,LFGBrowseFrame)
+LFGBrowseFrame.RefreshButton=CreateFrame("Button",nil,LFGBrowseFrame,"UIPanelButtonTemplate")
+LFGBrowseFrame.OptionsButton=CreateFrame("Button",nil,LFGBrowseFrame,"UIPanelButtonTemplate")
+LFGBrowseFrame.CategoryDropdown.value=2
+LFGBrowseFrame.ActivityDropdown.selectedValues={}
+LFGBrowseFrame.ActivityDropdown.ValueSetSelected=function()end
+LFGBrowseFrame.ActivityDropdown.ValueReset=function()end
+C_LFGList.Search=function()error("external searches forbidden in source fixture")end
+LFGListingFrame.CategoryView=CreateFrame("Frame",nil,LFGListingFrame)
+LFGListingFrame.CategoryView.CategoryButtons={}
+LFGListingFrame.ActivityView=CreateFrame("Frame",nil,LFGListingFrame)
+LFGListingFrame.LockedView=CreateFrame("Frame",nil,LFGListingFrame)
+LFGListingFrame.BackButton=CreateFrame("Button",nil,LFGListingFrame,"UIPanelButtonTemplate")
+LFGListingFrame.PostButton=CreateFrame("Button",nil,LFGListingFrame,"UIPanelButtonTemplate")
+local creation=LFGListingFrame.ActivityView
+creation.PlayStyleDropdown=CreateFrame("DropdownButton",nil,creation)
+creation.VoiceChatDropdown=CreateFrame("DropdownButton",nil,creation)
+creation.LevelRangesCheckbox=CreateFrame("Frame",nil,creation)
+creation.LevelRangesCheckbox.Checkbox=CreateFrame("CheckButton",nil,creation.LevelRangesCheckbox,"UICheckButtonTemplate")
+creation.Comment=CreateFrame("Frame",nil,creation)
+creation.Comment.EditBox=CreateFrame("EditBox",nil,creation.Comment,"InputBoxTemplate")
+creation.Comment.EditBox.Instructions=creation.Comment.EditBox:CreateFontString()
+LFGWhoListFrame.EditBox=CreateFrame("EditBox",nil,LFGWhoListFrame,"InputBoxTemplate")
+LFGWhoListFrame.FilterDropdown=CreateFrame("DropdownButton",nil,LFGWhoListFrame)
 local panel=CreateFrame("Frame",nil,LFGBrowseFrame);panel:SetFrameLevel(12)
+panel.tutorialFilterTray=CreateFrame("Frame",nil,panel)
+panel.tutorialFilterTray:CreateTexture(nil,"BACKGROUND"):SetColorTexture(.24,.195,.14,1)
+panel.whispersButton=app.CreateWhisperPanelButton(panel,Label)
+local unreadGlow=panel.whispersButton:CreateTexture(nil,"BACKGROUND",nil,-1)
+unreadGlow:SetTexture("Interface\\AddOns\\LFG - How It Should Be\\WhispersGlow.tga")
+unreadGlow:SetAllPoints(panel.whispersButton)
+panel.raidButton=CreateFrame("Frame",nil,LFGParentFrame)
+panel.raidButton.Icon=panel.raidButton:CreateTexture(nil,"ARTWORK")
+panel.raidButton.Icon:SetTexture("native-raid-icon")
+local nativeBacking=panel:CreateTexture(nil,"BACKGROUND")
+nativeBacking:SetColorTexture(.1,.081,.067,1)
+local buriedNative=CreateFrame("Frame",nil,LFGBrowseFrame);buriedNative:SetFrameLevel(11)
+buriedNative:CreateFontString():SetText("Native results behind owned panel")
 local body=CreateFrame("Frame",nil,panel)
 local function Pane(title)
  return app.CreateListingPane(body,{title=title,label=Label,classColor=function()return .2,.8,.4 end,
@@ -386,16 +477,24 @@ local function Pane(title)
   actionsAvailable=function()return false end,onSelect=function()return "selected" end,roles={{key="TANK",icon="tank"},{key="HEALER",icon="heal"},{key="DAMAGER",icon="dps"}}})
 end
 panel.groups=Pane("Groups");panel.players=Pane("Players")
-app.GetTutorialContext=function()return {panel=panel}end
+for _,pane in ipairs({panel.groups,panel.players})do
+ pane:SetSize(800,600)
+ local fn=pane:GetScript("OnSizeChanged");if fn then fn(pane,800,600)end
+end
+app.GetTutorialContext=function()return {panel=panel,finder=LFGParentFrame,browse=LFGBrowseFrame,listing=LFGListingFrame}end
 if skin then module.refresh()end
+app.CreateListing:Attach()
+app.AttachAutoSearch(LFGBrowseFrame,function()end,function()return false end,function()return{}end)
+assert(#errors==0,table.concat(errors,"\n"))
 assert(#errors==0,table.concat(errors,"\n"))
 print("PASS actual listing pane constructors")
 
 local entries={}
-for i=1,20 do entries[i]={id=i,name="Player "..i,level=60,class="WARRIOR",activity="Dungeon",roles={TANK=true}}end
+for i=1,20 do entries[i]={id=i,name="Player "..i,level=60,class="WARRIOR",activity="Dungeon",isGroup=false,roles={TANK=true}}end
 panel.groups:SetListings(entries,true);panel.players:SetListings(entries,true)
 assert(#errors==0,table.concat(errors,"\n"))
 print("PASS real list population and native role artwork")
+print(string.format("METRIC first_browse_assembly_1 %.6f 0 0",(os.clock()-firstBrowse)*1000))
 
 app.WhisperInbox={GetMessages=function()return {}end,GetRecipient=function()return "Fixture"end,ConversationID=function(_,name)return name end}
 panel.details=app.CreateListingDetails(panel,{width=328,label=Label,classColor=function()return .2,.8,.4 end,memberDetails=app.GroupRosterMemberDetails,onClose=function()end,tooltip=GameTooltip})
@@ -407,6 +506,12 @@ app.Gamepad:ShowSettings()
 assert(LFGHowItShouldBeControllerSettings:IsShown())
 assert(#errors==0,table.concat(errors,"\n"))
 print("PASS real controller settings constructor")
+whatsNewEvents:GetScript("OnEvent")(whatsNewEvents,"PLAYER_ENTERING_WORLD")
+assert(app.WhatsNew:GetFrame(),"actual What's New constructor")
+app.Tutorial:Start(true)
+assert(LFGHowItShouldBeTutorialBubble,"actual tutorial bubble constructor")
+app.Tutorial:Skip()
+print("PASS actual What's New and tutorial constructors; source tutorial overlays remain native")
 
 -- Native hosts, semantic rows and assignment canvases never become skin roots.
 local function descendants(f,fn)
@@ -415,11 +520,41 @@ end
 local function host(f)
  for _,c in ipairs({f:GetChildren()})do if c.eui then return c end end
 end
+local function cover(f)
+ for _,t in ipairs({f:GetRegions()})do
+  local layer,sub=t:GetDrawLayer()
+  if layer=="BACKGROUND"and sub==-8 and t.colorTexture and t.colorTexture[4]==1 then return t end
+ end
+end
+local function revised(value,message)
+ if not value and os.getenv("LFGHISB_INITIAL")=="1"then print("KNOWN_INITIAL_GAP "..message);return end
+ assert(value,message)
+end
 if skin then
- assert(host(panel),"owned panel has matte surface")
- assert(not host(LFGParentFrame)and not host(LFGBrowseFrame)and not host(LFGWhoListFrame),"native hosts untouched")
+ revised(cover(panel)and cover(panel):GetAlpha()==1,"opaque cover must remain on raised panel, above native results")
+ revised(LFGParentFrame.eui==true,"explicit source-verified host shell covered")
+ assert(not LFGBrowseFrame.eui and not LFGWhoListFrame.eui,"no generic native-host traversal")
  for _,slot in ipairs(app.RaidComp.slots or{})do assert(not host(slot),"raid assignment canvas preserved")end
 end
+-- Exact CreateView ownership/completion contract, with native invite actions
+-- isolated. No invitation is accepted, declined, transmitted or simulated.
+LFGInvitePopup=CreateFrame("Frame","LFGInvitePopup",UIParent)
+local inviteAccept=CreateFrame("Button",nil,LFGInvitePopup,"UIPanelButtonTemplate")
+local privateInvite=CreateFrame("Frame",nil,LFGInvitePopup)
+local privateBorder=CreateFrame("Frame",nil,privateInvite)
+privateBorder:SetAllPoints(privateInvite)
+privateBorder:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12})
+app.Gamepad:RegisterRoot(privateInvite,"Group invitation",75,function()end,inviteAccept)
+if skin then
+ revised(cover(privateInvite),"completed source-owned invitation child styled")
+ assert(not LFGInvitePopup.eui and not inviteAccept.euiButton,"native invitation parent/actions untouched")
+end
+local foreignInvite=CreateFrame("Frame",nil,LFGInvitePopup)
+app.Gamepad:RegisterRoot(foreignInvite,"Foreign invitation",75,function()end,inviteAccept)
+assert(not cover(foreignInvite),"foreign registration not claimed")
+local secureInvite=CreateFrame("Frame",nil,LFGInvitePopup);secureInvite.protected=true
+app.Gamepad:RegisterRoot(secureInvite,"Group invitation",75,function()end,inviteAccept)
+assert(not cover(secureInvite),"protected invitation child untouched")
 local rowCount=0
 descendants(panel.groups,function(f)
  if type(f.ActivateListing)=="function"and type(f.OpenContextMenu)=="function"then
@@ -449,6 +584,48 @@ for _,f in ipairs(dropdowns)do
 end
 assert(selectedTotal>0,"real native selected predicates exercised")
 if skin then
+ revised(LFGBrowseFrame.CategoryDropdown.Background:GetAlpha()==0,"native category control explicitly styled")
+ revised(LFGBrowseFrame.ActivityDropdown.Background:GetAlpha()==0,"native activity control explicitly styled")
+ revised(creation.PlayStyleDropdown.Background:GetAlpha()==0,"creation playstyle explicitly styled")
+ revised(creation.LevelRangesCheckbox.Checkbox.euiCheck or creation.LevelRangesCheckbox.Checkbox.eui,"inner range check, not label frame, styled")
+ revised(not creation.LevelRangesCheckbox.euiCheck,"range container is not a checkbox")
+ revised(LFGParentFrame.TitleContainer.Bg:GetAlpha()==0,"native title strip removed without hiding title text")
+ revised(unreadGlow:GetAlpha()==1,"native unread glow retained")
+ local refresh=app.BrowseLanguageRefreshButton
+ assert(refresh,"actual owned AutoSearch constructor")
+ revised(refresh.euiButton,"source-owned refresh button styled")
+ if os.getenv("LFGHISB_INITIAL")~="1"then
+  assert(refresh.euiAddonSkinsRefreshIcon and refresh.euiAddonSkinsRefreshIcon:GetAlpha()==1)
+  local keep=false;for _,key in ipairs(refresh.testKeepKeys or{})do if key=="euiAddonSkinsRefreshIcon"then keep=true end end
+  assert(keep,"public button primitive explicitly preserves refresh icon")
+ end
+ if os.getenv("LFGHISB_INITIAL")~="1"then
+  for _,key in ipairs({"ListingTab","BrowsingTab","WhoListingTab"})do
+   local tab=LFGParentFrame[key];local icon=tab.Icon:GetTexture()
+   for i=1,20 do tab.SelectedTexture:SetAlpha(1);tab:SetChecked(i%2==0);assert(tab.SelectedTexture:GetAlpha()==0)end
+   assert(tab.Icon:GetTexture()==icon and tab.Icon:GetAlpha()==1,"navigation icon preserved")
+  end
+  local check=creation.LevelRangesCheckbox.Checkbox
+  check:SetChecked(true);assert(check:GetChecked()==true)
+  check:SetChecked(false);assert(check:GetChecked()==false)
+ end
+ local row
+ descendants(panel.groups,function(f)if f.entry and f.entry.id==1 and f.ActivateListing then row=f end end)
+ assert(row)
+ local click=row:GetScript("OnClick");local r,g,b,a=row.name:GetTextColor()
+ entries[1].isDelisted=true;panel.groups:SetListings(entries,true)
+ assert(row:GetAlpha()<1,"native inactive/delisted dimming retained")
+ entries[1].isDelisted=false;panel.groups:SetListings(entries,true)
+ assert(row:GetAlpha()==1)
+ module.refresh()
+ local cr,cg,cb,ca=row.name:GetTextColor()
+ assert(r==cr and g==cg and b==cb and a==ca and row:GetScript("OnClick")==click,"class text and native click script preserved")
+ row:GetScript("OnClick")(row,"LeftButton")
+ local width,height=panel:GetSize();panel:SetScale(.75);module.refresh()
+ assert(panel:GetWidth()==width and panel:GetHeight()==height,"scale does not rewrite native dimensions")
+ panel:SetScale(1)
+end
+if skin then
  assert(menuPrepared>=#dropdowns,"owned descriptions prepared synchronously")
  local foreign=CreateFrame("DropdownButton",nil,UIParent)
  LFGForeverFrame=CreateFrame("Frame","LFGForeverFrame",UIParent)
@@ -470,13 +647,20 @@ local foreignSibling=CreateFrame("Frame",nil,LFGBrowseFrame)
 foreignSibling:SetBackdrop({bgFile="foreign"});local foreignBG=foreignSibling:GetBackdrop()
 if skin then
  module.refresh()
- assert(headerArt:GetAlpha()==0 and host(header),"source-verified owned header")
+ revised(headerArt:GetAlpha()==0 and cover(header),"source-verified owned header")
  assert(foreignSibling:GetBackdrop()==foreignBG and not host(foreignSibling),"unknown host sibling untouched")
  local late=CreateFrame("Button",nil,panel,"UIPanelButtonTemplate")
  late.label:SetText("Late owned control")
  local click=function()return "native",nil,7 end;late:SetScript("OnClick",click)
  app.Gamepad:RegisterControl(late,"Late")
- assert(host(late)and late:GetScript("OnClick")==click)
+ assert((host(late)or late.euiButton)and late:GetScript("OnClick")==click)
+ local edge=CreateFrame("Frame",nil,panel)
+ edge:SetBackdrop({bgFile="",edgeFile="edge",edgeSize=1})
+ edge:CreateTexture(nil,"BACKGROUND"):SetTexture("edge")
+ local legitimate=CreateFrame("Button",nil,edge,"UIPanelButtonTemplate")
+ app.Gamepad:RegisterControl(edge,"Late owned edge container")
+ revised(not cover(edge)and not host(edge),"edge-only container is not an opaque panel")
+ assert(host(legitimate)or legitimate.euiButton,"legitimate child remains discoverable")
  local a,b,c=late:GetScript("OnClick")();assert(a=="native"and b==nil and c==7)
  local nativeChild=CreateFrame("Button",nil,LFGListingFrame,"UIPanelButtonTemplate")
  app.Gamepad:RegisterControl(nativeChild,"Native")
@@ -488,12 +672,19 @@ if skin then
  app.Gamepad:RegisterControl(deferred,"Deferred");assert(not host(deferred))
  combat=false
  for _,f in ipairs(MOCK.frames)do if f.events.PLAYER_REGEN_ENABLED and f.scripts.OnEvent then f.scripts.OnEvent(f,"PLAYER_REGEN_ENABLED")end end
- assert(host(deferred),"combat recovery styles owned nonprotected child")
- panel.details:SetParent(UIParent);module.refresh();assert(host(panel.details))
+ assert(host(deferred)or deferred.euiButton,"combat recovery styles owned nonprotected child")
+ panel.details:SetParent(UIParent);module.refresh()
+ revised(cover(panel.details),"detached owned detail cover")
  local n=objects;enabled=false;module.refresh()
- assert(not host(panel):IsShown()and headerArt:GetAlpha()==1,"disable restores tracked chrome")
+ if cover(panel)then assert(not cover(panel):IsShown(),"disabled matte cover hidden")end
+ assert(headerArt:GetAlpha()==1,"disable restores tracked chrome")
  enabled=true;module.refresh()
- assert(host(panel):IsShown()and headerArt:GetAlpha()==0 and objects==n,"reenable reuses cosmetics")
+ assert((not cover(panel)or cover(panel):IsShown())and headerArt:GetAlpha()==0 and objects==n,"reenable reuses cosmetics")
+ for _,alpha in ipairs({0,.25,.5,.92,1})do
+  panelAlpha=alpha;module.refresh()
+  revised(cover(panel)and cover(panel).colorTexture[4]==1,"native mask opacity independent of translucent EUI token")
+ end
+ panelAlpha=.92
 end
 assert(#errors==0,table.concat(errors,"\n"))
 print("PASS completed/lazy ownership, native callbacks, combat and disable/re-enable")
@@ -510,6 +701,20 @@ metric("options_open_1000",1000,function()app.Options:Show("features")end)
 metric("raid_open_1000",1000,function()app.RaidComp:Show()end)
 metric("dropdown_open_1000",1000,function(i)dropdowns[(i-1)%#dropdowns+1]:GenerateMenu()end)
 metric("list_refresh_1000",1000,function()panel.groups:SetListings(entries,true)end)
+metric("player_refresh_1000",1000,function()panel.players:SetListings(entries,true)end)
+local large={}
+for i=1,1000 do large[i]={id=i,name="Large player "..i,level=i%60+1,class="WARRIOR",activity="Dungeon",isGroup=false,roles={TANK=true}}end
+metric("large_refresh_1000",1000,function()panel.groups:SetListings(large,true)end)
+panel.groups:SetListings(entries,true)
+metric("filter_1000",1000,function(i)
+ local settings={minLevel=1,maxLevel=i%2==0 and 60 or 30}
+ local prepared=app.Filters.Prepare(settings);local filtered={}
+ for _,entry in ipairs(entries)do if app.Filters.Matches(entry,settings,prepared)then filtered[#filtered+1]=entry end end
+ assert(#filtered==(i%2==0 and 20 or 0),"native filtering contract unchanged")
+ panel.players:SetListings(filtered,true)
+end)
+panel.players:SetListings(entries,true)
+metric("navigation_1000",1000,function(i)LFGParentFrame.BrowsingTab:SetChecked(i%2==0)end)
 metric("theme_100",100,function(i)
  accent=(i%2==0)and .8 or .4
  if skin then for _,fn in ipairs(looks)do fn()end end
@@ -523,7 +728,7 @@ end
 for i=1,20 do mixed(i)end
 collectgarbage("collect")
 local warm={objects,textures,fonts,hooks,collectgarbage("count")}
-metric("mixed_1000",1000,mixed)
+metric("mixed_5000",5000,mixed)
 collectgarbage("collect")
 assert(objects==warm[1]and textures==warm[2]and fonts==warm[3]and hooks==warm[4],"no objects or hooks grow after warmup")
 assert(collectgarbage("count")-warm[5]<32,"settled memory remains bounded")

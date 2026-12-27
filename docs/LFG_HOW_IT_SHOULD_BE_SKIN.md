@@ -1,5 +1,10 @@
 # LFG - How It Should Be: initial skin candidate
 
+> This is the historical first-pass report for f92eeb1. Current coverage,
+> rendering findings and limitations are documented in the
+> [overhaul audit](LFG_HOW_IT_SHOULD_BE_OVERHAUL.md). Original benchmark
+> evidence remains available in this file and its evidence JSON at f92eeb1.
+
 Status: experimental, awaiting in-game visual and functional approval. No release,
 version change or merge is included. Based on published v1.7.1,
 `8096d5dfbd939ee2266e4a630ce40bea0bf578d4`.

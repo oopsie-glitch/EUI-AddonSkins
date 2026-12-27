@@ -19,6 +19,7 @@ The requested preferred outcome cannot be achieved merely by appending an entry 
 | Options.lua 298–310, `GetTheme` / `SetTheme` | Getter validates/falls back to Original; setter rejects unsupported IDs and only saves a changed supported preference | Setter does not apply or broadcast a theme change |
 | Options.lua 146–158, `Changed` / `AddListener` | General option listeners exist | `SetTheme` does **not** call `Changed`; no native theme-applied notification |
 | Browse.lua around 3868–3873 | On target ADDON_LOADED: locale initialization, then `Theme:Initialize(Options:GetTheme())` | Palette initialization belongs to target startup, not window opening |
+| InvitePopup.lua 687–692 | A second guarded initializer runs on the target's own ADDON_LOADED; this file is earlier in the TOC | External code cannot assume Browse is the sole initialization boundary or rely on undocumented event-dispatch order |
 | Options.lua 903–979, `BuildWindow` | Dynamic loop over choices, but fixed 272x216 preview cards spaced by 288, fixed 1100-wide window, reload instructions/button | Public list is not proof of arbitrary-count UI support |
 | Options.lua 955–958 | Preview filename is always prefixed with the target addon's own installation folder | An external preview path is not a supported field |
 | Options.lua 970 / 1646 | Tooltip/controller handling explicitly lists original, dark, classic | Fourth-choice coverage would need more than a table append |
@@ -37,7 +38,7 @@ The palette object is publicly reachable, and several files retain a local refer
 ### Initialization / persistence / cancellation / removal
 
 1. TOC loads Filters, Locale, Theme, Options, then appearance and UI files, with Browse/CreateListing later. Theme starts as a shared empty table; modules cache references before startup initialization.
-2. The target's own ADDON_LOADED handler reads restored per-character options and initializes exactly once. Native UI attachment may also run later when Blizzard_GroupFinder_VanillaStyle loads.
+2. The target's InvitePopup and Browse ADDON_LOADED handlers both guard/read restored per-character options and initialize exactly once. InvitePopup registers earlier in the TOC; no guarantee about native event-dispatch order is needed for this finding. Native UI attachment may also run later when Blizzard_GroupFinder_VanillaStyle loads.
 3. Opening/reopening windows uses that initialized theme. Selecting a card stores a pending ID but does not apply colors, reconstruct windows or issue `Changed` callbacks.
 4. The native Reload UI button commits the saved choice by requesting reload. Closing without that action reverts the pending ID to `Theme.GetActive()`. Other means of reload before closing can also persist the saved ID; the important point is that there is no immediate live application.
 5. On reload/login, the native initialization validates the stored ID again. An unsupported ID reads/applies as Original. **The getter does not erase the unsupported stored string or recover a previous native selection.** This is tolerant fallback, not a crash, but not a full external-theme uninstall/restoration contract.
@@ -105,6 +106,8 @@ Native source comparison: Gethe/wow-ui-source `440c243e015489ff216f2f57a92530ee1
 | Invitation / shared confirmations | Native protected/shared surfaces, some separate target private art | No global confirmation or protected menu changes permitted |
 
 `Details.lua:StyleNativePanelButton` returns a skin object, but calling it is not a read-only lookup: it styles native labels and installs caption/state hooks. Recalling it to retrieve private creation decoration would add work/hooks and is not justified as an external discovery API. Private `styledButtons` / `styledPanels` caches in CreateListing are not accessed by this investigation.
+
+Some base-button presentation can inherit the selected native theme indirectly through Details' `SetPanelButtonPaper`. This does not make the entire creation workflow theme-independent or theme-complete: CreateListing's main/page fills, category gradients/shades and explicit text/border values remain hardcoded. The three-profile execution probes establish the fixed page-paper behavior specifically, not that every creation pixel is identical across profiles.
 
 ## 5. Whole-interface theme/coverage matrix
 

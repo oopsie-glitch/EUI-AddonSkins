@@ -224,6 +224,7 @@ function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
         negative_env["LFGHISB_ADAPTER"]=str(approved)
         negative_env.pop("LFGHISB_PRECREATION",None)
         negative_env.pop("LFGHISB_HARMONY_CASE",None)
+        negative_env["LFGHISB_PRELIVE"]="1"  # Isolate this older creation failure; Who has its own negative below.
         negative=subprocess.run([sys.executable,__file__,"--worker"],env=negative_env,capture_output=True,text=True,timeout=180,cwd=ROOT)
         (out/"negative-creation-1065988.log").write_text(negative.stdout+negative.stderr,encoding="utf-8")
         assert negative.returncode!=0 and "creation source BACKGROUND/7 requires opaque EUI replacement" in negative.stderr,negative.stdout+negative.stderr

@@ -1,5 +1,7 @@
 # LFG How It Should Be: approved independent EUI skin
 
+> Live review rejected this candidate on 2026-12-28. Historical hosted results below do not establish visual completeness. See [the live-evidence retry and unresolved creation issue](LFG_HOW_IT_SHOULD_BE_LIVE_RENDERING_RETRY.md).
+
 Implementation base: investigation `2911945f283fb2de08c7769c38abe9d333cbacdd`; runtime comparison `1065988c9f0a387f95fbfada12c52c7d6928693a`. Target: exact v1.9.24 attachment, SHA-256 `f3cefed7fbc601d458c67c4b4af84961373ca6bbd4f35220bd1b89f5b4812d7c`. Client: Forever / Interface 16001. EUI API fixture: v10.2.3 `c31cfb9c0ef6f61a4b99bcc5a0878ab799f6d37a`. Version stays 1.7.1. Draft PR #125 awaits in-game visual and functional approval.
 
 ## Approved behavior

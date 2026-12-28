@@ -20,9 +20,10 @@ end, function(S, module)
     local panels=setmetatable({}, {__mode="k"})
     local sides, rows, sorts = setmetatable({}, {__mode="k"}),
         setmetatable({}, {__mode="k"}), setmetatable({}, {__mode="k"})
-    local Walk, Discover, Refresh, ChromeGroup, Creation
+    local Walk, Discover, Refresh, ChromeGroup, Creation, Who
     local creationButtons=setmetatable({}, {__mode="k"})
     local creationEpoch=0
+    local filterChoices=setmetatable({}, {__mode="k"})
     local menuOptions = {compactChecks=true, modernChecks=true}
     local function Ready()
         if not ns.IsEnabled(module) then return false end
@@ -30,6 +31,12 @@ end, function(S, module)
         return true
     end
     local function Safe(f) return H.Allowed(f) end
+    -- Renderer-returned coordinates/sizes can differ by <0.001 UI units.
+    -- This is numerical tolerance only; owner, asset, layer and anchor IDs stay exact.
+    local function Near(value,expected)
+        if issecretvalue and issecretvalue(value) then return false end
+        return type(value)=="number" and math.abs(value-expected)<=0.001
+    end
     local function Visible(f)
         return f and (f.IsVisible and f:IsVisible() or not f.IsVisible and f:IsShown())
     end
@@ -253,6 +260,40 @@ end, function(S, module)
         end
         state.generation=generation
     end
+    local function NeutralBorder(f,state)
+        local border=f.border
+        if not border.SetDesaturated or not border.IsDesaturated then return end
+        if state.borderDesaturated==nil then state.borderDesaturated=border:IsDesaturated() end
+        local function Apply(neutral)
+            if border:IsDesaturated()~=neutral then border:SetDesaturated(neutral) end
+        end
+        if not state.borderHook then
+            state.borderHook=true
+            -- Only this verified owned filter's solid edge. Neutral decorations
+            -- lose their warm hue; include/exclude colors remain native.
+            H.Hook(border,"SetColorTexture",function(_,r,g,b)
+                if not Ready() or not Owned(f) then return end
+                if issecretvalue and (issecretvalue(r) or issecretvalue(g) or issecretvalue(b)) then return end
+                local c=app.Theme and app.Theme.colors and app.Theme.colors.inputBorder
+                local nr,ng,nb=.54,.42,.29
+                if type(c)=="table" then nr,ng,nb=c[1],c[2],c[3] end
+                Apply(Near(r,nr) and Near(g,ng) and Near(b,nb))
+            end)
+        end
+        local choice=filterChoices[f]
+        if choice then
+            local db=choice.who and app.WhoList.view.classes or _G.LFGEnhancedCharacterDB
+            local values=choice.who and db or db and db[choice.setting]
+            Apply(not values or values[choice.key]==nil)
+        elseif f.isClassFilter and Texture(f.classIcon) and f.classIcon.GetAtlas then
+            local atlas=f.classIcon:GetAtlas()
+            if not (issecretvalue and issecretvalue(atlas)) and type(atlas)=="string" then
+                local key=atlas:match("^groupfinder%-icon%-class%-(%a+)$")
+                local db=_G.LFGEnhancedCharacterDB
+                if key then Apply(not db or not db.classFilters or db.classFilters[key:upper()]==nil) end
+            end
+        end
+    end
     Walk = function(f,depth)
         depth=depth or 0
         if depth>20 or not Safe(f) or Native(f) then return end
@@ -270,6 +311,7 @@ end, function(S, module)
                     local filter=f.isClassFilter==true and Texture(f.classIcon)
                         or Texture(f.icon) and Texture(f.disabledSlash)
                     if filter and Owned(f) then
+                        NeutralBorder(f,state)
                         Fade(state,f.fill)
                         for _,t in ipairs({f:GetRegions()}) do
                             if Texture(t) and not art[t] and t:GetDrawLayer()=="HIGHLIGHT" then Fade(state,t) end
@@ -336,8 +378,8 @@ end, function(S, module)
                         and not t:GetTexture() and not (t.GetAtlas and t:GetAtlas()) then
                         local p,r,to,x,y=t:GetPoint(1)
                         local bp,br,bt,bx,by=t:GetPoint(2)
-                        if p=="TOPLEFT" and r==f and x==3 and y==-3
-                            and bp=="BOTTOMRIGHT" and br==f and bx==-3 and by==3 then style="panel";break end
+                        if p=="TOPLEFT" and r==f and Near(x,3) and Near(y,-3)
+                            and bp=="BOTTOMRIGHT" and br==f and Near(bx,-3) and Near(by,3) then style="panel";break end
                     end
                 end
             end
@@ -386,8 +428,8 @@ end, function(S, module)
         local p,r,to,x,y=t:GetPoint(1)
         local bp,br,bt,bx,by=t:GetPoint(2)
         if issecretvalue and (issecretvalue(x) or issecretvalue(y) or issecretvalue(bx) or issecretvalue(by)) then return false end
-        return p=="TOPLEFT" and r==f and to=="TOPLEFT" and (x==0 or x==3) and y==-x
-            and bp=="BOTTOMRIGHT" and br==f and bt=="BOTTOMRIGHT" and bx==-x and by==x
+        return p=="TOPLEFT" and r==f and to=="TOPLEFT" and (Near(x,0) or Near(x,3)) and Near(y,-x)
+            and bp=="BOTTOMRIGHT" and br==f and bt=="BOTTOMRIGHT" and Near(bx,-x) and Near(by,x)
     end
     local function CreationEdge(child,parent)
         if not Safe(child) or art[child] or not child.GetBackdrop or child:GetParent()~=parent then return end
@@ -401,6 +443,81 @@ end, function(S, module)
             or child:GetNumPoints()==1 and p=="CENTER" and r==parent) then return end
         local cs=states[child];if not cs then cs={alpha={}};states[child]=cs end
         Backdrop(child,cs)
+    end
+    local function AtlasArt(t,parent,atlas)
+        if not Texture(t) or t:GetParent()~=parent or not t.GetAtlas then return false end
+        local value=t:GetAtlas()
+        if issecretvalue and issecretvalue(value) then return false end
+        return type(value)=="string" and value:lower()==atlas
+    end
+    local function MatchedFill(f,state,key,source)
+        Fade(state,source)
+        local fill=state[key]
+        if not fill then
+            local layer,sub=source:GetDrawLayer()
+            fill=f:CreateTexture(nil,layer,nil,sub);fill:SetAllPoints(source)
+            art[fill]=true;state[key]=fill
+            state.added=state.added or {};state.added[#state.added+1]=fill
+        end
+        local r,g,b=S.GetPanelColor();fill:SetColorTexture(r,g,b,1);fill:Show()
+    end
+    Who = function()
+        if not Ready() then return end
+        local view=app.WhoList and app.WhoList.view
+        local page=_G.LFGWhoListFrame
+        if not view or view.page~=page or not Safe(page) or not Safe(view.frame)
+            or view.frame:GetParent()~=page then return end
+        local title=view.playersHeader
+        local header=Safe(title) and title:GetParent()
+        if not Safe(header) or header:GetParent()~=page or not Safe(view.levelHeader)
+            or view.levelHeader:GetParent()~=header then return end
+        for key,f in pairs(view.classButtons or {}) do
+            if Safe(f) and not filterChoices[f] then filterChoices[f]={who=true,key=key} end
+        end
+        Observe(view.frame,"panel")
+        panels[header]="header";Observe(header,"panel")
+        local state=states[page]
+        if not state then state={alpha={}};states[page]=state end
+        if state.whoGeneration==generation and state.whoView==view then return end
+        -- WhoList.Build paints this texture ON the native page, not on its tray.
+        -- Qualify that source-owned region without traversing native controls.
+        for _,t in ipairs({page:GetRegions()}) do
+            if Texture(t) and not art[t] and t:GetDrawLayer()=="ARTWORK" and t:GetNumPoints()==2 then
+                local p,r,to,x,y=t:GetPoint(1);local bp,br,bt,bx,by=t:GetPoint(2)
+                if p=="TOPLEFT" and r==page and to=="TOPLEFT" and Near(x,4) and Near(y,-25)
+                    and bp=="BOTTOMRIGHT" and br==view.frame and bt=="BOTTOMRIGHT" and Near(bx,4) and Near(by,0) then
+                    MatchedFill(page,state,"whoHeaderFill",t);break
+                end
+            end
+        end
+        -- Exact, independently pinned native XML art slots. Never recurse the
+        -- native page, enroll its dropdowns, or touch Who/Search responders.
+        if AtlasArt(page.BackgroundArt,page,"groupfinder-background") then
+            MatchedFill(page,state,"whoBodyFill",page.BackgroundArt)
+        end
+        for key,atlas in pairs({headerBackground="groupfinder-stat-stonebg",insideFrame="common-insideframe",
+            BarTop="groupfinder-scrollline",BarMiddle="groupfinder-scrollline"}) do
+            if AtlasArt(page[key],page,atlas) then Fade(state,page[key]) end
+        end
+        local search=page.WhoSearch
+        if Safe(search) and search:GetParent()==page and AtlasArt(search.Icon,search,"common-icon-search") then
+            local s=states[search];if not s then s={alpha={}};states[search]=s end
+            for key,atlas in pairs({NormalTexture="common-button-tertiary-square-normal",
+                PushedTexture="common-button-tertiary-square-pressed",HighlightTexture="common-button-tertiary-square-normal"}) do
+                if AtlasArt(search[key],search,atlas) then Fade(s,search[key]) end
+            end
+            -- A texture-only matte surface: no Button primitive or script hook
+            -- on the native search action. Its semantic icon stays unchanged.
+            if not s.whoSearchFill then
+                s.whoSearchFill=search:CreateTexture(nil,"BACKGROUND");s.whoSearchFill:SetAllPoints(search)
+                s.whoSearchHover=search:CreateTexture(nil,"HIGHLIGHT");s.whoSearchHover:SetAllPoints(search)
+                art[s.whoSearchFill]=true;art[s.whoSearchHover]=true
+                s.added={s.whoSearchFill,s.whoSearchHover}
+            end
+            local r,g,b=S.GetPanelColor();s.whoSearchFill:SetColorTexture(r,g,b,1);s.whoSearchFill:Show()
+            s.whoSearchHover:SetColorTexture(1,1,1,.06);s.whoSearchHover:Show()
+        end
+        state.whoView=view;state.whoGeneration=generation
     end
     local function CreationButton(f,page)
         -- Exact native category/footer instances, with a separate caption
@@ -436,7 +553,7 @@ end, function(S, module)
                         if p=="TOPLEFT" and r==f and bp=="BOTTOMRIGHT" and br==f then Fade(state,t) end
                     elseif page==_G.LFGListingFrame.CategoryView and layer=="ARTWORK" and t:GetNumPoints()==1 then
                         local p,r,to,x,y=t:GetPoint(1)
-                        if p=="RIGHT" and r==f and to=="RIGHT" and x==-18 and y==0 and not state.categoryArrow then
+                        if p=="RIGHT" and r==f and to=="RIGHT" and Near(x,-18) and Near(y,0) and not state.categoryArrow then
                             state.categoryArrow={texture=t,color={t:GetVertexColor()}}
                         end
                     end
@@ -484,8 +601,8 @@ end, function(S, module)
                 if Texture(t) and not art[t] and t:GetNumPoints()==2 then
                     local layer,sub=t:GetDrawLayer()
                     local p,r,to,x,y=t:GetPoint(1);local bp,br,bt,bx,by=t:GetPoint(2)
-                    if layer=="BACKGROUND" and sub==7 and p=="TOPLEFT" and r==f and to=="TOPLEFT" and x==8 and y==-25
-                        and bp=="BOTTOMRIGHT" and br==f and bt=="BOTTOMRIGHT" and bx==-8 and by==8 then
+                    if layer=="BACKGROUND" and sub==7 and p=="TOPLEFT" and r==f and to=="TOPLEFT" and Near(x,8) and Near(y,-25)
+                        and bp=="BOTTOMRIGHT" and br==f and bt=="BOTTOMRIGHT" and Near(bx,-8) and Near(by,8) then
                         state.creationBacking=t;break
                     end
                 end
@@ -627,7 +744,7 @@ end, function(S, module)
                     for _,t in ipairs({refresh:GetRegions()}) do
                         if Texture(t) then
                             local layer,sub=t:GetDrawLayer()
-                            if layer=="ARTWORK" and sub==5 and t:GetWidth()==16 and t:GetHeight()==16 then
+                            if layer=="ARTWORK" and sub==5 and Near(t:GetWidth(),16) and Near(t:GetHeight(),16) then
                                 refresh.euiAddonSkinsRefreshIcon=t;break
                             end
                         end
@@ -683,6 +800,14 @@ end, function(S, module)
         if Safe(panel) and panel:GetParent()==_G.LFGBrowseFrame
             and panel.groups and type(panel.groups.SetListings)=="function"
             and panel.players and type(panel.players.SetListings)=="function" then
+            local bar=panel.groups.filterBar
+            for name,setting in pairs({tutorialHas="roles",tutorialNeeds="openings"}) do
+                local controls=bar and bar[name] and bar[name].clicks
+                for i,key in ipairs({"TANK","HEALER","DAMAGER"}) do
+                    local f=controls and controls[i]
+                    if Safe(f) and not filterChoices[f] then filterChoices[f]={setting=setting,key=key} end
+                end
+            end
             if panel.groups.header then panels[panel.groups.header]="header" end
             if panel.players.header then panels[panel.players.header]="header" end
             if Safe(panel.tutorialFilterTray) then panels[panel.tutorialFilterTray]="panel" end
@@ -706,7 +831,7 @@ end, function(S, module)
                     if f~=panel and Safe(f) and f:GetNumPoints()==2 then
                         local p,r,to,x,y=f:GetPoint(1)
                         local bp,br,bt=f:GetPoint(2)
-                        if p=="TOPLEFT" and r==_G.LFGBrowseFrame and to=="TOPLEFT" and x==4 and y==-21
+                        if p=="TOPLEFT" and r==_G.LFGBrowseFrame and to=="TOPLEFT" and Near(x,4) and Near(y,-21)
                             and bp=="BOTTOMRIGHT" and br==panel and bt=="TOPRIGHT" then
                             Observe(f,"header");headerFound=true;break
                         end
@@ -722,16 +847,15 @@ end, function(S, module)
                         if Safe(child) and child:GetNumPoints()==2 and child:GetHeight()==48 then
                             local p,r,to,x,y=child:GetPoint(1)
                             local bp,br,bt,bx,by=child:GetPoint(2)
-                            if p=="TOPLEFT" and r==f and x==8 and y==-8
-                                and bp=="TOPRIGHT" and br==f and bx==-8 and by==-8 then panels[child]="header" end
+                            if p=="TOPLEFT" and r==f and Near(x,8) and Near(y,-8)
+                                and bp=="TOPRIGHT" and br==f and Near(bx,-8) and Near(by,-8) then panels[child]="header" end
                         end
                     end
                 end
                 Observe(f,"window")
             end
         end
-        local who=app.WhoList
-        if who and who.view and who.view.page==_G.LFGWhoListFrame then Observe(who.view.frame,"panel") end
+        Who()
     end
     local function NewControl(_,f)
         if not Safe(f) or states[f] or not Owned(f) or not Ready() then return end
@@ -758,11 +882,13 @@ end, function(S, module)
             if state.bar then state.bar:Hide() end
             for _,t in ipairs(state.added or {}) do t:Hide() end
             if state.borderColor and Texture(f.border) then f.border:SetVertexColor(unpack(state.borderColor)) end
+            if state.borderDesaturated~=nil and Texture(f.border) then f.border:SetDesaturated(state.borderDesaturated) end
             if state.caption and Safe(state.caption.label) then state.caption.label:SetTextColor(unpack(state.caption.color)) end
             if state.categoryArrow and Safe(state.categoryArrow.texture) then state.categoryArrow.texture:SetVertexColor(unpack(state.categoryArrow.color)) end
             state.generation=nil
             state.borrowedGeneration=nil
             state.creationGeneration=nil
+            state.whoGeneration=nil
             if state.creation then state.creationNeedsScan=true end
         end
         for _,state in pairs(rows) do
@@ -780,7 +906,7 @@ end, function(S, module)
         local page=app.WhoList and app.WhoList.page
         if page==_G.LFGWhoListFrame and Safe(page) then
             H.Script(page,"OnShow",function()
-                if Ready() and app.WhoList.view then Observe(app.WhoList.view.frame,"panel") end
+                Who()
             end)
         end
     end

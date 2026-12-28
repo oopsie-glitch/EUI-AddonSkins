@@ -3,6 +3,9 @@ local savedGlobals={};for k,v in pairs(_G)do savedGlobals[k]=v end
 local source=assert(os.getenv("LFGHISB_SOURCE"),"dedicated source runner required")
 local skin=os.getenv("LFGHISB_NATIVE")~="1"
 local harmonyCase=os.getenv("LFGHISB_HARMONY_CASE")
+local precisionMode=os.getenv("LFGHISB_PRECISION")
+local precise=precisionMode~=nil
+local preciseSize=precise and precisionMode~="header"
 local lateCreation=os.getenv("LFGHISB_CREATION_LATE")=="1"
 local MOCK={frames={}}
 local unpack=table.unpack
@@ -59,9 +62,16 @@ function methods:SetPoint(...)
 end
 function methods:GetPoint(i)
  local p=self.points[i or 1]or{}
- if type(p[2])=="number"then return p[1],self.parent,p[1],p[2],p[3]end
- if type(p[3])=="number"then return p[1],p[2],p[1],p[3],p[4]end
- return table.unpack(p)
+ local a,r,b,x,y=table.unpack(p)
+ if type(r)=="number"then a,r,b,x,y=p[1],self.parent,p[1],p[2],p[3]
+ elseif type(b)=="number"then a,r,b,x,y=p[1],p[2],p[1],p[3],p[4]end
+ if precise then
+  if precisionMode=="all"then
+   if type(x)=="number"and x~=0 then x=x+0.000002 end
+   if type(y)=="number"and y~=0 then y=y-0.000002 end
+  elseif self.kind=="Frame"and self.parent==LFGBrowseFrame and a=="TOPLEFT"and x==4 and y==-21 and precisionMode~="refresh"then y=-21.000001907 end
+ end
+ return a,r,b,x,y
 end
 function methods:GetNumPoints()return #self.points end
 function methods:ClearAllPoints()self.points={};Changed()end
@@ -73,8 +83,8 @@ end
 function methods:SetSize(w,h)self.w,self.h=w,h;Changed()end
 function methods:SetWidth(w)self.w=w;Changed()end
 function methods:SetHeight(h)self.h=h;Changed()end
-function methods:GetWidth()return self.w or 120 end
-function methods:GetHeight()return self.h or 24 end
+function methods:GetWidth()local v=self.w or 120;return preciseSize and self.kind=="Texture"and self.layer=="ARTWORK"and self.sublevel==5 and v==16 and 15.999987602 or v end
+function methods:GetHeight()local v=self.h or 24;return preciseSize and self.kind=="Texture"and self.layer=="ARTWORK"and self.sublevel==5 and v==16 and 15.999916077 or v end
 function methods:GetTop()return 500 end
 function methods:GetLeft()return 200 end
 function methods:GetRight()return self:GetLeft()+self:GetWidth() end
@@ -107,6 +117,8 @@ function methods:SetTextColor(...)self.color={...};Changed()end
 function methods:GetTextColor()return table.unpack(self.color or{1,.82,0,1})end
 function methods:SetVertexColor(...)self.vertex={...};Changed()end
 function methods:GetVertexColor()return table.unpack(self.vertex or{1,1,1,1})end
+function methods:SetDesaturated(v)self.desaturated=v;Changed()end
+function methods:IsDesaturated()return self.desaturated==true end
 function methods:SetColorTexture(...)self.colorTexture={...};Changed()end
 function methods:SetTexture(v)self.texture=v;Changed()end
 function methods:GetTexture()return self.texture end
@@ -355,7 +367,7 @@ LFGEnhancedCharacterDB={options={theme=os.getenv("LFGHISB_THEME")or"original"}}
 app.GetTutorialContext=function()return {}end
 Load("Gamepad.lua")
 Load("Appearance.lua")
-Load("RosterWho.lua");Load("Details.lua")
+Load("RosterWho.lua");Load("WhoList.lua");Load("Details.lua")
 Load("InviteContext.lua");Load("InviteLayout.lua");Load("InvitePopup.lua")
 Load("RaidCompData.lua");Load("RaidCompPlan.lua");Load("RaidCompTooltip.lua");Load("RaidComp.lua");Load("Listings.lua")
 Load("CreateListing.lua")
@@ -559,6 +571,64 @@ app.AttachAutoSearch(LFGBrowseFrame,function()end,function()return false end,fun
 assert(#errors==0,table.concat(errors,"\n"))
 assert(#errors==0,table.concat(errors,"\n"))
 print("PASS actual listing pane constructors")
+-- Execute WhoList.Attach/Build/AddColumns, including the native-host sibling
+-- and region paths omitted by the earlier fixture. Native data APIs are isolated.
+local who=LFGWhoListFrame
+who.WhoSearch=CreateFrame("Button",nil,who)
+who.WhoSearch.Icon=who.WhoSearch:CreateTexture(nil,"OVERLAY");who.WhoSearch.Icon:SetAtlas("common-icon-search")
+for key,atlas in pairs({NormalTexture="common-button-tertiary-square-normal",PushedTexture="common-button-tertiary-square-pressed",HighlightTexture="common-button-tertiary-square-normal"})do
+ who.WhoSearch[key]=who.WhoSearch:CreateTexture(nil,"ARTWORK");who.WhoSearch[key]:SetAtlas(atlas)
+end
+local nativeWhoClick=function()return "native-who",nil,31 end
+who.WhoSearch:SetScript("OnClick",nativeWhoClick)
+for key,atlas in pairs({BackgroundArt="groupfinder-background",headerBackground="groupfinder-Stat-StoneBG",insideFrame="common-insideframe",BarTop="groupfinder-ScrollLine",BarMiddle="groupfinder-ScrollLine"})do
+ who[key]=who:CreateTexture(nil,"BACKGROUND");who[key]:SetAtlas(atlas);who[key]:SetAllPoints(who)
+end
+who.ScrollBox=CreateFrame("Frame",nil,who)
+who.ScrollBox.GetDataProviderSize=function()return 0 end
+who.ScrollBox.ForEachFrame=function()end
+who.ScrollBox.GetDataProvider=function()return nil end
+who.ScrollBox.SetDataProvider=function()return true,nil,9 end
+C_FriendList={SortWho=function()return true end,SendWho=function()error("external Who searches forbidden in fixture")end}
+LFGWhoListFilterUtil={GetWhoFilters=function()return {classIDs={}}end,sortMode="name",sortOrder=1}
+ScrollUtil={AddInitializedFrameCallback=function()end}
+local function whoClasses()return {{key="WARRIOR",label="Warrior"},{key="MAGE",label="Mage"}}end
+local function whoClassBar(tray,classes,onChange,clear,level,values)
+ local result={}
+ for _,class in ipairs(classes)do
+  local b=nativeFilter.make(tray,32,32);b.isClassFilter=true;b.classIcon=b:CreateTexture(nil,"ARTWORK");b.classIcon:SetAtlas("groupfinder-icon-class-"..class.key:lower())
+  b:SetScript("OnClick",function()values[class.key]=values[class.key]~=true and true or nil;onChange()end)
+  result[class.key]=b
+ end
+ return result
+end
+local function whoLevels(tray,values,onChange)
+ local f=CreateFrame("Frame",nil,tray);f.minLevel=CreateFrame("EditBox",nil,f);f.maxLevel=CreateFrame("EditBox",nil,f)
+ return f
+end
+local function whoHeader(parent,text,width)
+ local b=CreateFrame("Button",nil,parent);local label=Label(b,text);local arrow=CreateFrame("Frame",nil,b)
+ arrow.SetDescending=function()end;return b,label,arrow
+end
+app.WhoList:Attach(who,whoClasses,whoClassBar,whoLevels,nativeFilter.paint,whoHeader)
+if skin then module.refresh()end
+assert(app.WhoList.view and app.WhoList.view.playersHeader,"actual Who first-build path executed")
+assert(who.WhoSearch:GetScript("OnClick")==nativeWhoClick,"native Who responder untouched without filters")
+if skin and os.getenv("LFGHISB_PRELIVE")~="1"and not os.getenv("LFGHISB_NATIVE_CONTRACT")and os.getenv("LFGHISB_PRECREATION")~="1"and os.getenv("LFGHISB_INITIAL")~="1"and os.getenv("LFGHISB_PREHARMONY")~="1"then
+ assert(who.BackgroundArt:GetAlpha()==0,"Who native backing atlas must have matched replacement")
+ assert(who.WhoSearch.NormalTexture:GetAlpha()==0 and who.WhoSearch.Icon:GetAlpha()==1,"Who search chrome suppressed without hiding glyph")
+ local title=app.WhoList.view.playersHeader:GetParent();local fill
+ for _,t in ipairs({title:GetRegions()})do if t.anchor==title and t.colorTexture and t.colorTexture[4]==1 then fill=t end end
+ assert(fill and fill:IsShown(),"Who source sibling header requires matte surface")
+ local sourceGradient,replacement
+ for _,t in ipairs({who:GetRegions()})do
+  if t.gradient then sourceGradient=t end
+  if t.anchor==sourceGradient then replacement=t end
+ end
+ assert(sourceGradient and sourceGradient:GetAlpha()==0 and replacement and replacement:IsShown(),"Who native-host gradient must be suppressed at same layer")
+end
+assert(#errors==0,table.concat(errors,"\n"))
+print("PASS actual Who lazy construction, sibling/header/gradient inventory and native action boundary")
 local function creationMask(f)
  for _,t in ipairs({f:GetRegions()})do
   local layer,sub=t:GetDrawLayer();if layer=="BACKGROUND"and sub==7 and not t.gradient and t.colorTexture and t.colorTexture[4]==1 then return t end
@@ -703,6 +773,7 @@ if skin then
     local value=selected;if value=="neutral"then value=nil end
     nativeFilter.paint(f,value)
     assert(f.fill:GetAlpha()==0 and replacement:GetAlpha()==1,"native state repaint must not restore brown centre")
+    if os.getenv("LFGHISB_PRELIVE")~="1"and not harmonyCase then assert(f.border:IsDesaturated()==(value==nil),"only neutral filter border loses warm hue")end
    end
    assert(icon:GetAtlas()==atlas and icon:GetAlpha()==1 and f:GetWidth()==w and f:GetHeight()==h,"filter semantics and geometry preserved")
   end
@@ -721,7 +792,7 @@ if skin then
  assert(refresh,"actual owned AutoSearch constructor")
  revised(refresh.euiButton,"source-owned refresh button styled")
  if os.getenv("LFGHISB_INITIAL")~="1"then
-  assert(refresh.euiAddonSkinsRefreshIcon and refresh.euiAddonSkinsRefreshIcon:GetAlpha()==1)
+  assert(refresh.euiAddonSkinsRefreshIcon and refresh.euiAddonSkinsRefreshIcon:GetAlpha()==1,"owned refresh icon recognition must accept rendered 16px size")
   local keep=false;for _,key in ipairs(refresh.testKeepKeys or{})do if key=="euiAddonSkinsRefreshIcon"then keep=true end end
   assert(keep,"public button primitive explicitly preserves refresh icon")
   if os.getenv("LFGHISB_PREHARMONY")~="1"and(not harmonyCase or harmonyCase=="refresh")then
@@ -856,6 +927,7 @@ local function metric(name,count,fn)
  print(string.format("METRIC %s %.6f %.3f %.3f",name,elapsed,churn,collectgarbage("count")-mem))
 end
 metric("options_open_1000",1000,function()app.Options:Show("features")end)
+metric("who_open_1000",1000,function()who:Hide();who:Show()end)
 metric("raid_open_1000",1000,function()app.RaidComp:Show()end)
 metric("dropdown_open_1000",1000,function(i)dropdowns[(i-1)%#dropdowns+1]:GenerateMenu()end)
 metric("list_refresh_1000",1000,function()panel.groups:SetListings(entries,true)end)
@@ -870,6 +942,10 @@ metric("filter_1000",1000,function(i)
  for _,entry in ipairs(entries)do if app.Filters.Matches(entry,settings,prepared)then filtered[#filtered+1]=entry end end
  assert(#filtered==(i%2==0 and 20 or 0),"native filtering contract unchanged")
  panel.players:SetListings(filtered,true)
+end)
+metric("filter_border_state_1000",1000,function(i)
+ local selected=i%3==0 and true or (i%3==1 and false or nil)
+ for _,f in ipairs(filterButtons)do nativeFilter.paint(f,selected)end
 end)
 panel.players:SetListings(entries,true)
 metric("creation_refresh_1000",1000,function()app.CreateListing:Refresh()end)
@@ -887,6 +963,7 @@ local function mixed(i)
  app.RaidComp:Show()
  panel.groups:SetListings(entries,true)
  dropdowns[(i-1)%#dropdowns+1]:GenerateMenu()
+ if i%5==0 then who:Hide();who:Show()end
 end
 for i=1,20 do mixed(i)end
 collectgarbage("collect")

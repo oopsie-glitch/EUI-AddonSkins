@@ -27,6 +27,9 @@ HARMONY_URL = f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{
 APPROVED_REV = "1065988c9f0a387f95fbfada12c52c7d6928693a"
 APPROVED_SHA = "95f8fc82b4ffe375316b333f1db6deaf45787dda1d5ab47d0eaa2531e801c4e4"
 APPROVED_URL = f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{APPROVED_REV}/EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
+LIVE_REV = "e4c305b4ef959dbcf341bfbf9189e85790f9e59b"
+LIVE_SHA = "4dbdf4756c924baac1be5392a1918039c265893b9ddf702b36cbed7f354b2e9a"
+LIVE_URL = f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{LIVE_REV}/EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
 ROOT = Path(__file__).resolve().parents[1]
 
 def worker():
@@ -63,6 +66,7 @@ def main():
     parser.add_argument("--initial-adapter", type=Path)
     parser.add_argument("--approved-adapter", type=Path)
     parser.add_argument("--harmony-adapter", type=Path)
+    parser.add_argument("--live-adapter", type=Path)
     parser.add_argument("--worker", action="store_true")
     args = parser.parse_args()
     if args.worker:
@@ -81,6 +85,8 @@ def main():
     assert hashlib.sha256(approved_data).hexdigest()==APPROVED_SHA,"Approved runtime baseline pin changed"
     harmony_data=args.harmony_adapter.read_bytes() if args.harmony_adapter else urllib.request.urlopen(HARMONY_URL,timeout=90).read()
     assert hashlib.sha256(harmony_data).hexdigest()==HARMONY_SHA
+    live_data=args.live_adapter.read_bytes() if args.live_adapter else urllib.request.urlopen(LIVE_URL,timeout=90).read()
+    assert hashlib.sha256(live_data).hexdigest()==LIVE_SHA
     candidate_path=ROOT/"EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
     candidate_hash=hashlib.sha256(candidate_path.read_bytes()).hexdigest()
     with tempfile.TemporaryDirectory(prefix="lfghisb-", dir=out) as directory:
@@ -98,6 +104,8 @@ def main():
         approved.write_bytes(approved_data)
         harmony=Path(directory)/"harmony.lua"
         harmony.write_bytes(harmony_data)
+        live=Path(directory)/"live.lua"
+        live.write_bytes(live_data)
         # Execute exact public primitive bodies, with lower renderer services isolated.
         # This is not a full client/window engine or proof of rendering.
         bodies = []
@@ -142,7 +150,12 @@ function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
         results = []
         for theme in ("original", "dark", "classic"):
             for trial in range(args.trials if theme == "original" else 1):
-                for mode in ("native", "initial", "approved", "skin"):
+                for mode in ("native", "initial", "approved", "live", "skin"):
+                    # Matched performance trials concern native/e4c305b/current.
+                    # Historical pre-overhaul controls retain one correctness
+                    # run per profile plus their independent negative tests.
+                    if trial and mode in ("initial", "approved"):
+                        continue
                     env = dict(os.environ, LFGHISB_SOURCE=str(source), LFGHISB_THEME=theme,
                                LFGHISB_EUI_PRIMITIVES=str(primitives),
                                LFGHISB_NATIVE="1" if mode == "native" else "0")
@@ -150,6 +163,8 @@ function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
                         env.update(LFGHISB_ADAPTER=str(initial),LFGHISB_INITIAL="1")
                     if mode=="approved":
                         env.update(LFGHISB_ADAPTER=str(approved),LFGHISB_PREHARMONY="1",LFGHISB_PRECREATION="1")
+                    if mode=="live":
+                        env.update(LFGHISB_ADAPTER=str(live),LFGHISB_PRELIVE="1")
                     run = subprocess.run([sys.executable, __file__, "--worker"], env=env,
                                          capture_output=True, text=True, timeout=180, cwd=ROOT)
                     logname = f"{theme}-{mode}-{trial}.log"
@@ -213,8 +228,22 @@ function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
         (out/"negative-creation-1065988.log").write_text(negative.stdout+negative.stderr,encoding="utf-8")
         assert negative.returncode!=0 and "creation source BACKGROUND/7 requires opaque EUI replacement" in negative.stderr,negative.stdout+negative.stderr
         print("PASS negative creation regression: 1065988 fails source art coverage; candidate passes")
+        for case,message in {"who":"Who native backing atlas must have matched replacement",
+                             "refresh":"owned refresh icon recognition must accept rendered 16px size",
+                             "header":"source-verified owned header"}.items():
+            check=dict(env,LFGHISB_ADAPTER=str(live))
+            if case!="who":check.update(LFGHISB_PRELIVE="1",LFGHISB_PRECISION=case)
+            negative=subprocess.run([sys.executable,__file__,"--worker"],env=check,capture_output=True,text=True,timeout=180,cwd=ROOT)
+            (out/f"negative-live-{case}.log").write_text(negative.stdout+negative.stderr,encoding="utf-8")
+            assert negative.returncode!=0 and message in negative.stderr,negative.stdout+negative.stderr
+        for theme in ("original","dark","classic"):
+            check=dict(env,LFGHISB_THEME=theme,LFGHISB_PRECISION="1")
+            positive=subprocess.run([sys.executable,__file__,"--worker"],env=check,capture_output=True,text=True,timeout=180,cwd=ROOT)
+            (out/f"{theme}-live-precision.log").write_text(positive.stdout+positive.stderr,encoding="utf-8")
+            assert positive.returncode==0,positive.stdout+positive.stderr
+        print("PASS negative live precision and actual Who coverage: e4c305b fails; candidate passes all profiles")
         summary = {}
-        for mode in ("native", "initial", "approved", "skin"):
+        for mode in ("native", "initial", "approved", "live", "skin"):
             rows = [r for r in results if r["theme"] == "original" and r["mode"] == mode]
             summary[mode] = {}
             for name in rows[0]["metrics"]:
@@ -226,6 +255,7 @@ function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
                       eui_revision=EUI_REV, eui_engine_sha256=EUI_SHA,
                       initial_revision=INITIAL_REV, initial_adapter_sha256=INITIAL_SHA,
                       approved_revision=APPROVED_REV, approved_adapter_sha256=APPROVED_SHA,
+                      live_revision=LIVE_REV, live_adapter_sha256=LIVE_SHA,
                       methodology="Fresh Lua 5.4 states; actual owned constructors/data methods; isolated native and public styling APIs; hosted CPU, not rendering/FPS/taint.",
                       summary=summary, trials=results)
         (out / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

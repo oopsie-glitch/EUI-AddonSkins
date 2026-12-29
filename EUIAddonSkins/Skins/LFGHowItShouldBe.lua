@@ -182,13 +182,13 @@ end, function(S, module)
                 state.menu=true;H.Hook(f,"RegisterMenu",MenuDescription)
             end
             if f.GetMenuDescription then MenuDescription(f,f:GetMenuDescription()) end
-        elseif kind=="check" then
+        elseif kind=="check" or kind=="rolecheck" then
             -- Existing shared primitive owns only this addon-owned native check.
             if not state.check then
                 local native={}
                 for _,child in ipairs({f:GetChildren()}) do native[child]=true end
                 for _,t in ipairs({f:GetRegions()}) do native[t]=true end
-                S.Checkbox(f,{borderInset=4})
+                S.Checkbox(f,{borderInset=4,stockCheck=kind=="rolecheck",hover=kind=="rolecheck" and .18 or nil})
                 -- Children created synchronously by this call are EUI decoration.
                 -- Existing native children remain eligible for normal discovery.
                 state.checkArt={}
@@ -201,7 +201,7 @@ end, function(S, module)
                 state.check=true
             end
             local size=math.min(14,f:GetWidth(),f:GetHeight())
-            if state.checkSize~=size then
+            if kind~="rolecheck" and state.checkSize~=size then
                 state.checkSize=size
                 for _,t in ipairs(state.checkArt) do t:ClearAllPoints();t:SetPoint("CENTER",f,"CENTER");t:SetSize(size,size) end
                 for _,getter in ipairs({"GetCheckedTexture","GetDisabledCheckedTexture"}) do
@@ -210,7 +210,10 @@ end, function(S, module)
                 end
             end
             local mark=f.GetCheckedTexture and f:GetCheckedTexture()
-            if Texture(mark) then mark:SetVertexColor(1,1,1,1);mark:SetColorTexture(S.GetAccentColor()) end
+            if Texture(mark) then
+                mark:SetVertexColor(1,1,1,1)
+                if kind~="rolecheck" then mark:SetColorTexture(S.GetAccentColor()) end
+            end
         elseif kind=="input" then
             Backdrop(f,state);Chrome(f,state);Surface(f,state,"input")
         elseif kind=="scroll" then
@@ -577,6 +580,90 @@ end, function(S, module)
         end
         state.whoView=view;state.whoGeneration=generation
     end
+    local function Points(t)
+        local points={}
+        for i=1,t:GetNumPoints() do points[i]={t:GetPoint(i)} end
+        return points
+    end
+    local function RestoreCategory(state)
+        local saved=state.categoryGeometry
+        if not saved or not state.categoryAdjusted then return end
+        if Texture(saved.texture) then
+            saved.texture:ClearAllPoints()
+            for _,p in ipairs(saved.points) do saved.texture:SetPoint(unpack(p)) end
+            saved.texture:SetSize(unpack(saved.size));saved.texture:SetTexCoord(unpack(state.categoryNativeCoords or saved.coords))
+        end
+        if Safe(saved.label) then
+            saved.label:ClearAllPoints()
+            for _,p in ipairs(saved.labelPoints) do saved.label:SetPoint(unpack(p)) end
+        end
+        state.categoryAdjusted=nil
+    end
+    local function CategoryGeometry(f,state,label,w,h,scale)
+        local image=state.categoryImage
+        if not Texture(image) or image:GetParent()~=f then return end
+        local atlas=image:GetAtlas()
+        if issecretvalue and issecretvalue(atlas) or type(atlas)~="string" then return end
+        local px=PixelUtil.GetNearestPixelSize(0,scale,1)
+        if w<=2*px or h<=2*px then return end
+        if state.categoryWidth~=w or state.categoryHeight~=h or state.categoryAtlas~=atlas or state.categoryImageScale~=scale or not state.categoryAdjusted then
+            local ok,info=pcall(C_Texture.GetAtlasInfo,atlas)
+            if not ok or issecretvalue and issecretvalue(info) or type(info)~="table" then return end
+            local aw,ah=info.width,info.height
+            if issecretvalue and (issecretvalue(aw) or issecretvalue(ah)) then return end
+            if type(aw)~="number" or type(ah)~="number" or aw<=0 or ah<=0 or aw~=aw or ah~=ah or aw==math.huge or ah==math.huge then return end
+            if not state.categoryGeometry then
+                state.categoryGeometry={texture=image,points=Points(image),size={image:GetSize()},coords={image:GetTexCoord()},
+                    label=label,labelPoints=Points(label)}
+            end
+            -- Reset to the atlas's own UVs before cropping, never crop a crop.
+            image:SetAtlas(atlas,false,"TRILINEAR")
+            local uv={image:GetTexCoord()}
+            local nativeUV=uv
+            if #uv==4 then uv={uv[1],uv[3],uv[1],uv[4],uv[2],uv[3],uv[2],uv[4]} end
+            if #uv~=8 then return end
+            for _,v in ipairs(uv) do if issecretvalue and issecretvalue(v) or type(v)~="number" then return end end
+            state.categoryNativeCoords=nativeUV
+            local u,v=0,0
+            local target=(w-2*px)/(h-2*px)
+            if aw/ah>target then u=(1-target/(aw/ah))/2 else v=(1-(aw/ah)/target)/2 end
+            local function Corner(x,y)
+                return uv[1]*(1-x)*(1-y)+uv[3]*(1-x)*y+uv[5]*x*(1-y)+uv[7]*x*y,
+                    uv[2]*(1-x)*(1-y)+uv[4]*(1-x)*y+uv[6]*x*(1-y)+uv[8]*x*y
+            end
+            local x1,y1=Corner(u,v);local x2,y2=Corner(u,1-v)
+            local x3,y3=Corner(1-u,v);local x4,y4=Corner(1-u,1-v)
+            image:SetTexCoord(x1,y1,x2,y2,x3,y3,x4,y4)
+            image:ClearAllPoints();image:SetPoint("TOPLEFT",f,"TOPLEFT",px,-px);image:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-px,px)
+            for _,t in ipairs({state.creationFill,state.creationHover}) do
+                t:ClearAllPoints();t:SetPoint("TOPLEFT",f,"TOPLEFT",px,-px);t:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-px,px)
+            end
+            state.categoryWidth=w;state.categoryHeight=h;state.categoryAtlas=atlas;state.categoryAdjusted=true
+            state.categoryImageScale=scale
+        end
+        local p,r,to,x,y=label:GetPoint(1)
+        if p~="TOPLEFT" or r~=f or to~="TOPLEFT" or not Near(x,20) or not Near(y,0) then
+            label:ClearAllPoints();label:SetPoint("TOPLEFT",f,"TOPLEFT",20,0);label:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-36,0)
+        end
+        if not state.categoryEdges then
+            state.categoryEdges={}
+            for i=1,4 do
+                local t=f:CreateTexture(nil,"BORDER");art[t]=true
+                state.categoryEdges[i]=t;state.added[#state.added+1]=t
+            end
+            local e=state.categoryEdges
+            e[1]:SetPoint("TOPLEFT",f);e[1]:SetPoint("TOPRIGHT",f);e[1]:SetHeight(px)
+            e[2]:SetPoint("BOTTOMLEFT",f);e[2]:SetPoint("BOTTOMRIGHT",f);e[2]:SetHeight(px)
+            e[3]:SetPoint("TOPLEFT",f);e[3]:SetPoint("BOTTOMLEFT",f);e[3]:SetWidth(px)
+            e[4]:SetPoint("TOPRIGHT",f);e[4]:SetPoint("BOTTOMRIGHT",f);e[4]:SetWidth(px)
+            for _,t in ipairs(e) do t:SetColorTexture(.2,.2,.2,1) end
+        end
+        for i,t in ipairs(state.categoryEdges) do
+            if state.categoryPixel~=px then if i<=2 then t:SetHeight(px) else t:SetWidth(px) end end
+            ShowOpaque(t)
+        end
+        state.categoryPixel=px
+    end
     local function CreationButton(f,page)
         -- Exact native category/footer instances, with a separate caption
         -- created by Details.MakePanelButton. Never enroll these as menu owners.
@@ -595,15 +682,26 @@ end, function(S, module)
         local children=f:GetNumChildren()
         local scale=f:GetEffectiveScale()
         if issecretvalue and issecretvalue(scale) then return end
+        local category=page==_G.LFGListingFrame.CategoryView
+        local width,height=f:GetSize()
+        if issecretvalue and (issecretvalue(width) or issecretvalue(height)) then return end
+        local lp,lr,lt,lx=label:GetPoint(1)
+        local moved=category and (lp~="TOPLEFT" or lr~=f or lt~="TOPLEFT" or not Near(lx,20))
+        local imageAtlas=state.categoryImage and state.categoryImage:GetAtlas()
+        if issecretvalue and issecretvalue(imageAtlas) then return end
         creationButtons[f]=page;state.creationSeen=creationEpoch
         if state.creationGeneration==generation and state.regionCount==count and state.childCount==children
-            and state.creationScale==scale and state.caption and state.caption.label==label then return end
+            and state.creationScale==scale and state.caption and state.caption.label==label
+            and (not category or not moved and state.categoryWidth==width and state.categoryHeight==height
+                and state.categoryAtlas==imageAtlas and state.categoryAdjusted) then return end
         if not state.creation or state.creationNeedsScan or state.regionCount~=count or state.childCount~=children then
             local paper
             for _,t in ipairs({f:GetRegions()}) do
                 if Texture(t) and not art[t] and t~=f.Icon and t~=f.Cover and t~=f.HighlightTexture then
                     local layer,sub=t:GetDrawLayer()
                     if layer=="BACKGROUND" and sub==0 and InsetArt(t,f) then paper=t;Fade(state,t)
+                    elseif category and layer=="BACKGROUND" and sub==1 and Texture(f.Icon) and t:GetAtlas()==f.Icon:GetAtlas() then
+                        state.categoryImage=t
                     elseif layer=="HIGHLIGHT" and InsetArt(t,f) then Fade(state,t)
                     elseif page==_G.LFGListingFrame.CategoryView and layer=="BACKGROUND" and sub==2
                         and t:GetNumPoints()==2 then
@@ -637,10 +735,12 @@ end, function(S, module)
         -- Native StyleCategories can restore this edge after a scale/layout
         -- change. Check only the known button's direct decoration children.
         for _,child in ipairs({f:GetChildren()}) do CreationEdge(child,f) end
+        if category and C_Texture and C_Texture.GetAtlasInfo then CategoryGeometry(f,state,label,width,height,scale) end
+        state.regionCount=f:GetNumRegions()
         if state.creationGeneration~=generation then
             local r,g,b=S.GetPanelColor();state.creationFill:SetColorTexture(r,g,b,1)
-            state.creationHover:SetColorTexture(1,1,1,.06)
-            label:SetTextColor(S.GetAccentColor())
+            state.creationHover:SetColorTexture(1,1,1,.05)
+            if category then label:SetTextColor(S.GetAccentColor()) else label:SetTextColor(1,1,1) end
             if state.categoryArrow then state.categoryArrow.texture:SetVertexColor(S.GetAccentColor()) end
             ShowOpaque(state.creationFill);state.creationHover:Show();state.creationGeneration=generation
         end
@@ -685,6 +785,30 @@ end, function(S, module)
             local r,g,b=S.GetPanelColor();state.creationFill:SetColorTexture(r,g,b,1);ShowOpaque(state.creationFill)
             state.creationGeneration=generation
         end
+        -- EUI retains the native role-header atlas and clips it at Inset.Top.
+        -- The target disables RolesSection's BACKGROUND layer: use one owned
+        -- atlas texture on the verified host, below all role-button children.
+        local roles=f.RolesSection
+        if Safe(roles) and roles:GetParent()==f and Safe(inset) and inset:GetParent()==f then
+            if not state.roleHeader then
+                for _,t in ipairs({roles:GetRegions()}) do
+                    if AtlasArt(t,roles,"groupfinder-roles-background") then
+                        local header=f:CreateTexture(nil,"BORDER",nil,-1);art[header]=true
+                        header:SetAtlas("groupfinder-roles-background");header:SetDesaturated(true)
+                        header:SetVertexColor(.65,.65,.65,1)
+                        header:SetPoint("TOPLEFT",roles,"TOPLEFT",0,0)
+                        header:SetPoint("RIGHT",roles,"RIGHT",0,0);header:SetPoint("BOTTOM",inset,"TOP",0,0)
+                        local line=f:CreateTexture(nil,"BORDER",nil,0);art[line]=true
+                        line:SetPoint("BOTTOMLEFT",header);line:SetPoint("BOTTOMRIGHT",header);line:SetHeight(1)
+                        line:SetColorTexture(.2,.2,.2,1)
+                        state.roleHeader=header;state.roleLine=line
+                        state.added[#state.added+1]=header;state.added[#state.added+1]=line
+                        break
+                    end
+                end
+            end
+            if state.roleHeader then ShowOpaque(state.roleHeader);ShowOpaque(state.roleLine) end
+        end
         creationEpoch=creationEpoch+1
         for _,page in ipairs({f.CategoryView,f.ActivityView,f.LockedView}) do
             Explicit(page,"panel")
@@ -709,6 +833,7 @@ end, function(S, module)
             if s and s.creationSeen~=creationEpoch and Safe(button) then
                 for t,alpha in pairs(s.alpha) do if Safe(t) then t:SetAlpha(alpha) end end
                 RestoreHidden(s)
+                RestoreCategory(s)
                 for _,t in ipairs(s.added or {}) do t:Hide() end
                 if s.caption and Safe(s.caption.label) then s.caption.label:SetTextColor(unpack(s.caption.color)) end
                 if s.categoryArrow and Safe(s.categoryArrow.texture) then s.categoryArrow.texture:SetVertexColor(unpack(s.categoryArrow.color)) end
@@ -842,9 +967,9 @@ end, function(S, module)
                 if a.Comment then Explicit(a.Comment.EditBox,"input") end
             end
             local solo=listing.SoloRoleButtons
-            if solo then for _,key in ipairs({"Tank","Healer","DPS"}) do Explicit(solo[key] and solo[key].CheckButton,"check") end end
+            if solo then for _,key in ipairs({"Tank","Healer","DPS"}) do Explicit(solo[key] and solo[key].CheckButton,"rolecheck") end end
             local friendly=listing.NewPlayerFriendlyButton
-            Explicit(friendly and friendly.CheckButton,"check")
+            Explicit(friendly and friendly.CheckButton,"rolecheck")
             Creation()
         end
         if Safe(who) and who:GetParent()==finder then
@@ -938,9 +1063,12 @@ end, function(S, module)
         Walk(f)
     end
     local function Restore()
+        if InCombatLockdown and InCombatLockdown() then pending=true;return end
+        local restoreListing=false
         for f,state in pairs(states) do
             for t,alpha in pairs(state.alpha) do if Safe(t) then t:SetAlpha(alpha) end end
             RestoreHidden(state)
+            if state.categoryAdjusted then RestoreCategory(state);restoreListing=true end
             wipe(state.alpha)
             if state.backdrop and Safe(f) then
                 local old=state.backdrop;f:SetBackdrop(old.value)
@@ -973,6 +1101,9 @@ end, function(S, module)
             for t,color in pairs(state.colors) do t:SetVertexColor(unpack(color)) end
             state.generation=nil
         end
+        -- Restore current native card sizing after a resize, through its public
+        -- cosmetic refresh. The existing hook is gated off while disabled.
+        if restoreListing and app.CreateListing and type(app.CreateListing.Refresh)=="function" then app.CreateListing:Refresh() end
     end
     Refresh = function()
         if not ns.IsEnabled(module) then Restore();return end

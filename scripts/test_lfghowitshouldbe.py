@@ -18,6 +18,9 @@ SHA = "f3cefed7fbc601d458c67c4b4af84961373ca6bbd4f35220bd1b89f5b4812d7c"
 EUI_REV = "c31cfb9c0ef6f61a4b99bcc5a0878ab799f6d37a"
 EUI_SHA = "6341576b5c15db645b9b5b7c5620bb92284f34bbe213521c9a62b127ba475939"
 EUI_URL = f"https://raw.githubusercontent.com/EllesmereGaming/EllesmereUI/{EUI_REV}/EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua"
+LISTING_REF_REV = "05dc19f5e1457582ab854223c090fdb7f5b5f2a6"  # Installed EUI v10.2.7
+LISTING_REF_SHA = "19efe793592094c45188565c269b365f4c600c73bfffa3cf7e97b9822f830cf2"
+LISTING_REF_URL = f"https://raw.githubusercontent.com/EllesmereGaming/EllesmereUI/{LISTING_REF_REV}/EllesmereUIBlizzardSkin/Frames/Unmigrated/EllesmereUIBlizzardSkin_GroupFinderForever.lua"
 INITIAL_REV = "f92eeb12912a1fd690d7b1bab54ec8794b0343cc"
 INITIAL_SHA = "f0610976a5e9da4534dd15532026278ff7a99e361b7069e76869d13127c418fc"
 INITIAL_URL = f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{INITIAL_REV}/EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
@@ -33,6 +36,9 @@ LIVE_URL = f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{LIV
 CURRENT_REV = "87202c75c9a3dafc32effe78efe3cf37ee870f7e"
 CURRENT_SHA = "2f43c9543f9d54595e47414c147c685f97e180668a9e35152f9ade2008e1b3dc"
 CURRENT_URL = f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{CURRENT_REV}/EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
+REFINEMENT_REV = "810df14bf3764a7f0939d25afd1ccf20059be852"
+REFINEMENT_SHA = "7e5c50fcd84bc5da1046126155fe5cb81adf1c1a8f879f12691f4143e168d49c"
+REFINEMENT_URL = f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{REFINEMENT_REV}/EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
 ROOT = Path(__file__).resolve().parents[1]
 
 def worker():
@@ -71,6 +77,8 @@ def main():
     parser.add_argument("--harmony-adapter", type=Path)
     parser.add_argument("--live-adapter", type=Path)
     parser.add_argument("--current-adapter", type=Path)
+    parser.add_argument("--refinement-adapter", type=Path)
+    parser.add_argument("--listing-reference", type=Path)
     parser.add_argument("--worker", action="store_true")
     args = parser.parse_args()
     if args.worker:
@@ -83,6 +91,12 @@ def main():
     assert hashlib.sha256(data).hexdigest() == SHA, "Authoritative attachment changed"
     engine = args.eui_engine.read_bytes() if args.eui_engine else urllib.request.urlopen(EUI_URL, timeout=90).read()
     assert hashlib.sha256(engine).hexdigest() == EUI_SHA, "Pinned public EUI source changed"
+    listing_ref=args.listing_reference.read_bytes() if args.listing_reference else urllib.request.urlopen(LISTING_REF_URL,timeout=90).read()
+    assert hashlib.sha256(listing_ref).hexdigest()==LISTING_REF_SHA,"Pinned EUI listing reference changed"
+    for contract in (b'local anchor = btn.Icon',b'WSkin.AddBorder(host)',b'"groupfinder-roles-background"',
+                     b'mask:SetPoint("BOTTOM", inset, "TOP")',b'WSkin.StateButtonLabel(b)',b'borderInset = 4, hover = 0.18'):
+        assert contract in listing_ref,contract
+    assert b'opts.stockCheck' in engine,"Public EUI native-checkmark option is required"
     initial_data=args.initial_adapter.read_bytes() if args.initial_adapter else urllib.request.urlopen(INITIAL_URL,timeout=90).read()
     assert hashlib.sha256(initial_data).hexdigest()==INITIAL_SHA, "Initial adapter pin changed"
     approved_data=args.approved_adapter.read_bytes() if args.approved_adapter else urllib.request.urlopen(APPROVED_URL,timeout=90).read()
@@ -93,6 +107,8 @@ def main():
     assert hashlib.sha256(live_data).hexdigest()==LIVE_SHA
     current_data=args.current_adapter.read_bytes() if args.current_adapter else urllib.request.urlopen(CURRENT_URL,timeout=90).read()
     assert hashlib.sha256(current_data).hexdigest()==CURRENT_SHA
+    refinement_data=args.refinement_adapter.read_bytes() if args.refinement_adapter else urllib.request.urlopen(REFINEMENT_URL,timeout=90).read()
+    assert hashlib.sha256(refinement_data).hexdigest()==REFINEMENT_SHA
     candidate_path=ROOT/"EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
     candidate_hash=hashlib.sha256(candidate_path.read_bytes()).hexdigest()
     with tempfile.TemporaryDirectory(prefix="lfghisb-", dir=out) as directory:
@@ -114,6 +130,8 @@ def main():
         live.write_bytes(live_data)
         current=Path(directory)/"current.lua"
         current.write_bytes(current_data)
+        refinement=Path(directory)/"refinement.lua"
+        refinement.write_bytes(refinement_data)
         # Execute exact public primitive bodies, with lower renderer services isolated.
         # This is not a full client/window engine or proof of rendering.
         bodies = []
@@ -158,11 +176,11 @@ function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
         results = []
         for theme in ("original", "dark", "classic"):
             for trial in range(args.trials if theme == "original" else 1):
-                for mode in ("native", "initial", "approved", "live", "current", "skin"):
-                    # Matched trials include the latest installed 87202c7 baseline.
+                for mode in ("native", "initial", "approved", "live", "current", "refinement", "skin"):
+                    # Five matched trials concern native/810df14/candidate.
                     # Historical pre-overhaul controls retain one correctness
                     # run per profile plus their independent negative tests.
-                    if trial and mode in ("initial", "approved"):
+                    if trial and mode in ("initial", "approved", "live", "current"):
                         continue
                     env = dict(os.environ, LFGHISB_SOURCE=str(source), LFGHISB_THEME=theme,
                                LFGHISB_EUI_PRIMITIVES=str(primitives),
@@ -175,6 +193,7 @@ function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
                         env.update(LFGHISB_ADAPTER=str(live),LFGHISB_PRELIVE="1",LFGHISB_PRECOHESIVE="1")
                     if mode=="current":
                         env.update(LFGHISB_ADAPTER=str(current),LFGHISB_PRECOHESIVE="1")
+                    if mode=="refinement":env["LFGHISB_ADAPTER"]=str(refinement)
                     run = subprocess.run([sys.executable, __file__, "--worker"], env=env,
                                          capture_output=True, text=True, timeout=180, cwd=ROOT)
                     logname = f"{theme}-{mode}-{trial}.log"
@@ -272,8 +291,24 @@ function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
             (out/f"{theme}-live-alpha-contract.log").write_text(positive.stdout+positive.stderr,encoding="utf-8")
             assert positive.returncode==0,positive.stdout+positive.stderr
         print("PASS 87202c7 negative opacity/alpha/decor/Who regressions; candidate passes the observed contract in all profiles")
+        for case,message in {
+            "art":"category artwork must fill its inner button rectangle",
+            "header":"EUI role header uses neutral native atlas below role controls",
+            "footer":"footer active text is EUI white",
+            "checks":"role checkboxes preserve native EUI checkmark artwork",
+        }.items():
+            check=dict(env,LFGHISB_ADAPTER=str(refinement),LFGHISB_CREATION_POLISH_CASE=case)
+            negative=subprocess.run([sys.executable,__file__,"--worker"],env=check,capture_output=True,text=True,timeout=180,cwd=ROOT)
+            (out/f"negative-creation-refinement-{case}.log").write_text(negative.stdout+negative.stderr,encoding="utf-8")
+            assert negative.returncode!=0 and message in negative.stderr,negative.stdout+negative.stderr
+        for theme in ("original","dark","classic"):
+            check=dict(env,LFGHISB_THEME=theme,LFGHISB_CREATION_POLISH_CASE="all",LFGHISB_ALPHA_REFUSAL="1")
+            positive=subprocess.run([sys.executable,__file__,"--worker"],env=check,capture_output=True,text=True,timeout=180,cwd=ROOT)
+            (out/f"{theme}-creation-refinement.log").write_text(positive.stdout+positive.stderr,encoding="utf-8")
+            assert positive.returncode==0,positive.stdout+positive.stderr
+        print("PASS negative 810df14 artwork/header/footer/checkmark cases; refinement passes all profiles and observed alpha contract")
         summary = {}
-        for mode in ("native", "initial", "approved", "live", "current", "skin"):
+        for mode in ("native", "initial", "approved", "live", "current", "refinement", "skin"):
             rows = [r for r in results if r["theme"] == "original" and r["mode"] == mode]
             summary[mode] = {}
             for name in rows[0]["metrics"]:
@@ -283,10 +318,12 @@ function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
         report = dict(source_url=URL, archive_sha256=SHA, source_files=files,
                       candidate_adapter_sha256=candidate_hash,
                       eui_revision=EUI_REV, eui_engine_sha256=EUI_SHA,
+                      listing_reference_revision=LISTING_REF_REV, listing_reference_sha256=LISTING_REF_SHA,
                       initial_revision=INITIAL_REV, initial_adapter_sha256=INITIAL_SHA,
                       approved_revision=APPROVED_REV, approved_adapter_sha256=APPROVED_SHA,
                       live_revision=LIVE_REV, live_adapter_sha256=LIVE_SHA,
                       current_revision=CURRENT_REV, current_adapter_sha256=CURRENT_SHA,
+                      refinement_revision=REFINEMENT_REV, refinement_adapter_sha256=REFINEMENT_SHA,
                       methodology="Fresh Lua 5.4 states; actual owned constructors/data methods; isolated native and public styling APIs; hosted CPU, not rendering/FPS/taint.",
                       summary=summary, trials=results)
         (out / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

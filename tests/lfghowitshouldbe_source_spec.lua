@@ -120,10 +120,15 @@ function methods:SetVertexColor(...)self.vertex={...};Changed()end
 function methods:GetVertexColor()return table.unpack(self.vertex or{1,1,1,1})end
 function methods:SetDesaturated(v)self.desaturated=v;Changed()end
 function methods:IsDesaturated()return self.desaturated==true end
-function methods:SetColorTexture(...)self.colorTexture={...};Changed()end
+function methods:SetColorTexture(...)self.colorTexture={...};self.texture=nil;self.atlas=nil;Changed()end
 function methods:SetTexture(v)self.texture=v;Changed()end
 function methods:GetTexture()return self.texture end
-function methods:SetAtlas(v)self.atlas=v;Changed()end
+function methods:SetAtlas(v)
+ self.atlas=v;self.texture=nil;self.colorTexture=nil
+ local info=C_Texture and C_Texture.GetAtlasInfo(v)
+ self.coords=info and info.coords or {info and info.leftTexCoord or 0,info and info.rightTexCoord or 1,info and info.topTexCoord or 0,info and info.bottomTexCoord or 1}
+ Changed()
+end
 function methods:GetAtlas()return self.atlas end
 function methods:SetTexCoord(...)self.coords={...};Changed()end
 function methods:GetTexCoord()return table.unpack(self.coords or{0,1,0,1})end
@@ -222,7 +227,7 @@ function methods:CreateAnimation(kind)return Object(kind)end
 function methods:Play()self.playing=true end
 function methods:Stop()self.playing=false end
 function methods:IsPlaying()return self.playing==true end
-for _,kind in ipairs({"Normal","Pushed","Disabled","Highlight","Checked"})do
+for _,kind in ipairs({"Normal","Pushed","Disabled","Highlight","Checked","DisabledChecked"})do
  methods["Set"..kind.."Texture"]=function(self,v)if not self[kind]then self[kind]=self:CreateTexture()end;self[kind]:SetTexture(v)end
  methods["Get"..kind.."Texture"]=function(self)return self[kind]end
 end
@@ -242,6 +247,12 @@ New=function(kind,name,parent,template)
  if template=="UIPanelButtonTemplate"then
   f.label=f:CreateFontString()
   for _,k in ipairs({"Normal","Pushed","Disabled","Highlight"})do f["Set"..k.."Texture"](f,"native"..k)end
+ elseif template=="UICheckButtonTemplate" then
+  f:SetSize(24,24)
+  for _,kind in ipairs({"Normal","Pushed","Highlight","Checked","DisabledChecked"})do
+   f["Set"..kind.."Texture"](f,"Interface\\Buttons\\UI-CheckBox-"..(kind=="Checked"and"Check"or kind))
+   f["Get"..kind.."Texture"](f):SetAllPoints(f)
+  end
  elseif template=="InputBoxTemplate" then
   for _,k in ipairs({"Left","Middle","Right"})do f[k]=f:CreateTexture();f[k]:SetTexture(k)end
  elseif template=="UIPanelScrollBarTemplate"then
@@ -277,6 +288,7 @@ function methods:GetChecked()return self.checked or false end
 function methods:GetNormalFontObject()return GameFontNormal end
 function methods:SetDrawLayer(v)self.layer=v end
 function methods:GetDrawLayer()return self.layer or "ARTWORK",self.sublevel or 0 end
+function methods:DisableDrawLayer(layer)self.disabledLayers=self.disabledLayers or{};self.disabledLayers[layer]=true end
 function methods:SetGradient(...)self.gradient={...}end
 function methods:GetTextInsets()return 0,0,0,0 end
 function methods:GetSpacing()return 0 end
@@ -314,7 +326,14 @@ C_LFGList={GetAvailableLanguageSearchFilter=function()return {}end,GetLanguageSe
  GetPlaystyleString=function(v)return tostring(v)end,GetActivityInfoTable=function()return {fullName="Fixture dungeon",shortName="Fixture",categoryID=2,maxNumPlayers=5}end,
  GetActiveEntryInfo=function()end,HasActiveEntryInfo=function()return false end}
 C_SpecializationInfo={GetAllClassIDs=function()return {}end}
-C_Texture={GetAtlasInfo=function()return {width=16,height=16,leftTexCoord=0,rightTexCoord=1,topTexCoord=0,bottomTexCoord=1}end}
+C_Texture={GetAtlasInfo=function(atlas)
+ if type(atlas)=="string"and atlas:match("^category%-")then
+  local info={width=512,height=96,leftTexCoord=.1,rightTexCoord=.9,topTexCoord=.2,bottomTexCoord=.7}
+  if atlas=="category-rotated"then info.coords={.1,.7,.9,.7,.1,.2,.9,.2}end
+  return info
+ end
+ return {width=16,height=16,leftTexCoord=0,rightTexCoord=1,topTexCoord=0,bottomTexCoord=1}
+end}
 C_Timer={After=function()end,NewTimer=function()return {Cancel=function()end}end,NewTicker=function()return {Cancel=function()end}end}
 PixelUtil={GetNearestPixelSize=function(v,scale,minimum)return math.max(v,minimum or 0)end,GetPixelToUIUnitFactor=function()return 1 end,SetPoint=function(f,...)f:SetPoint(...)end}
 SlashCmdList={};UISpecialFrames={};StaticPopupDialogs={}
@@ -363,7 +382,6 @@ CreateFrame=function(kind,name,parent,template)
  else
   f.SetupMenu=false;f.GetMenuDescription=false
  end
- if template=="UICheckButtonTemplate"then f:SetNormalTexture("native-check");f:SetCheckedTexture("native-mark")end
  return f
 end
 local function Load(name)return assert(loadfile(source.."/"..name))("LFG - How It Should Be")end
@@ -402,7 +420,8 @@ local S={GetAccentColor=function()return accent,.3,.2,1 end,OnLooksChanged=funct
  end,
  Panel=function(f,opts)f.eui=true;f.testOptions=opts;f.testFill=f:CreateTexture(nil,"BACKGROUND");f.testFill:SetColorTexture(.06,.06,.06,1)end,
  EditBox=function(f)f.eui=true;f.testFill=f:CreateTexture(nil,"BACKGROUND");f.testFill:SetColorTexture(.03,.03,.03,1)end,
- Checkbox=function(f)
+ Checkbox=function(f,opts)
+  f.testCheckOptions=opts
   f.euiCheck=true
   local border=CreateFrame("Frame",nil,f);border.euiDecoration=true
   border:SetBackdrop({bgFile="",edgeFile="edge"})
@@ -415,6 +434,7 @@ if os.getenv("LFGHISB_EUI_PRIMITIVES")then
   S[name]=function(f,opts)
    if name~="Button"then f.eui=true end
    if name=="Button"then f.euiButton=true;f.testKeepKeys=opts end
+   if name=="Checkbox"then f.testCheckOptions=opts end
    public[name](f,opts)
   end
  end
@@ -500,6 +520,11 @@ LFGListingFrame.DividerFrame:SetFrameLevel(501)
 LFGListingFrame.DividerFrame.Divider=LFGListingFrame.DividerFrame:CreateTexture(nil,"OVERLAY")
 LFGListingFrame.DividerFrame.Divider:SetAtlas("common-framedivider")
 LFGListingFrame.Inset=CreateFrame("Frame",nil,LFGListingFrame)
+LFGListingFrame.Inset:SetPoint("TOPLEFT",LFGListingFrame,"TOPLEFT",4,-118)
+LFGListingFrame.RolesSection=CreateFrame("Frame",nil,LFGListingFrame)
+LFGListingFrame.RolesSection:SetPoint("TOPLEFT",LFGListingFrame,"TOPLEFT",2,-25)
+local roleHeaderArt=LFGListingFrame.RolesSection:CreateTexture(nil,"BACKGROUND")
+roleHeaderArt:SetAtlas("groupfinder-roles-background");roleHeaderArt:SetAllPoints(LFGListingFrame.RolesSection)
 LFGListingFrame.Inset.Border=LFGListingFrame.Inset:CreateTexture(nil,"BORDER")
 LFGListingFrame.Inset.Border:SetAtlas("common-insideframe")
 for _,key in ipairs({"BarTop","BarMiddle"})do
@@ -715,6 +740,63 @@ if creationChecks then
  assert(not LFGListingFrame.GroupRoleButtons.RoleDropdown.eui,"native group role dropdown excluded")
 end
 print("PASS source creation/category art, captions, disabled feedback, callbacks and native menu exclusion")
+
+local polish=os.getenv("LFGHISB_CREATION_POLISH_CASE")
+if creationChecks and polish then
+ local function picture(b)
+  for _,t in ipairs({b:GetRegions()})do local l,s=t:GetDrawLayer();if l=="BACKGROUND"and s==1 and t:GetAtlas()==b.Icon:GetAtlas()then return t end end
+ end
+ if polish=="all"or polish=="art"then
+  local b=LFGListingFrame.CategoryView.CategoryButtons[1];local t=assert(picture(b))
+  local p,r,to,x,y=t:GetPoint(1);local bp,br,bt,bx,by=t:GetPoint(2)
+  assert(t:GetNumPoints()==2 and p=="TOPLEFT"and r==b and to=="TOPLEFT"and x>0 and y==-x
+   and bp=="BOTTOMRIGHT"and br==b and bt=="BOTTOMRIGHT"and bx==-x and by==x,"category artwork must fill its inner button rectangle")
+  local lp,lr,_,lx=b.label:GetPoint(1);assert(lp=="TOPLEFT"and lr==b and lx==20,"category labels use EUI native 20-unit padding")
+  local uv={t:GetTexCoord()};assert(#uv==8,"atlas-aware crop retains all four UV corners")
+  local visibleRatio=((uv[5]-uv[1])/.8*512)/((uv[4]-uv[2])/.5*96)
+  assert(math.abs(visibleRatio-(b:GetWidth()-2*x)/(b:GetHeight()-2*x))<.001,"center crop preserves illustration proportions")
+  local click=b:GetScript("OnClick");b:SetWidth(520);b.Icon:SetAtlas("category-rotated");app.CreateListing:Refresh()
+  assert(picture(b)==t and t:GetAtlas()=="category-rotated"and b:GetScript("OnClick")==click,"reuse/resize/new rotated atlas preserves native sprite and action")
+  local moved={t:GetTexCoord()};assert(#moved==8 and moved[1]>=.1 and moved[1]<=.9,"rotated atlas cropped within its original UV region")
+  b.Icon:SetAtlas("category-1");b:SetWidth(700);app.CreateListing:Refresh()
+ end
+ if polish=="all"or polish=="header"then
+  local header,line
+  for _,t in ipairs({LFGListingFrame:GetRegions()})do
+   if t:GetAtlas()=="groupfinder-roles-background"then header=t end
+   local l,s=t:GetDrawLayer();if l=="BORDER"and s==0 and t:GetHeight()==1 then line=t end
+  end
+  assert(header and header:GetParent()==LFGListingFrame and header:IsDesaturated(),"EUI role header uses neutral native atlas below role controls")
+  local p,r,to=header:GetPoint(3);assert(p=="BOTTOM"and r==LFGListingFrame.Inset and to=="TOP"and line,"header ends on native inset divider without a warm gradient")
+ end
+ if polish=="all"or polish=="footer"then
+  for _,b in ipairs({LFGListingFrame.BackButton,LFGListingFrame.PostButton})do
+   local click=b:GetScript("OnClick");b:Enable();local r,g,bb=b.label:GetTextColor()
+   assert(r==1 and g==1 and bb==1 and b.label:GetAlpha()==1,"footer active text is EUI white")
+   b:Disable();assert(b.label:GetAlpha()==.45 and b:GetScript("OnClick")==click,"native disabled opacity remains muted gray without callback changes")
+   b:Enable()
+  end
+ end
+ if polish=="all"or polish=="checks"then
+  for _,role in pairs(LFGListingFrame.SoloRoleButtons)do
+   local cb=role.CheckButton;local t=cb:GetCheckedTexture()
+   assert(t:GetTexture()=="Interface\\Buttons\\UI-CheckBox-Check"and not t.colorTexture,"role checkboxes preserve native EUI checkmark artwork")
+   assert(cb.testCheckOptions.stockCheck and cb:GetWidth()==24 and cb:GetHeight()==24,"role-only public stockCheck option preserves native hit bounds")
+   cb:SetChecked(true);assert(cb:GetChecked());cb:SetChecked(false);assert(not cb:GetChecked())
+   assert(t:GetPoint(1)=="TOPLEFT","native checkmark geometry remains unchanged")
+  end
+ end
+ if polish=="all"then
+  local before=writes;combat=true;enabled=false;module.refresh()
+  assert(writes==before,"Creation restoration performs no cosmetic writes in combat")
+  combat=false
+  for _,f in ipairs(MOCK.frames)do if f.events.PLAYER_REGEN_ENABLED and f.scripts.OnEvent then f.scripts.OnEvent(f,"PLAYER_REGEN_ENABLED")end end
+  local b=LFGListingFrame.CategoryView.CategoryButtons[1];local t=assert(picture(b))
+  assert(t:GetPoint(1)=="LEFT","disable restores source category illustration anchor")
+  enabled=true;module.refresh();assert(t:GetPoint(1)=="TOPLEFT","reenable reapplies crop using existing art")
+ end
+ print("PASS Creation artwork/UV bounds, neutral header, native checkmarks and footer states: "..polish)
+end
 
 local hiddenFallback,foreignFallback
 if skin and alphaRefusal then

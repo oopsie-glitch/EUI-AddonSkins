@@ -38,6 +38,22 @@ local function Routing(C)
     local G = {windows = setmetatable({}, {__mode = "k"}), scopes = setmetatable({}, {__mode = "k"}),
         registered = setmetatable({}, {__mode = "k"}), scopeWindows = setmetatable({}, {__mode = "k"}), dirty = {}, navigation = setmetatable({}, {__mode = "k"})}
     C.gargul, C.navigation = G, G.navigation
+    -- Gargul 9's own scrollbar has texture Track/Thumb regions, not the
+    -- MinimalScrollBar frame hierarchy required by WSkin.ScrollBar. Keep its
+    -- native theme/drag renderer; this facade belongs only to this adapter.
+    local scrollBar = C.S.ScrollBar
+    C.S.ScrollBar = function(bar, ...)
+        local ui = _G.Gargul and _G.Gargul.UI
+        if not (issecretvalue and issecretvalue(bar)) and H.Allowed(bar)
+            and ui and type(ui.Widgets) == "table" and ui.Widgets[bar]
+            and bar:GetObjectType() == "Frame"
+            and not (issecretvalue and (issecretvalue(bar.Track) or issecretvalue(bar.Thumb)))
+            and H.Texture(bar.Track) and H.Texture(bar.Thumb)
+            and bar.Track:GetParent() == bar and bar.Thumb:GetParent() == bar then
+            return
+        end
+        return scrollBar(bar, ...)
+    end
     function G.Settings()
         local overview = _G.Gargul.Interface.Settings and _G.Gargul.Interface.Settings.Overview
         local items = overview and overview.InterfaceItems or {}

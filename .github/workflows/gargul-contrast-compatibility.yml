@@ -17,10 +17,14 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
       - name: Actual Gargul lib-st construction and EUI button-fill sources
         run: python3 scripts/test_gargul_contrast_sources.py
+      - name: Native Gargul 9 queue and historical WindowEngine contracts
+        run: python3 scripts/test_gargul_queue_sources.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: Gargul-contrast-measurements-${{ github.sha }}
-          path: gargul-contrast-results.json
+          path: |
+            gargul-contrast-results.json
+            gargul-queue-results.json
           retention-days: 30
           if-no-files-found: error
   package:

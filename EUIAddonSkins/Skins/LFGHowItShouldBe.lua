@@ -105,7 +105,7 @@ end, function(S, module)
         -- Repainting a solid image is not a region-opacity restoration.
         -- Only our own opaque matte fills use this, never native/semantic art.
         if t:GetAlpha()~=1 then t:SetAlpha(1) end
-        t:Show()
+        if not t:IsShown() then t:Show() end
     end
     local function Surface(f,state,kind)
         if kind=="panel" or kind=="window" or kind=="header" then
@@ -658,9 +658,11 @@ end, function(S, module)
             e[4]:SetPoint("TOPRIGHT",f);e[4]:SetPoint("BOTTOMRIGHT",f);e[4]:SetWidth(px)
             for _,t in ipairs(e) do t:SetColorTexture(.2,.2,.2,1) end
         end
-        for i,t in ipairs(state.categoryEdges) do
-            if state.categoryPixel~=px then if i<=2 then t:SetHeight(px) else t:SetWidth(px) end end
-            ShowOpaque(t)
+        if state.categoryPixel~=px or state.creationGeneration~=generation then
+            for i,t in ipairs(state.categoryEdges) do
+                if state.categoryPixel~=px then if i<=2 then t:SetHeight(px) else t:SetWidth(px) end end
+                ShowOpaque(t)
+            end
         end
         state.categoryPixel=px
     end

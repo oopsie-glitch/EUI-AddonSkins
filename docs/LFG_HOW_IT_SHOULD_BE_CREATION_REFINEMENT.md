@@ -23,6 +23,8 @@ The upstream contain-fit scale is `min((height-8)/artHeight, (width-12)/artWidth
 
 The corrected inner rectangle is inset by one physical pixel, resolved through the same PixelUtil mechanism used by the target. Artwork, matte and hover share that rectangle. A single-pixel neutral outline uses four reusable textures on the button, without an extra decorative frame. Existing heavy source borders remain suppressed.
 
+Outline visibility is refreshed only when the existing skin generation or physical pixel size changes. A targeted warm-refresh assertion rejects redundant outline Show calls; opaque fills also avoid Show when already shown. This removes unnecessary cosmetic writes without another hook or lifecycle cache.
+
 For source aspect A and target aspect T, crop equal amounts from left/right when A>T, otherwise from top/bottom. Interpolate the atlas's original four UV corners, including rotated/nontrivial atlas regions. Reset through SetAtlas before computing a new crop so repeated layout never crops an already-cropped image. Recompute only when size, scale or atlas changes; correcting an upstream label-padding reset does not query atlas metadata or rewrite UVs.
 
 Original illustration points, size, native UVs and label points are retained for restoration. Latest native atlas coordinates remain authoritative if a button is reused. Disabling restores them, hides owned cosmetics, and uses the target's public cosmetic Refresh once to restore current source sizing after a resize. Restoration is deferred in combat through the existing recovery event. No native theme preferences or original addon files are written.

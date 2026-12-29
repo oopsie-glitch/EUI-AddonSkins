@@ -787,6 +787,16 @@ if creationChecks and polish then
   end
  end
  if polish=="all"then
+  local borderShows,observed=0,{}
+  for _,b in ipairs(LFGListingFrame.CategoryView.CategoryButtons)do for _,t in ipairs({b:GetRegions()})do
+   if t:GetDrawLayer()=="BORDER"and t.colorTexture and t.colorTexture[1]==.2 then
+    observed[#observed+1]={texture=t,raw=rawget(t,"Show")}
+    local show=t.Show;t.Show=function(self)borderShows=borderShows+1;return show(self)end
+   end
+  end end
+  app.CreateListing:Refresh()
+  for _,v in ipairs(observed)do v.texture.Show=v.raw end
+  assert(borderShows==0,"unchanged category outlines do not receive redundant visibility writes")
   local before=writes;combat=true;enabled=false;module.refresh()
   assert(writes==before,"Creation restoration performs no cosmetic writes in combat")
   combat=false

@@ -7,6 +7,7 @@ local precisionMode=os.getenv("LFGHISB_PRECISION")
 local precise=precisionMode~=nil
 local preciseSize=precise and precisionMode~="header"
 local lateCreation=os.getenv("LFGHISB_CREATION_LATE")=="1"
+local alphaRefusal=os.getenv("LFGHISB_ALPHA_REFUSAL")=="1"
 local MOCK={frames={}}
 local unpack=table.unpack
 _G.unpack=table.unpack
@@ -126,8 +127,14 @@ function methods:SetAtlas(v)self.atlas=v;Changed()end
 function methods:GetAtlas()return self.atlas end
 function methods:SetTexCoord(...)self.coords={...};Changed()end
 function methods:GetTexCoord()return table.unpack(self.coords or{0,1,0,1})end
-function methods:SetAlpha(v)self.alpha=v;Changed()end
+function methods:SetAlpha(v)
+ -- Replay the observed live contract, without claiming its C-engine cause:
+ -- a qualified source gradient can read back alpha 1 after SetAlpha(0).
+ if not (alphaRefusal and (self.gradient or self.alphaWriteRefused) and v==0)then self.alpha=v end
+ Changed()
+end
 function methods:GetAlpha()return self.alpha or 1 end
+local function suppressed(t)return t:GetAlpha()==0 or not t:IsShown()end
 function methods:SetBackdrop(v)self.backdrop=v;Changed()end
 function methods:GetBackdrop()return self.backdrop end
 function methods:SetBackdropColor(...)self.bgcolor={...};Changed()end
@@ -487,6 +494,18 @@ for i=1,5 do
 end
 LFGListingFrame.ActivityView=CreateFrame("Frame",nil,LFGListingFrame)
 LFGListingFrame.LockedView=CreateFrame("Frame",nil,LFGListingFrame)
+-- Pinned native XML slots: decoration only, including a raised divider.
+LFGListingFrame.DividerFrame=CreateFrame("Frame",nil,LFGListingFrame)
+LFGListingFrame.DividerFrame:SetFrameLevel(501)
+LFGListingFrame.DividerFrame.Divider=LFGListingFrame.DividerFrame:CreateTexture(nil,"OVERLAY")
+LFGListingFrame.DividerFrame.Divider:SetAtlas("common-framedivider")
+LFGListingFrame.Inset=CreateFrame("Frame",nil,LFGListingFrame)
+LFGListingFrame.Inset.Border=LFGListingFrame.Inset:CreateTexture(nil,"BORDER")
+LFGListingFrame.Inset.Border:SetAtlas("common-insideframe")
+for _,key in ipairs({"BarTop","BarMiddle"})do
+ local creationBar=LFGListingFrame.ActivityView:CreateTexture(nil,"OVERLAY")
+ creationBar:SetAtlas("groupfinder-ScrollLine");LFGListingFrame.ActivityView[key]=creationBar
+end
 LFGListingFrame.BackButton=CreateFrame("Button",nil,LFGListingFrame,"UIPanelButtonTemplate")
 LFGListingFrame.PostButton=CreateFrame("Button",nil,LFGListingFrame,"UIPanelButtonTemplate")
 for _,b in ipairs({LFGListingFrame.BackButton,LFGListingFrame.PostButton})do
@@ -575,7 +594,11 @@ print("PASS actual listing pane constructors")
 -- and region paths omitted by the earlier fixture. Native data APIs are isolated.
 local who=LFGWhoListFrame
 who.WhoSearch=CreateFrame("Button",nil,who)
+who.EditBox:SetSize(255,20)
+who.WhoSearch:SetSize(36,36);who.WhoSearch:SetPoint("LEFT",who.EditBox,"RIGHT",-6,-1)
+who.WhoSearch.GetRight=function()return who.EditBox:GetRight()+30 end
 who.WhoSearch.Icon=who.WhoSearch:CreateTexture(nil,"OVERLAY");who.WhoSearch.Icon:SetAtlas("common-icon-search")
+who.WhoSearch.Icon:SetPoint("CENTER",who.WhoSearch,"CENTER",0,1)
 for key,atlas in pairs({NormalTexture="common-button-tertiary-square-normal",PushedTexture="common-button-tertiary-square-pressed",HighlightTexture="common-button-tertiary-square-normal"})do
  who.WhoSearch[key]=who.WhoSearch:CreateTexture(nil,"ARTWORK");who.WhoSearch[key]:SetAtlas(atlas)
 end
@@ -620,12 +643,22 @@ if skin and os.getenv("LFGHISB_PRELIVE")~="1"and not os.getenv("LFGHISB_NATIVE_C
  local title=app.WhoList.view.playersHeader:GetParent();local fill
  for _,t in ipairs({title:GetRegions()})do if t.anchor==title and t.colorTexture and t.colorTexture[4]==1 then fill=t end end
  assert(fill and fill:IsShown(),"Who source sibling header requires matte surface")
+ if os.getenv("LFGHISB_PRECOHESIVE")~="1"then
+  assert(not app.WhoList.view.playersHeader.euiButton and not app.WhoList.view.levelHeader.euiButton,"Who columns are sort labels, not framed action buttons")
+  local paint=who.WhoSearch.Icon:GetPoint(2) -- CENTER has only one point
+  assert(paint==nil)
+  local p,rect=who.WhoSearch.Icon:GetPoint(1)
+  assert(p=="CENTER"and rect~=who.WhoSearch,"Who glyph centers on aligned cosmetic rect")
+  local ap,ar,at=rect:GetPoint(1);local bp,br,bt,bx,by=rect:GetPoint(2)
+  assert(ap=="TOPLEFT"and ar==who.EditBox and at=="TOPRIGHT"and bp=="BOTTOMRIGHT"and br==who.EditBox and bt=="BOTTOMRIGHT"and bx==30 and by==0,"Who paint joins input exactly without changing hit area")
+  assert(who.WhoSearch:GetWidth()==36 and who.WhoSearch:GetHeight()==36,"native Who search dimensions unchanged")
+ end
  local sourceGradient,replacement
  for _,t in ipairs({who:GetRegions()})do
   if t.gradient then sourceGradient=t end
   if t.anchor==sourceGradient then replacement=t end
  end
- assert(sourceGradient and sourceGradient:GetAlpha()==0 and replacement and replacement:IsShown(),"Who native-host gradient must be suppressed at same layer")
+ assert(sourceGradient and suppressed(sourceGradient) and replacement and replacement:IsShown(),"Who native-host gradient must be suppressed at same layer")
 end
 assert(#errors==0,table.concat(errors,"\n"))
 print("PASS actual Who lazy construction, sibling/header/gradient inventory and native action boundary")
@@ -643,6 +676,27 @@ local creationChecks=skin and not harmonyCase and not os.getenv("LFGHISB_NATIVE_
  and os.getenv("LFGHISB_PRECREATION")~="1" and os.getenv("LFGHISB_PREHARMONY")~="1" and os.getenv("LFGHISB_INITIAL")~="1"
 if creationChecks then
  assert(creationMask(LFGListingFrame),"creation source BACKGROUND/7 requires opaque EUI replacement")
+ if alphaRefusal then
+  for _,t in ipairs({LFGListingFrame:GetRegions()})do
+   if t.gradient and t:GetDrawLayer()=="BACKGROUND"then
+    assert(suppressed(t),"source creation background must be invisible when SetAlpha(0) does not take effect")
+   end
+  end
+ end
+ if os.getenv("LFGHISB_CREATION_DECOR")=="1"then
+  assert(suppressed(LFGListingFrame.DividerFrame.Divider),"raised creation divider must not retain gold decoration")
+  assert(suppressed(LFGListingFrame.Inset.Border),"creation native inset edge removed without native control styling")
+  assert(suppressed(LFGListingFrame.ActivityView.BarTop)and suppressed(LFGListingFrame.ActivityView.BarMiddle),"subsequent activity-page separators covered")
+  local edge=CreateFrame("Frame",nil,LFGListingFrame.CategoryView)
+  edge:SetAllPoints(LFGListingFrame.CategoryView)
+  edge:SetBackdrop({bgFile="",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8})
+  local content=CreateFrame("Frame",nil,LFGListingFrame.CategoryView)
+  content:SetAllPoints(LFGListingFrame.CategoryView)
+  content:SetBackdrop({bgFile="content",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8})
+  module.refresh()
+  assert(edge:GetBackdrop()==nil,"verified edge-only decoration accepts empty bgFile")
+  assert(content:GetBackdrop().bgFile=="content","real content backdrop not treated as source decoration")
+ end
  for _,b in ipairs(LFGListingFrame.CategoryView.CategoryButtons)do
   local plate=creationPlate(b);assert(plate and plate:IsShown(),"all native categories require verified source-art styling")
   local icon
@@ -661,6 +715,31 @@ if creationChecks then
  assert(not LFGListingFrame.GroupRoleButtons.RoleDropdown.eui,"native group role dropdown excluded")
 end
 print("PASS source creation/category art, captions, disabled feedback, callbacks and native menu exclusion")
+
+local hiddenFallback,foreignFallback
+if skin and alphaRefusal then
+ hiddenFallback=panel:CreateTexture(nil,"BACKGROUND")
+ hiddenFallback:SetGradient("VERTICAL",CreateColor(1,1,1,1),CreateColor(1,1,1,1));hiddenFallback:Hide()
+ foreignFallback=UIParent:CreateTexture(nil,"BACKGROUND")
+ foreignFallback:SetGradient("VERTICAL",CreateColor(1,1,1,1),CreateColor(1,1,1,1))
+ module.refresh()
+ assert(not hiddenFallback:IsShown()and foreignFallback:IsShown()and foreignFallback:GetAlpha()==1,"fallback neither reveals originally hidden art nor touches foreign gradients")
+end
+
+if creationChecks and os.getenv("LFGHISB_OPACITY_RECOVERY")=="1" then
+ -- Exact live condition: replacement exists/is shown, but region alpha is 0.
+ -- Color-image alpha and region alpha are independently modelled above.
+ local mask=assert(creationMask(LFGListingFrame))
+ mask:SetAlpha(0)
+ local plates={}
+ for _,b in ipairs(LFGListingFrame.CategoryView.CategoryButtons)do
+  local t=assert(creationPlate(b));plates[#plates+1]=t;t:SetAlpha(0)
+ end
+ module.refresh()
+ assert(mask:GetAlpha()==1 and mask:IsShown(),"refresh must restore creation replacement region opacity, not only its color")
+ for _,t in ipairs(plates)do assert(t:GetAlpha()==1,"refresh must restore owned category matte region opacity")end
+ print("PASS live-zero-alpha replacement recovery on manual refresh")
+end
 
 
 local entries={}
@@ -846,12 +925,12 @@ print("PASS native predicates, owned menus, geometry and foreign isolation")
 local header=CreateFrame("Frame",nil,LFGBrowseFrame)
 header:SetPoint("TOPLEFT",LFGBrowseFrame,"TOPLEFT",4,-21)
 header:SetPoint("BOTTOMRIGHT",panel,"TOPRIGHT",0,0)
-local headerArt=header:CreateTexture(nil,"OVERLAY");headerArt:SetTexture("bronze")
+local headerArt=header:CreateTexture(nil,"OVERLAY");headerArt:SetTexture("bronze");headerArt.alphaWriteRefused=alphaRefusal
 local foreignSibling=CreateFrame("Frame",nil,LFGBrowseFrame)
 foreignSibling:SetBackdrop({bgFile="foreign"});local foreignBG=foreignSibling:GetBackdrop()
 if skin then
  module.refresh()
- revised(headerArt:GetAlpha()==0 and cover(header,true),"source-verified owned header")
+ revised(suppressed(headerArt) and cover(header,true),"source-verified owned header")
  if os.getenv("LFGHISB_INITIAL")~="1" and os.getenv("LFGHISB_PREHARMONY")~="1"and(not harmonyCase or harmonyCase=="header")then
   local layer,sub=cover(header,true):GetDrawLayer()
   assert(layer=="OVERLAY"and sub==7,"upper header cover preserves source masking layer")
@@ -889,23 +968,24 @@ if skin then
  revised(cover(panel.details),"detached owned detail cover")
  local n=objects;enabled=false;module.refresh()
  if cover(panel)then assert(not cover(panel):IsShown(),"disabled matte cover hidden")end
+ if hiddenFallback then assert(not hiddenFallback:IsShown()and foreignFallback:IsShown(),"disable preserves original hidden and foreign visibility")end
  if creationChecks then
   assert(not creationMask(LFGListingFrame):IsShown(),"disabled creation mask hidden")
   for _,b in ipairs(LFGListingFrame.CategoryView.CategoryButtons)do
    assert(not creationPlate(b):IsShown(),"disabled category matte hidden")
    for _,t in ipairs({b:GetRegions()})do
-    if t.gradient and t:GetDrawLayer()=="BACKGROUND"then assert(t:GetAlpha()==1,"source creation gradients restored")end
+    if t.gradient and t:GetDrawLayer()=="BACKGROUND"then assert(t:GetAlpha()==1 and t:IsShown(),"source creation gradients restored")end
    end
   end
  end
- assert(headerArt:GetAlpha()==1,"disable restores tracked chrome")
+ assert(headerArt:GetAlpha()==1 and headerArt:IsShown(),"disable restores tracked chrome and fallback visibility")
  enabled=true;module.refresh()
- assert((not cover(panel)or cover(panel):IsShown())and headerArt:GetAlpha()==0 and objects==n,"reenable reuses cosmetics")
+ assert((not cover(panel)or cover(panel):IsShown())and suppressed(headerArt) and objects==n,"reenable reuses cosmetics")
  if creationChecks then
   for _,b in ipairs(LFGListingFrame.CategoryView.CategoryButtons)do
    assert(creationPlate(b):IsShown())
    for _,t in ipairs({b:GetRegions()})do
-    if t.gradient and t:GetDrawLayer()=="BACKGROUND"then assert(t:GetAlpha()==0,"reenable suppresses source gradients again")end
+    if t.gradient and t:GetDrawLayer()=="BACKGROUND"then assert(suppressed(t),"reenable suppresses source gradients again")end
    end
   end
  end

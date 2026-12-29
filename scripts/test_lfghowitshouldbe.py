@@ -30,6 +30,9 @@ APPROVED_URL = f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/
 LIVE_REV = "e4c305b4ef959dbcf341bfbf9189e85790f9e59b"
 LIVE_SHA = "4dbdf4756c924baac1be5392a1918039c265893b9ddf702b36cbed7f354b2e9a"
 LIVE_URL = f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{LIVE_REV}/EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
+CURRENT_REV = "87202c75c9a3dafc32effe78efe3cf37ee870f7e"
+CURRENT_SHA = "2f43c9543f9d54595e47414c147c685f97e180668a9e35152f9ade2008e1b3dc"
+CURRENT_URL = f"https://raw.githubusercontent.com/oopsie-glitch/EUI-AddonSkins/{CURRENT_REV}/EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
 ROOT = Path(__file__).resolve().parents[1]
 
 def worker():
@@ -67,6 +70,7 @@ def main():
     parser.add_argument("--approved-adapter", type=Path)
     parser.add_argument("--harmony-adapter", type=Path)
     parser.add_argument("--live-adapter", type=Path)
+    parser.add_argument("--current-adapter", type=Path)
     parser.add_argument("--worker", action="store_true")
     args = parser.parse_args()
     if args.worker:
@@ -87,6 +91,8 @@ def main():
     assert hashlib.sha256(harmony_data).hexdigest()==HARMONY_SHA
     live_data=args.live_adapter.read_bytes() if args.live_adapter else urllib.request.urlopen(LIVE_URL,timeout=90).read()
     assert hashlib.sha256(live_data).hexdigest()==LIVE_SHA
+    current_data=args.current_adapter.read_bytes() if args.current_adapter else urllib.request.urlopen(CURRENT_URL,timeout=90).read()
+    assert hashlib.sha256(current_data).hexdigest()==CURRENT_SHA
     candidate_path=ROOT/"EUIAddonSkins/Skins/LFGHowItShouldBe.lua"
     candidate_hash=hashlib.sha256(candidate_path.read_bytes()).hexdigest()
     with tempfile.TemporaryDirectory(prefix="lfghisb-", dir=out) as directory:
@@ -106,6 +112,8 @@ def main():
         harmony.write_bytes(harmony_data)
         live=Path(directory)/"live.lua"
         live.write_bytes(live_data)
+        current=Path(directory)/"current.lua"
+        current.write_bytes(current_data)
         # Execute exact public primitive bodies, with lower renderer services isolated.
         # This is not a full client/window engine or proof of rendering.
         bodies = []
@@ -150,8 +158,8 @@ function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
         results = []
         for theme in ("original", "dark", "classic"):
             for trial in range(args.trials if theme == "original" else 1):
-                for mode in ("native", "initial", "approved", "live", "skin"):
-                    # Matched performance trials concern native/e4c305b/current.
+                for mode in ("native", "initial", "approved", "live", "current", "skin"):
+                    # Matched trials include the latest installed 87202c7 baseline.
                     # Historical pre-overhaul controls retain one correctness
                     # run per profile plus their independent negative tests.
                     if trial and mode in ("initial", "approved"):
@@ -164,7 +172,9 @@ function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
                     if mode=="approved":
                         env.update(LFGHISB_ADAPTER=str(approved),LFGHISB_PREHARMONY="1",LFGHISB_PRECREATION="1")
                     if mode=="live":
-                        env.update(LFGHISB_ADAPTER=str(live),LFGHISB_PRELIVE="1")
+                        env.update(LFGHISB_ADAPTER=str(live),LFGHISB_PRELIVE="1",LFGHISB_PRECOHESIVE="1")
+                    if mode=="current":
+                        env.update(LFGHISB_ADAPTER=str(current),LFGHISB_PRECOHESIVE="1")
                     run = subprocess.run([sys.executable, __file__, "--worker"], env=env,
                                          capture_output=True, text=True, timeout=180, cwd=ROOT)
                     logname = f"{theme}-{mode}-{trial}.log"
@@ -243,8 +253,27 @@ function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
             (out/f"{theme}-live-precision.log").write_text(positive.stdout+positive.stderr,encoding="utf-8")
             assert positive.returncode==0,positive.stdout+positive.stderr
         print("PASS negative live precision and actual Who coverage: e4c305b fails; candidate passes all profiles")
+        # Replay the exact reported opacity contract separately from ordinary
+        # matched timings. This is a client-observation model, not a C renderer.
+        for case,extra,message in (
+            ("opacity",dict(LFGHISB_OPACITY_RECOVERY="1"),"refresh must restore creation replacement region opacity, not only its color"),
+            ("alpha",dict(LFGHISB_ALPHA_REFUSAL="1",LFGHISB_PRELIVE="1"),"source creation background must be invisible when SetAlpha(0) does not take effect"),
+            ("decor",dict(LFGHISB_CREATION_DECOR="1"),"raised creation divider must not retain gold decoration"),
+            ("who",{},"Who columns are sort labels, not framed action buttons"),
+        ):
+            check=dict(env,LFGHISB_ADAPTER=str(current),**extra)
+            if case!="who":check["LFGHISB_PRECOHESIVE"]="1"
+            negative=subprocess.run([sys.executable,__file__,"--worker"],env=check,capture_output=True,text=True,timeout=180,cwd=ROOT)
+            (out/f"negative-current-{case}.log").write_text(negative.stdout+negative.stderr,encoding="utf-8")
+            assert negative.returncode!=0 and message in negative.stderr,negative.stdout+negative.stderr
+        for theme in ("original","dark","classic"):
+            check=dict(env,LFGHISB_THEME=theme,LFGHISB_ALPHA_REFUSAL="1",LFGHISB_OPACITY_RECOVERY="1",LFGHISB_CREATION_DECOR="1")
+            positive=subprocess.run([sys.executable,__file__,"--worker"],env=check,capture_output=True,text=True,timeout=180,cwd=ROOT)
+            (out/f"{theme}-live-alpha-contract.log").write_text(positive.stdout+positive.stderr,encoding="utf-8")
+            assert positive.returncode==0,positive.stdout+positive.stderr
+        print("PASS 87202c7 negative opacity/alpha/decor/Who regressions; candidate passes the observed contract in all profiles")
         summary = {}
-        for mode in ("native", "initial", "approved", "live", "skin"):
+        for mode in ("native", "initial", "approved", "live", "current", "skin"):
             rows = [r for r in results if r["theme"] == "original" and r["mode"] == mode]
             summary[mode] = {}
             for name in rows[0]["metrics"]:
@@ -257,6 +286,7 @@ function WSkin.TestRestrip(f)FadeRegions(f,registered[f])end
                       initial_revision=INITIAL_REV, initial_adapter_sha256=INITIAL_SHA,
                       approved_revision=APPROVED_REV, approved_adapter_sha256=APPROVED_SHA,
                       live_revision=LIVE_REV, live_adapter_sha256=LIVE_SHA,
+                      current_revision=CURRENT_REV, current_adapter_sha256=CURRENT_SHA,
                       methodology="Fresh Lua 5.4 states; actual owned constructors/data methods; isolated native and public styling APIs; hosted CPU, not rendering/FPS/taint.",
                       summary=summary, trials=results)
         (out / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

@@ -57,8 +57,32 @@ end, function(S, module)
     local function Texture(t) return H.Texture(t) end
     local function Fade(state,t)
         if not Texture(t) then return end
-        if state.alpha[t] == nil then state.alpha[t]=t:GetAlpha() end
-        if t:GetAlpha() ~= 0 then t:SetAlpha(0) end
+        local alpha=t:GetAlpha()
+        if issecretvalue and issecretvalue(alpha) then return end
+        if state.alpha[t] == nil then state.alpha[t]=alpha end
+        if state.hidden and state.hidden[t]~=nil then
+            local shown=t:IsShown()
+            if issecretvalue and issecretvalue(shown) then return end
+            if not shown then return end -- already suppressed; no failed rewrite
+        end
+        if alpha~=0 then t:SetAlpha(0) end
+        -- The live client reports SetAlpha(0) -> GetAlpha()==1 for qualified
+        -- decorative gradients. Do not assume the opacity write took effect.
+        -- Hide only this already-selected texture, never its frame/control.
+        local after=t:GetAlpha()
+        if not (issecretvalue and issecretvalue(after)) and after~=0 then
+            local shown=t:IsShown()
+            if issecretvalue and issecretvalue(shown) then return end
+            state.hidden=state.hidden or {}
+            if state.hidden[t]==nil then state.hidden[t]=shown end
+            if shown then t:Hide() end
+        end
+    end
+    local function RestoreHidden(state)
+        for t,shown in pairs(state.hidden or {}) do
+            if Texture(t) then t:SetShown(shown) end
+        end
+        if state.hidden then wipe(state.hidden) end
     end
     local function Chrome(f,state,all)
         for _,t in ipairs({f:GetRegions()}) do
@@ -76,6 +100,12 @@ end, function(S, module)
                 f:SetBackdrop(nil)
             end
         end
+    end
+    local function ShowOpaque(t)
+        -- Repainting a solid image is not a region-opacity restoration.
+        -- Only our own opaque matte fills use this, never native/semantic art.
+        if t:GetAlpha()~=1 then t:SetAlpha(1) end
+        t:Show()
     end
     local function Surface(f,state,kind)
         if kind=="panel" or kind=="window" or kind=="header" then
@@ -98,7 +128,7 @@ end, function(S, module)
                 local ar,ag,ab=S.GetAccentColor()
                 state.rule:SetColorTexture(ar,ag,ab,.22);state.rule:Show()
             end
-            state.fill:SetColorTexture(r,g,b,1);state.fill:Show()
+            state.fill:SetColorTexture(r,g,b,1);ShowOpaque(state.fill)
             return
         end
         if not state.host then
@@ -437,7 +467,7 @@ end, function(S, module)
         if issecretvalue and issecretvalue(bg) then return end
         if type(bg)~="table" then return end
         if issecretvalue and (issecretvalue(bg.bgFile) or issecretvalue(bg.edgeFile) or issecretvalue(bg.edgeSize)) then return end
-        if bg.bgFile or bg.edgeFile~="Interface\\Tooltips\\UI-Tooltip-Border" or bg.edgeSize~=8 then return end
+        if bg.bgFile~=nil and bg.bgFile~="" or bg.edgeFile~="Interface\\Tooltips\\UI-Tooltip-Border" or bg.edgeSize~=8 then return end
         local p,r=child:GetPoint(1);local bp,br=child:GetPoint(2)
         if not (child:GetNumPoints()==2 and p=="TOPLEFT" and r==parent and bp=="BOTTOMRIGHT" and br==parent
             or child:GetNumPoints()==1 and p=="CENTER" and r==parent) then return end
@@ -459,7 +489,7 @@ end, function(S, module)
             art[fill]=true;state[key]=fill
             state.added=state.added or {};state.added[#state.added+1]=fill
         end
-        local r,g,b=S.GetPanelColor();fill:SetColorTexture(r,g,b,1);fill:Show()
+        local r,g,b=S.GetPanelColor();fill:SetColorTexture(r,g,b,1);ShowOpaque(fill)
     end
     Who = function()
         if not Ready() then return end
@@ -475,6 +505,8 @@ end, function(S, module)
             if Safe(f) and not filterChoices[f] then filterChoices[f]={who=true,key=key} end
         end
         Observe(view.frame,"panel")
+        -- These are the source's sortable column labels, not action buttons.
+        sorts[title]=true;sorts[view.levelHeader]=true
         panels[header]="header";Observe(header,"panel")
         local state=states[page]
         if not state then state={alpha={}};states[page]=state end
@@ -514,8 +546,34 @@ end, function(S, module)
                 art[s.whoSearchFill]=true;art[s.whoSearchHover]=true
                 s.added={s.whoSearchFill,s.whoSearchHover}
             end
-            local r,g,b=S.GetPanelColor();s.whoSearchFill:SetColorTexture(r,g,b,1);s.whoSearchFill:Show()
+            local r,g,b=S.GetPanelColor();s.whoSearchFill:SetColorTexture(r,g,b,1);ShowOpaque(s.whoSearchFill)
             s.whoSearchHover:SetColorTexture(1,1,1,.06);s.whoSearchHover:Show()
+            local input=page.EditBox
+            if Safe(input) and input:GetParent()==page and search:GetNumPoints()==1 then
+                local p,relative,to,x,y=search:GetPoint(1)
+                -- Native XML overlaps SearchBox by 6 units and makes the
+                -- button taller. Align ONLY our paint to the actual input.
+                if p=="LEFT" and relative==input and to=="RIGHT" and Near(x,-6) and Near(y,-1) then
+                    local sr,ir,ss,es,w=search:GetRight(),input:GetRight(),search:GetEffectiveScale(),input:GetEffectiveScale(),search:GetWidth()
+                    if not (issecretvalue and (issecretvalue(sr) or issecretvalue(ir) or issecretvalue(ss) or issecretvalue(es) or issecretvalue(w)))
+                        and type(sr)=="number" and type(ir)=="number" and type(ss)=="number" and ss>0
+                        and type(es)=="number" and es>0 and type(w)=="number" then
+                        local delta=sr-ir*es/ss
+                        if delta>0 and delta<=w and (s.whoPaintDelta~=delta or s.whoPaintInput~=input) then
+                            for _,t in ipairs({s.whoSearchFill,s.whoSearchHover}) do
+                                t:ClearAllPoints();t:SetPoint("TOPLEFT",input,"TOPRIGHT",0,0)
+                                t:SetPoint("BOTTOMRIGHT",input,"BOTTOMRIGHT",delta,0)
+                            end
+                            if not s.whoIconPoints then
+                                s.whoIconPoints={}
+                                for i=1,search.Icon:GetNumPoints() do s.whoIconPoints[i]={search.Icon:GetPoint(i)} end
+                            end
+                            search.Icon:ClearAllPoints();search.Icon:SetPoint("CENTER",s.whoSearchFill,"CENTER",0,0)
+                            s.whoPaintDelta=delta;s.whoPaintInput=input
+                        end
+                    end
+                end
+            end
         end
         state.whoView=view;state.whoGeneration=generation
     end
@@ -584,7 +642,7 @@ end, function(S, module)
             state.creationHover:SetColorTexture(1,1,1,.06)
             label:SetTextColor(S.GetAccentColor())
             if state.categoryArrow then state.categoryArrow.texture:SetVertexColor(S.GetAccentColor()) end
-            state.creationFill:Show();state.creationHover:Show();state.creationGeneration=generation
+            ShowOpaque(state.creationFill);state.creationHover:Show();state.creationGeneration=generation
         end
         state.creationScale=scale
     end
@@ -610,13 +668,21 @@ end, function(S, module)
         end
         if not state.creationBacking then return end
         Fade(state,state.creationBacking)
+        -- Pinned native XML decoration slots, not discovery/control ownership.
+        -- The divider is on a raised frame; the page backing cannot cover it.
+        local divider=f.DividerFrame
+        if Safe(divider) and divider:GetParent()==f and AtlasArt(divider.Divider,divider,"common-framedivider") then
+            Fade(state,divider.Divider)
+        end
+        local inset=f.Inset
+        if Safe(inset) and inset:GetParent()==f and AtlasArt(inset.Border,inset,"common-insideframe") then Fade(state,inset.Border) end
         if not state.creationFill then
             state.creationFill=f:CreateTexture(nil,"BACKGROUND",nil,7);art[state.creationFill]=true
             state.creationFill:SetAllPoints(state.creationBacking)
             state.added=state.added or {};state.added[#state.added+1]=state.creationFill
         end
         if state.creationGeneration~=generation then
-            local r,g,b=S.GetPanelColor();state.creationFill:SetColorTexture(r,g,b,1);state.creationFill:Show()
+            local r,g,b=S.GetPanelColor();state.creationFill:SetColorTexture(r,g,b,1);ShowOpaque(state.creationFill)
             state.creationGeneration=generation
         end
         creationEpoch=creationEpoch+1
@@ -624,6 +690,11 @@ end, function(S, module)
             Explicit(page,"panel")
             if Safe(page) then
                 local ps=states[page]
+                if page==f.ActivityView then
+                    for _,key in ipairs({"BarTop","BarMiddle"}) do
+                        if AtlasArt(page[key],page,"groupfinder-scrollline") then Fade(ps,page[key]) end
+                    end
+                end
                 local count,scale=page:GetNumChildren(),page:GetEffectiveScale()
                 if ps.creationChildCount~=count or ps.creationScale~=scale or ps.creationEdgesGeneration~=generation then
                     for _,child in ipairs({page:GetChildren()}) do CreationEdge(child,page) end
@@ -637,6 +708,7 @@ end, function(S, module)
             local s=states[button]
             if s and s.creationSeen~=creationEpoch and Safe(button) then
                 for t,alpha in pairs(s.alpha) do if Safe(t) then t:SetAlpha(alpha) end end
+                RestoreHidden(s)
                 for _,t in ipairs(s.added or {}) do t:Hide() end
                 if s.caption and Safe(s.caption.label) then s.caption.label:SetTextColor(unpack(s.caption.color)) end
                 if s.categoryArrow and Safe(s.categoryArrow.texture) then s.categoryArrow.texture:SetVertexColor(unpack(s.categoryArrow.color)) end
@@ -868,6 +940,7 @@ end, function(S, module)
     local function Restore()
         for f,state in pairs(states) do
             for t,alpha in pairs(state.alpha) do if Safe(t) then t:SetAlpha(alpha) end end
+            RestoreHidden(state)
             wipe(state.alpha)
             if state.backdrop and Safe(f) then
                 local old=state.backdrop;f:SetBackdrop(old.value)
@@ -885,10 +958,15 @@ end, function(S, module)
             if state.borderDesaturated~=nil and Texture(f.border) then f.border:SetDesaturated(state.borderDesaturated) end
             if state.caption and Safe(state.caption.label) then state.caption.label:SetTextColor(unpack(state.caption.color)) end
             if state.categoryArrow and Safe(state.categoryArrow.texture) then state.categoryArrow.texture:SetVertexColor(unpack(state.categoryArrow.color)) end
+            if state.whoIconPoints and Texture(f.Icon) then
+                f.Icon:ClearAllPoints()
+                for _,point in ipairs(state.whoIconPoints) do f.Icon:SetPoint(unpack(point)) end
+            end
             state.generation=nil
             state.borrowedGeneration=nil
             state.creationGeneration=nil
             state.whoGeneration=nil
+            state.whoPaintDelta=nil
             if state.creation then state.creationNeedsScan=true end
         end
         for _,state in pairs(rows) do

@@ -1,5 +1,36 @@
 # LFG How It Should Be: live-evidence retry
 
+> Superseded for the new candidate by [the visibility-contract correction](LFG_HOW_IT_SHOULD_BE_ALPHA_VISIBILITY.md). The investigation chronology below remains evidence for rejected 87202c7; it is not the final candidate's coverage verdict. The corrected live trace reports `A true 0 1` twice and `C false 0 0.08 0.08 0.08 1`, establishing the failed opacity postcondition and neutral resolved color. The new candidate restores owned matte alpha and uses reversible, texture-only visibility fallback when suppression does not take effect. Live visual approval is still required.
+
+## Superseding live status — 2026-12-29
+
+Candidate `87202c75c9a3dafc32effe78efe3cf37ee870f7e` is **not visually approved**. Its refresh glyph and neutral class/role-filter borders are confirmed improvements. Browse's upper brown strip, Creation's warm surfaces/buttons, and Who's warm surfaces remain unresolved. The earlier hosted passing assertions below are not evidence of their effective in-game replacement.
+
+The installed adapter was verified as SHA-256 `2f43c9543f9d54595e47414c147c685f97e180668a9e35152f9ade2008e1b3dc`, matching 87202c7; installation identity need not be requested again.
+
+New user-supplied observations, with Creation open out of combat:
+
+| Check | Exact observation | What it establishes |
+| --- | --- | --- |
+| `/euiskins refresh` | Appearance stays the same | A manual refresh does not repair the discrepancy; a missed first-open pass alone is not an adequate explanation |
+| Direct Creation BACKGROUND/7 region anchored relative to native frame | Alpha 1, shown true, anchor-relative-is-frame true, relative object type Frame, vertex RGBA 1/1/1/1 | The original qualified source backing remains visible |
+| Second direct Creation BACKGROUND/7 region anchored relative to a Texture | Alpha 0, shown true, anchor-relative-is-frame false, relative object type Texture, vertex RGBA 1/1/1/0 | A second texture exists in the same slot but is transparent. Its anchor shape is consistent with the replacement; the snapshot does not identify the last writer |
+| Both regions on the qualified Browse upper-header sibling | Alpha 1, shown true, OVERLAY/7 | The native source artwork has not remained suppressed. Existence of the replacement cannot establish visual success or ordering within that layer |
+
+The earlier Creation anchor/protection observations still pass. Do not attribute this Creation result to roundoff or a protected host. The Browse native gradient has a verified source `OnSizeChanged` writer (`Browse.lua:UpdateHeaderGradient`), but these snapshots do **not** prove it is the live last writer, explain Creation's transparent region, or justify another masking layer. The installed public panel-color getter resolves the engine's theme; its source defaults are neutral, but vertex RGB 1/1/1 on a solid/gradient texture does not report its underlying image color.
+
+A temporary client-side trace of the four cosmetic texture setters on Creation's two BACKGROUND/7 regions observes no menu descriptions, search functions or callbacks. It is not a read-only operation and is removed by `/reload`; it is not part of the production adapter.
+
+The user returned this trace after manual refresh: SetAlpha through installed `Fade` line 61 -> `Chrome` line 67 -> `Paint` line 234; SetAlpha through `Fade` line 61 -> `Creation` line 612 -> `Borrowed` line 776; SetColorTexture through `Creation` line 619 -> `Borrowed` line 776 -> `Discover` line 826. It confirms the Creation styling path runs; it does not identify individual texture identities, arguments, or their final alpha values. No additional logged setter writer was included. Do not conclude that another addon restored the art, or that a native client API is broken, from this trace.
+
+One independently actionable omission is now corrected locally: painting the replacement's solid-color image and calling Show does not explicitly recover its region alpha. `ShowOpaque` conditionally restores alpha 1 on **our own opaque matte fills only** at the existing cosmetic repaint boundary. Native artwork, hover opacity, selected/disabled artwork and search/menu responders are excluded. There are no new hooks, scans, timers or cosmetic objects. A new targeted fixture starts the Creation replacement and category matte regions at alpha 0, refreshes, and requires region alpha 1. Baseline 87202c7 fails the specific new Creation opacity assertion; the locally corrected source fixture passes. This proves an opacity-recovery omission, not the cause of the initial alpha write or resolution of every brown surface.
+
+The subsequent immediately-after-refresh snapshot is now available: `AFTER 1 true true Frame` and `AFTER 0 true false Texture`. Thus the original-alpha-1/replacement-alpha-0 condition persists after the traced execution. The initial trace omitted texture identities and setter arguments, so it cannot distinguish which texture each line changed or the immediate setter result. A corrected temporary trace of SetAlpha and SetColorTexture now requests those values, including the resolved fill color. No additional geometry or installation check is needed. A completed visual candidate is still held pending this distinction; no competing writer, swapped texture identity, unexpected palette, or broken native setter is asserted as the cause.
+
+Separate local Who corrections are staged: sortable labels use the existing sort treatment instead of action-button outlines; texture/glyph paint follows the input's height while preserving the native search button's geometry and responder. These are **implemented locally, awaiting live verification**, and are not a claim that the brown surfaces are corrected. No new runtime candidate or ZIP is being presented as a completed visual overhaul.
+
+Current coverage: refresh glyph/passive filter borders/dark Browse list surfaces **visually approved**; staged Who label/search cosmetics **implemented, awaiting in-game verification**; Creation/Browse/Who brown surfaces **unresolved**; native protected dropdown/menu/search paths **excluded for security/ownership**; baked navigation-symbol framing **intentionally native**.
+
 2026-12-28. PR #125 remains draft, not approved for integration. Runtime comparison: `e4c305b4ef959dbcf341bfbf9189e85790f9e59b`. Target: exact supplied v1.9.24 archive. Approach C, the existing skin toggle and production version 1.7.1 remain unchanged.
 
 This is a **limited retry**, requested by the user after live diagnostics. It corrects confirmed header/refresh recognition failures, fills verified Who List coverage gaps and neutralizes passive filter-border hue. It does **not** claim that the unexplained live creation-background behavior is resolved or that the whole addon has visual approval. No fourth native theme, native preference write or additional appearance option is introduced.

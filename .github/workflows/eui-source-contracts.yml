@@ -1,0 +1,75 @@
+name: EUI historical source contracts
+on:
+  push:
+    branches: [chore/eui-10.2.8-contract-tests]
+  pull_request:
+    paths:
+      - scripts/test_eui_source_contracts.py
+      - scripts/benchmark_eui_modernization.py
+      - tests/eui_*.lua
+      - tests/helpers/eui_contract_ui.lua
+      - EUIAddonSkins/Widgets.lua
+      - EUIAddonSkins/Scoped.lua
+      - EUIAddonSkins/MeterStyle.lua
+      - .github/workflows/eui-source-contracts.yml
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - run: python3 scripts/test_eui_source_contracts.py
+      - run: python3 scripts/benchmark_eui_modernization.py
+      - run: python3 scripts/test_scoped_caller_coverage.py
+      - run: python3 scripts/package.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: EUI-source-contract-evidence-${{ github.sha }}
+          path: |
+            eui-contract-results.json
+            eui-modernization-results.json
+            scoped-caller-coverage.json
+          if-no-files-found: error
+          retention-days: 30
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - run: python3 scripts/package.py
+      - name: Verify unchanged release runtime and all installation bytes
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,subprocess
+          from pathlib import Path
+          from zipfile import ZipFile
+          base='8096d5dfbd939ee2266e4a630ce40bea0bf578d4'
+          assert not subprocess.check_output(['git','diff',base,'HEAD','--','EUIAddonSkins'])
+          archive=Path('EUIAddonSkins-1.7.1.zip')
+          with ZipFile(archive) as z:
+              assert z.testzip() is None and len(z.namelist())==88
+              for name in z.namelist():
+                  assert name.startswith('EUIAddonSkins/')
+                  assert z.read(name)==subprocess.check_output(['git','show','HEAD:'+name]),name
+          Path('eui-package-verification.json').write_text(json.dumps({
+              'commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+              'files':88,'sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),
+              'runtime_identical_to':base,'shell_recovery':'BLOCKED; no runtime correction included'},indent=2))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: EUIAddonSkins-unchanged-runtime-verification-${{ github.sha }}
+          path: |
+            EUIAddonSkins-1.7.1.zip
+            eui-package-verification.json
+          if-no-files-found: error
+          retention-days: 30

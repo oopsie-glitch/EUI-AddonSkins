@@ -1,0 +1,110 @@
+-- Mandatory in the pinned-source job. Faults never touch the actual game.
+local source=assert(os.getenv('EUI_CONTRACT_ENGINE'),'pinned engine factory is required')
+local Factory=assert(loadfile(source))()
+local NewUI=assert(loadfile('tests/helpers/eui_contract_ui.lua'))
+local results={}
+local function Case(name,fn)
+    local UI=NewUI();UI.install();local engine=Factory(UI)
+    local note=fn(UI,engine)
+    UI.restore();results[#results+1]=name..(note and ' ['..note..']' or '')
+end
+Case('complete shell / repeated calls / native children',function(UI,e)
+    local f=UI.object('Frame');local child=UI.object('Button',f)
+    e.W.Shell('tp:Test',f,{noTopBar=true})
+    local n,h=UI.total(),UI.counts.HookScript or 0
+    assert(#f.regions>=3 and #f.children>=2,'complete shell did not create its expected services')
+    for _=1,1000 do e.W.Shell('tp:Test',f,{noTopBar=true})end
+    assert(UI.total()==n and (UI.counts.HookScript or 0)==h,'successful shell calls grew objects/hooks')
+    assert(child:GetParent()==f and child:GetObjectType()=='Button','native child ownership changed')
+end)
+local function Bar(UI,kind,arrows,thumb)
+    local b=UI.object('Frame');b.Track=UI.object(kind,b)
+    if kind=='Frame'and thumb~=false then b.Track.Thumb=UI.object('Frame',b.Track)end
+    if arrows then
+        b.Back=UI.object('Button',b);b.Forward=UI.object('Button',b)
+        b.Back.Texture=b.Back:CreateTexture();b.Forward.Texture=b.Forward:CreateTexture()
+    end
+    return b
+end
+Case('MinimalScrollBar frame hierarchy / arrows / reuse',function(UI,e)
+    local b=Bar(UI,'Frame',true)
+    e.W.ScrollBar(b)
+    assert(b.Back.Texture:GetAlpha()==0 and b.Forward.Texture:GetAlpha()==0)
+    assert(#b.Track.Thumb.regions==1,'frame thumb did not receive its strip')
+    local n,h=UI.total(),UI.counts.HookScript or 0
+    for _=1,10000 do e.W.ScrollBar(b)end
+    assert(UI.total()==n and (UI.counts.HookScript or 0)==h,'warm scrollbar grew resources')
+    local owner=UI.object('Frame');b.parent=owner;e.W.ScrollBar(b)
+    assert(b:GetParent()==owner and UI.total()==n+1,'reparenting altered native behavior or created artwork')
+    local keep=Bar(UI,'Frame',true);e.W.ScrollBar(keep,true)
+    assert(keep.Back.Texture:GetAlpha()==1 and keep.Forward.Texture:GetAlpha()==1,'keepSteppers was ignored')
+end)
+Case('optional track / thumb / completed lazy construction',function(UI,e)
+    local getThumb=UI.object('Frame');local t=UI.object('Frame',getThumb)
+    getThumb.GetThumb=function()return t end;e.W.ScrollBar(getThumb)
+    assert(#t.regions==1,'GetThumb Frame fallback failed')
+    local noThumb=Bar(UI,'Frame',false,false);e.W.ScrollBar(noThumb)
+    local late=UI.object('Frame')
+    -- Style only at the completed construction boundary, not before fields exist.
+    late.Track=UI.object('Frame',late);late.Track.Thumb=UI.object('Frame',late.Track)
+    e.W.ScrollBar(late);assert(#late.Track.Thumb.regions==1)
+    local early=UI.object('Frame');e.W.ScrollBar(early)
+    early.Track=UI.object('Frame',early);early.Track.Thumb=UI.object('Frame',early.Track)
+    e.W.ScrollBar(early)
+    assert(#early.Track.Thumb.regions==0,'documented early-setup limitation changed; update the stage assessment')
+end)
+Case('unsupported texture track / legitimate legacy Slider',function(UI,e)
+    local custom=Bar(UI,'Texture');local ok,err=pcall(e.W.ScrollBar,custom)
+    assert(not ok and tostring(err):find('GetRegions',1,true),'wrong-template negative control lost sensitivity')
+    local ns={IsEnabled=function()return true end}
+    assert(loadfile('EUIAddonSkins/Widgets.lua'))('EUIAddonSkins',ns)
+    local H=ns.CreateSkinHelper({ScrollBar=e.W.ScrollBar,GetAccentColor=function()return .1,.2,.3 end},{})
+    local legacy=UI.object('Slider');local native=legacy:CreateTexture()
+    legacy.GetThumbTexture=function()return native end
+    legacy.GetOrientation=function()return 'VERTICAL'end
+    H.LegacySlider(legacy)
+    assert(native.color[1]==.1 and #legacy.regions==2,'legacy texture-thumb fallback did not run')
+    local count=UI.total();legacy.protected=true;H.LegacySlider(legacy)
+    assert(UI.total()==count,'protected legacy slider mutated')
+end)
+Case('failure before allocation can recover upstream / helper caches too early',function(UI,e)
+    local f=UI.object('Frame');UI.fault('CreateTexture',1)
+    assert(not pcall(e.W.Shell,'tp:Before',f,{noTopBar=true}));assert(#f.regions==0)
+    UI.clear();assert(pcall(e.W.Shell,'tp:Before',f,{noTopBar=true}));assert(#f.regions>=3)
+    local ns={IsEnabled=function()return true end,AttachAccent=function()end}
+    assert(loadfile('EUIAddonSkins/Widgets.lua'))('EUIAddonSkins',ns)
+    local H=ns.CreateSkinHelper({Shell=function(frame,opts)return e.W.Shell('tp:Helper',frame,opts)end},{})
+    local target=UI.object('Frame');UI.fault('CreateTexture',1)
+    assert(not pcall(H.Shell,target,function()end,{noTopBar=true,noAccent=true}))
+    UI.clear();H.Shell(target,function()end,{noTopBar=true,noAccent=true})
+    assert(#target.regions==0,'known premature-cache control changed; reassess blocked correction')
+end)
+Case('partial background allocation is not atomically retryable',function(UI,e)
+    local f=UI.object('Frame');UI.fault('CreateTexture',2)
+    assert(not pcall(e.W.Shell,'tp:Overlay',f,{noTopBar=true}))
+    assert(#f.regions==1)
+    UI.clear();assert(pcall(e.W.Shell,'tp:Overlay',f,{noTopBar=true}))
+    assert(#f.regions==2,'partial background now recovered; reassess public retry proposal')
+end)
+Case('decoration allocation is not atomically retryable',function(UI,e)
+    local f=UI.object('Frame');UI.fault('CreateFrame',1)
+    assert(not pcall(e.W.Shell,'tp:Border',f,{noTopBar=true}))
+    UI.clear();assert(pcall(e.W.Shell,'tp:Border',f,{noTopBar=true}))
+    assert(#f.children==0,'upstream border now recovered; reassess public retry proposal')
+    local n=UI.total();for _=1,1000 do e.W.Shell('tp:Border',f,{noTopBar=true})end
+    assert(UI.total()==n,'failed cached border unexpectedly accumulated objects')
+end)
+Case('repeated pre-cache failure proves blind retry growth',function(UI,e)
+    local f=UI.object('Frame');UI.fault('SetTexture',1,20);UI.fail.every=true
+    for _=1,20 do assert(not pcall(e.W.Shell,'tp:Repeat',f,{noTopBar=true}))end
+    assert(#f.regions==20,'blind-retry growth control changed; inspect native allocation contract')
+end)
+Case('failed registration is not healed by normal retry',function(UI,e)
+    if not e.hasBorderRegistration then return 'not applicable: no registration stage in this version' end
+    local f=UI.object('Frame');UI.fault('RegisterWindowBorder',1)
+    assert(not pcall(e.W.Shell,'tp:Register',f,{noTopBar=true}))
+    UI.clear();assert(pcall(e.W.Shell,'tp:Register',f,{noTopBar=true}))
+    assert(e.borderRegistrations()==0,'registration recovery contract changed')
+end)
+EUI_ENGINE_CONTRACT_RESULT=table.concat(results,'; ')
+print('PASS pinned engine contracts and explicitly BLOCKED partial-shell recovery probes: '..#results..' cases')

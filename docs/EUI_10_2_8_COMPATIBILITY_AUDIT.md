@@ -2,6 +2,14 @@
 
 Audit date: **31 December 2026**. Research only; no runtime changes authorized.
 
+**Follow-up supersession:** [draft #127](https://github.com/oopsie-glitch/EUI-AddonSkins/pull/127)
+executes the real partial-initialization Shell paths. It establishes that moving
+our completion flag cannot guarantee safe recovery. The user has explicitly
+blocked that runtime correction pending a deterministic public upstream
+contract. The original measurements below remain historical evidence; the
+recovery recommendation is superseded by the [follow-up status](EUI_10_2_8_FOLLOWUP_STATUS.md).
+No production runtime has been changed.
+
 ## Executive assessment
 
 **Retain the current shared architecture. No new release-blocking 10.2.8

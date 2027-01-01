@@ -1,0 +1,342 @@
+{
+  "pins": [
+    {
+      "repository": "EllesmereGaming/EllesmereUI",
+      "commit": "8c3d32e2745cf218dc279459994ff168f47418a8",
+      "path": "EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_WindowEngine.lua",
+      "sha256": "0c60a843406bcb345c6332af117ea12e359dae89faa7b7282ffc755dcec72d61"
+    },
+    {
+      "repository": "EllesmereGaming/EllesmereUI",
+      "commit": "8c3d32e2745cf218dc279459994ff168f47418a8",
+      "path": "EllesmereUIBlizzardSkin/EllesmereUIBlizzardSkin_SkinAPI.lua",
+      "sha256": "408fa4d132bdfeee90fe4328042b805b9471b651d2f616969bce14889854fe99"
+    },
+    {
+      "repository": "EllesmereGaming/EllesmereUI",
+      "commit": "fd5a4a19b6f5035e26d51928b79b2c912f4667df",
+      "path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "sha256": "588b1e0c6d6a5c2780fb6107ff9fcf21786a38cb566dc3588616b76387ff4c06"
+    },
+    {
+      "repository": "EllesmereGaming/EllesmereUI",
+      "commit": "fd5a4a19b6f5035e26d51928b79b2c912f4667df",
+      "path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_SkinAPI.lua",
+      "sha256": "39d195c4672d722abc00f8f59154bd2cd6af6c38152df4fd1951490847f90a03"
+    },
+    {
+      "repository": "EllesmereGaming/EllesmereUI",
+      "commit": "1672b1986352477bc9f81051ebc4459a81070351",
+      "path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "sha256": "6341576b5c15db645b9b5b7c5620bb92284f34bbe213521c9a62b127ba475939"
+    },
+    {
+      "repository": "EllesmereGaming/EllesmereUI",
+      "commit": "1672b1986352477bc9f81051ebc4459a81070351",
+      "path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_SkinAPI.lua",
+      "sha256": "39d195c4672d722abc00f8f59154bd2cd6af6c38152df4fd1951490847f90a03"
+    },
+    {
+      "repository": "EllesmereGaming/EllesmereUI",
+      "commit": "05dc19f5e1457582ab854223c090fdb7f5b5f2a6",
+      "path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "sha256": "3e389cd8d63752363b965b5521323d07aba2808736f793c736ac3a4a4e71d071"
+    },
+    {
+      "repository": "EllesmereGaming/EllesmereUI",
+      "commit": "05dc19f5e1457582ab854223c090fdb7f5b5f2a6",
+      "path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_SkinAPI.lua",
+      "sha256": "39d195c4672d722abc00f8f59154bd2cd6af6c38152df4fd1951490847f90a03"
+    },
+    {
+      "repository": "EllesmereGaming/EllesmereUI",
+      "commit": "289fe6841d5be41c9dab7200aa82f92d907d7e96",
+      "path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_WindowEngine.lua",
+      "sha256": "14e707ead8ecd0205d79309bc961cc7174c5e351100ad2513308c2ddccb5b883"
+    },
+    {
+      "repository": "EllesmereGaming/EllesmereUI",
+      "commit": "289fe6841d5be41c9dab7200aa82f92d907d7e96",
+      "path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_SkinAPI.lua",
+      "sha256": "39d195c4672d722abc00f8f59154bd2cd6af6c38152df4fd1951490847f90a03"
+    },
+    {
+      "repository": "EllesmereGaming/EllesmereUI",
+      "commit": "289fe6841d5be41c9dab7200aa82f92d907d7e96",
+      "path": "EllesmereUIBlizzardSkin/Core/EUI_BlizzardSkin_Core.lua",
+      "sha256": "140f17d64480f9248c7733b25638792d59316e558d98ac932b37ddffc0ebd180"
+    },
+    {
+      "repository": "EllesmereGaming/EllesmereUI",
+      "commit": "289fe6841d5be41c9dab7200aa82f92d907d7e96",
+      "path": "EllesmereUI.lua",
+      "sha256": "c1939ba3978eb0b2073f2ded0e3ea5f9add834daa0274e266c8bb83613b8aa8c"
+    },
+    {
+      "repository": "EllesmereGaming/EllesmereUI",
+      "commit": "289fe6841d5be41c9dab7200aa82f92d907d7e96",
+      "path": "EllesmereUIDamageMeters/EllesmereUIDamageMeters.lua",
+      "sha256": "4ed8053450bb70f0ab0cbc2f5d4f0d4c618dece5527038433cf85f0580883b1b"
+    },
+    {
+      "repository": "EllesmereGaming/EllesmereUI",
+      "commit": "289fe6841d5be41c9dab7200aa82f92d907d7e96",
+      "path": "EllesmereUI_Panel.lua",
+      "sha256": "beeb9f63df24662d972ad8029d974860159261f51a05212280cd4a130e79c31d"
+    }
+  ],
+  "results": [
+    {
+      "version": "9.9.6",
+      "engine_cases": "complete shell / repeated calls / native children; MinimalScrollBar frame hierarchy / arrows / reuse; optional track / thumb / completed lazy construction; unsupported texture track / legitimate legacy Slider; failure before allocation can recover upstream / helper caches too early; partial background allocation is not atomically retryable; decoration allocation is not atomically retryable; repeated pre-cache failure proves blind retry growth; failed registration is not healed by normal retry [not applicable: no registration stage in this version]",
+      "facade": "late binding; nil returns; toggles; error isolation; optional exports; looks callback"
+    },
+    {
+      "version": "10.0",
+      "engine_cases": "complete shell / repeated calls / native children; MinimalScrollBar frame hierarchy / arrows / reuse; optional track / thumb / completed lazy construction; unsupported texture track / legitimate legacy Slider; failure before allocation can recover upstream / helper caches too early; partial background allocation is not atomically retryable; decoration allocation is not atomically retryable; repeated pre-cache failure proves blind retry growth; failed registration is not healed by normal retry",
+      "facade": "late binding; nil returns; toggles; error isolation; optional exports; looks callback"
+    },
+    {
+      "version": "10.1.3",
+      "engine_cases": "complete shell / repeated calls / native children; MinimalScrollBar frame hierarchy / arrows / reuse; optional track / thumb / completed lazy construction; unsupported texture track / legitimate legacy Slider; failure before allocation can recover upstream / helper caches too early; partial background allocation is not atomically retryable; decoration allocation is not atomically retryable; repeated pre-cache failure proves blind retry growth; failed registration is not healed by normal retry",
+      "facade": "late binding; nil returns; toggles; error isolation; optional exports; looks callback"
+    },
+    {
+      "version": "10.2.7",
+      "engine_cases": "complete shell / repeated calls / native children; MinimalScrollBar frame hierarchy / arrows / reuse; optional track / thumb / completed lazy construction; unsupported texture track / legitimate legacy Slider; failure before allocation can recover upstream / helper caches too early; partial background allocation is not atomically retryable; decoration allocation is not atomically retryable; repeated pre-cache failure proves blind retry growth; failed registration is not healed by normal retry",
+      "facade": "late binding; nil returns; toggles; error isolation; optional exports; looks callback"
+    },
+    {
+      "version": "10.2.8",
+      "engine_cases": "complete shell / repeated calls / native children; MinimalScrollBar frame hierarchy / arrows / reuse; optional track / thumb / completed lazy construction; unsupported texture track / legitimate legacy Slider; failure before allocation can recover upstream / helper caches too early; partial background allocation is not atomically retryable; decoration allocation is not atomically retryable; repeated pre-cache failure proves blind retry growth; failed registration is not healed by normal retry",
+      "facade": "late binding; nil returns; toggles; error isolation; optional exports; looks callback",
+      "internal": "optional profile export; fresh texture catalogs; legacy texture keys; native/third-party gates; Retail/Forever profile semantics",
+      "benchmarks": [
+        {
+          "cold_ms": 0.0,
+          "warm_10000_ms": 24.0,
+          "churn_KiB": 2265.625,
+          "retained_KiB": -0.0625,
+          "objects": 10,
+          "hooks": 1
+        },
+        {
+          "cold_ms": 0.0,
+          "warm_10000_ms": 24.0,
+          "churn_KiB": 2265.625,
+          "retained_KiB": -0.0625,
+          "objects": 10,
+          "hooks": 1
+        },
+        {
+          "cold_ms": 0.0,
+          "warm_10000_ms": 22.0,
+          "churn_KiB": 2265.625,
+          "retained_KiB": -0.0625,
+          "objects": 10,
+          "hooks": 1
+        },
+        {
+          "cold_ms": 0.0,
+          "warm_10000_ms": 23.0,
+          "churn_KiB": 2265.625,
+          "retained_KiB": -0.0625,
+          "objects": 10,
+          "hooks": 1
+        },
+        {
+          "cold_ms": 0.0,
+          "warm_10000_ms": 21.0,
+          "churn_KiB": 2265.625,
+          "retained_KiB": -0.0625,
+          "objects": 10,
+          "hooks": 1
+        }
+      ],
+      "plugin": "actual RegisterPlugin/OpenPlugin API 11; search builders remain covered by separate API 7 source job",
+      "scoped": {
+        "generic": {
+          "cold_ms": 0.0,
+          "first_button_ms": 0.0,
+          "late_ms": 0.0,
+          "style": {
+            "children": 0.0,
+            "churn_KiB": 0.242188,
+            "fonts": 0.0,
+            "frames": 0.0,
+            "hooks": 0.0,
+            "ms": 1.0,
+            "parents": 0.0,
+            "regions": 0.0,
+            "retained_KiB": 0.265625,
+            "scripts": 0.0,
+            "textures": 0.0,
+            "writes": 0.0
+          },
+          "false_panels": 0,
+          "warm": {
+            "children": 7000.0,
+            "churn_KiB": 3391.617188,
+            "fonts": 0.0,
+            "frames": 0.0,
+            "hooks": 0.0,
+            "ms": 23.0,
+            "parents": 6000.0,
+            "regions": 7000.0,
+            "retained_KiB": 0.703125,
+            "scripts": 0.0,
+            "textures": 0.0,
+            "writes": 3000.0
+          },
+          "themes": {
+            "children": 7000.0,
+            "churn_KiB": 3391.492188,
+            "fonts": 0.0,
+            "frames": 0.0,
+            "hooks": 0.0,
+            "ms": 23.0,
+            "parents": 6000.0,
+            "regions": 7000.0,
+            "retained_KiB": 0.578125,
+            "scripts": 0.0,
+            "textures": 0.0,
+            "writes": 3000.0
+          },
+          "disabled": {
+            "children": 0.0,
+            "churn_KiB": 0.242188,
+            "fonts": 0.0,
+            "frames": 0.0,
+            "hooks": 0.0,
+            "ms": 0.0,
+            "parents": 0.0,
+            "regions": 0.0,
+            "retained_KiB": 0.265625,
+            "scripts": 0.0,
+            "textures": 0.0,
+            "writes": 0.0
+          },
+          "frames": 29,
+          "textures": 13,
+          "fonts": 7,
+          "hooks": 1,
+          "scripts": 24,
+          "events": 1
+        },
+        "Attune": {
+          "cold_ms": 0.0,
+          "first_button_ms": 0,
+          "late_ms": 0.0,
+          "style": {},
+          "false_panels": 0,
+          "warm": {
+            "children": 7000.0,
+            "churn_KiB": 4847.117188,
+            "fonts": 0.0,
+            "frames": 0.0,
+            "hooks": 0.0,
+            "ms": 38.0,
+            "parents": 24000.0,
+            "regions": 14000.0,
+            "retained_KiB": 0.328125,
+            "scripts": 0.0,
+            "textures": 0.0,
+            "writes": 3000.0
+          },
+          "themes": {
+            "children": 7000.0,
+            "churn_KiB": 4847.429688,
+            "fonts": 0.0,
+            "frames": 0.0,
+            "hooks": 0.0,
+            "ms": 37.0,
+            "parents": 24000.0,
+            "regions": 14000.0,
+            "retained_KiB": 0.640625,
+            "scripts": 0.0,
+            "textures": 0.0,
+            "writes": 3000.0
+          },
+          "disabled": {
+            "children": 0.0,
+            "churn_KiB": 0.242188,
+            "fonts": 0.0,
+            "frames": 0.0,
+            "hooks": 0.0,
+            "ms": 0.0,
+            "parents": 0.0,
+            "regions": 0.0,
+            "retained_KiB": 0.265625,
+            "scripts": 0.0,
+            "textures": 0.0,
+            "writes": 0.0
+          },
+          "frames": 26,
+          "textures": 11,
+          "fonts": 6,
+          "hooks": 2,
+          "scripts": 24,
+          "events": 1
+        },
+        "WhatsTraining": {
+          "cold_ms": 0.99999999999989,
+          "first_button_ms": 0,
+          "late_ms": 0.0,
+          "style": {},
+          "false_panels": 0,
+          "warm": {
+            "children": 7000.0,
+            "churn_KiB": 3852.304688,
+            "fonts": 0.0,
+            "frames": 0.0,
+            "hooks": 0.0,
+            "ms": 28.0,
+            "parents": 6000.0,
+            "regions": 7000.0,
+            "retained_KiB": 0.453125,
+            "scripts": 0.0,
+            "textures": 0.0,
+            "writes": 3000.0
+          },
+          "themes": {
+            "children": 7000.0,
+            "churn_KiB": 3852.492188,
+            "fonts": 0.0,
+            "frames": 0.0,
+            "hooks": 0.0,
+            "ms": 36.0,
+            "parents": 6000.0,
+            "regions": 7000.0,
+            "retained_KiB": 0.640625,
+            "scripts": 0.0,
+            "textures": 0.0,
+            "writes": 3000.0
+          },
+          "disabled": {
+            "children": 0.0,
+            "churn_KiB": 0.242188,
+            "fonts": 0.0,
+            "frames": 0.0,
+            "hooks": 0.0,
+            "ms": 0.0,
+            "parents": 0.0,
+            "regions": 0.0,
+            "retained_KiB": 0.265625,
+            "scripts": 0.0,
+            "textures": 0.0,
+            "writes": 0.0
+          },
+          "frames": 26,
+          "textures": 11,
+          "fonts": 6,
+          "hooks": 2,
+          "scripts": 24,
+          "events": 1
+        }
+      }
+    }
+  ],
+  "runtime_unchanged": true,
+  "shell_recovery": "BLOCKED: public partial initialization is not transactional",
+  "host": "Windows, Python 3.11 embedded, Lupa 2.6 Lua 5.4; os.clock granularity limits cold timings"
+}

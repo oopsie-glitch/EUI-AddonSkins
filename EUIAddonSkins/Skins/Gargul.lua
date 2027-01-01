@@ -38,6 +38,22 @@ local function Routing(C)
     local G = {windows = setmetatable({}, {__mode = "k"}), scopes = setmetatable({}, {__mode = "k"}),
         registered = setmetatable({}, {__mode = "k"}), scopeWindows = setmetatable({}, {__mode = "k"}), dirty = {}, navigation = setmetatable({}, {__mode = "k"})}
     C.gargul, C.navigation = G, G.navigation
+    -- Gargul 9's own scrollbar has texture Track/Thumb regions, not the
+    -- MinimalScrollBar frame hierarchy required by WSkin.ScrollBar. Keep its
+    -- native theme/drag renderer; this facade belongs only to this adapter.
+    local scrollBar = C.S.ScrollBar
+    C.S.ScrollBar = function(bar, ...)
+        local ui = _G.Gargul and _G.Gargul.UI
+        if not (issecretvalue and issecretvalue(bar)) and H.Allowed(bar)
+            and ui and type(ui.Widgets) == "table" and ui.Widgets[bar]
+            and bar:GetObjectType() == "Frame"
+            and not (issecretvalue and (issecretvalue(bar.Track) or issecretvalue(bar.Thumb)))
+            and H.Texture(bar.Track) and H.Texture(bar.Thumb)
+            and bar.Track:GetParent() == bar and bar.Thumb:GetParent() == bar then
+            return
+        end
+        return scrollBar(bar, ...)
+    end
     function G.Settings()
         local overview = _G.Gargul.Interface.Settings and _G.Gargul.Interface.Settings.Overview
         local items = overview and overview.InterfaceItems or {}
@@ -334,6 +350,37 @@ local function InputText(C, f)
         else f:SetTextInsets(left, right, top, bottom) end
     end
     if f.SetJustifyV and (not f.GetJustifyV or f:GetJustifyV() ~= "MIDDLE") then f:SetJustifyV("MIDDLE") end
+end
+
+-- lib-st paints these labels on the row, below its child hit buttons.
+-- A button fill on a cell therefore covers native class-coloured text.
+-- Verify the current Gargul loot table and default text-column contract;
+-- custom equipment cells and legitimate button labels keep their own styling.
+local function LootTextCell(C, f)
+    local ui = _G.Gargul.MasterLooterUI
+    local items = ui and ui.InterfaceItems
+    local players = items and items.Table and items.Table.Players
+    if type(players) ~= "table" or type(players.rows) ~= "table" or type(players.cols) ~= "table" then return false end
+    local text = f.text
+    if not C.H.Allowed(text) or text:GetObjectType() ~= "FontString" then return false end
+    local row = f:GetParent()
+    if issecretvalue and issecretvalue(row) then return false end
+    if not C.H.Allowed(row) then return false end
+    local parent, textParent = row:GetParent(), text:GetParent()
+    if issecretvalue and (issecretvalue(parent) or issecretvalue(textParent)) then return false end
+    if parent ~= players.frame or textParent ~= row then return false end
+    for _, ownedRow in ipairs(players.rows) do
+        if ownedRow == row and type(row.cols) == "table" then
+            for index, cell in ipairs(row.cols) do
+                if cell == f then
+                    local column = players.cols[index]
+                    return type(column) == "table" and column.DoCellUpdate == nil
+                end
+            end
+            return false
+        end
+    end
+    return false
 end
 
 -- lib-st's narrow/blank columns carry hidden sort data and equipment actions.
@@ -719,6 +766,7 @@ ns.RegisterScopedSkin("Gargul", "Gargul", {
     visit = function(C, f, kind, refresh)
         local H, S = C.H, C.S
         if C.gargul.windows[f] then Matte(C, f) end
+        if kind == "Button" and LootTextCell(C, f) then return true end
         if C.gargul.dropdownParts and C.gargul.dropdownParts[f] then return true end
         if C.navigation[f:GetParent()] then C.navigation[f] = true end
         if C.navigation[f] then

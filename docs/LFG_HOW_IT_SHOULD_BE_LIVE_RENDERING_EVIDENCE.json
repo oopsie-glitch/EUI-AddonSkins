@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-28",
+  "runtime_base": "e4c305b4ef959dbcf341bfbf9189e85790f9e59b",
+  "installation": {
+    "sourceDifferences": [],
+    "installDifferences": [],
+    "verifiedFiles": 89
+  },
+  "adapter_sha256": "4dbdf4756c924baac1be5392a1918039c265893b9ddf702b36cbed7f354b2e9a",
+  "activation": "User screenshot: LFG - How It Should Be active after fresh reload",
+  "hosts": [
+    [
+      "LFGParentFrame",
+      false,
+      1,
+      "UIParent"
+    ],
+    [
+      "LFGBrowseFrame",
+      false,
+      2,
+      "LFGParentFrame"
+    ],
+    [
+      "LFGListingFrame",
+      false,
+      2,
+      "LFGParentFrame"
+    ],
+    [
+      "LFGWhoListFrame",
+      false,
+      2,
+      "LFGParentFrame"
+    ]
+  ],
+  "refresh": {
+    "protected": false,
+    "visible": true,
+    "effective_alpha": 1,
+    "level": 3,
+    "marker": false,
+    "asset": 851904,
+    "texture_alpha": 0,
+    "width": 15.999987602,
+    "height": 15.999916077
+  },
+  "header": {
+    "points": 2,
+    "x": 4,
+    "y": -21.000001907,
+    "old_x_predicate": true,
+    "old_y_predicate": false
+  },
+  "creation": {
+    "layer": "BACKGROUND",
+    "sublevel": 7,
+    "alpha": 1,
+    "top": [
+      8,
+      -25
+    ],
+    "bottom": [
+      -8,
+      8
+    ],
+    "points": 2,
+    "parent_matches": true,
+    "relative_anchors_match": true,
+    "protected": false,
+    "geometry_does_not_explain_remaining_surface": true
+  },
+  "eui": {
+    "installed_version": "10.2.6",
+    "upstream_tag_commit": "51ee381ddea03ff03eb571bbc14c571043a645d2",
+    "installed_engine_sha256": "b7b77ed4f9d03097b1b8045c98a07d8a3be56c2eb37908e7aee469f368399320",
+    "compared_public_bodies": [
+      "Panel",
+      "EditBox",
+      "Checkbox",
+      "Dropdown",
+      "Button"
+    ],
+    "bodies_equal_after_line_ending_normalization": true,
+    "full_concurrent_native_skin_execution": false
+  },
+  "limit": "New retry is not a confirmed complete creation-background fix or live rendering/taint certification. Source trial and CI logs retain performance results for their exact commit."
+}

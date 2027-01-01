@@ -1,0 +1,78 @@
+name: LFG How It Should Be source and install checks
+on:
+  push:
+    branches: [skin/lfg-how-it-should-be]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      artifact_id: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install hosted Lua library
+        run: sudo apt-get update -qq && sudo apt-get install -y liblua5.4-0
+      - name: Exact attachment and public EUI source lifecycle trials
+        run: python3 scripts/test_lfghowitshouldbe.py
+      - name: Native finder ownership negative regression (not live taint certification)
+        run: python3 scripts/test_lfghowitshouldbe_native_boundary.py
+      - name: Read-only native theme feasibility contracts
+        run: python3 scripts/audit_lfghowitshouldbe_theme.py --output artifacts/lfghowitshouldbe/native-theme-feasibility.json
+      - name: Existing LFG Forever supplied-build compatibility
+        run: python3 scripts/test_lfgforever_coverage.py
+      - name: Full regressions and package integrity
+        run: python3 scripts/package.py
+      - name: Stage installable folder
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('EUIAddonSkins.zip') as z:
+              z.extractall('/tmp/lfghisb-install')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: package
+        with:
+          name: EUIAddonSkins-LFGHowItShouldBe-${{ github.sha }}
+          path: /tmp/lfghisb-install/
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: LFGHowItShouldBe-source-results-${{ github.sha }}
+          path: artifacts/lfghowitshouldbe/
+          retention-days: 14
+  verify:
+    needs: source
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.source.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: /tmp/lfghisb-verify
+          merge-multiple: true
+      - name: Verify every installed file against commit
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          root=Path('/tmp/lfghisb-verify')
+          assert {p.name for p in root.iterdir()}=={'EUIAddonSkins'}
+          files={p.relative_to(root).as_posix():p for p in root.rglob('*') if p.is_file()}
+          expected={p.as_posix():p for p in Path('EUIAddonSkins').rglob('*') if p.is_file() and p.suffix!='.md'}
+          assert files.keys()==expected.keys()
+          for name,p in files.items(): assert p.read_bytes()==expected[name].read_bytes(),name
+          print('VERIFIED_EXACT_ARTIFACT',len(files),'files')
+          print('RUNTIME_TREE_SHA256',hashlib.sha256(b''.join(name.encode()+files[name].read_bytes() for name in sorted(files))).hexdigest())
+          PY

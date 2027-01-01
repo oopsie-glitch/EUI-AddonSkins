@@ -30,6 +30,38 @@ Keep target-specific behavior in Skins/<Addon>.lua. Change shared helpers only w
 
 These are starting points, not a replacement for checking callers. The automated workflow runs the full suite for every branch push and pull request. It uses read-only permissions, no publishing credentials and no upload steps.
 
+## Local validation
+
+Run from the repository root with Python 3 and a separately installed PUC Lua 5.4 shared library. Validation does not download dependencies. The test runner uses `ctypes.CDLL` (cdecl), the standard Lua double-number ABI and a pointer-sized signed continuation context. Python and Lua must have matching architectures; custom Lua numeric ABIs are unsupported. The loader checks required exports and API version 504 and does not fall back to other Lua versions. These checks do not certify arbitrary custom builds; use the matching Lua headers when checking ABI compatibility.
+
+Linux and WSL use `liblua5.4.so.0` by default:
+
+```sh
+python3 -m unittest discover -s tests -p test_lua_runtime.py -v
+python3 scripts/package.py
+git diff --check
+```
+
+For native Windows PowerShell, replace the example paths below with absolute paths to Python and the Lua 5.4 DLL. Using the full Python path avoids reliance on executable aliases or PATH; packaging launches the Lua runner through that same Python executable. `EUI_LUA_LIBRARY` accepts an absolute library path on either platform. A load failure can indicate a missing library, dependency or architecture mismatch.
+
+```powershell
+$python = 'C:\path\to\python.exe'
+$previousLuaLibrary = $env:EUI_LUA_LIBRARY
+try {
+    $env:EUI_LUA_LIBRARY = 'C:\path\to\lua54.dll'
+    & $python -m unittest discover -s tests -p test_lua_runtime.py -v
+    if ($LASTEXITCODE -ne 0) { throw 'Lua loader tests failed' }
+    & $python scripts/package.py
+    if ($LASTEXITCODE -ne 0) { throw 'Package validation failed' }
+    git diff --check
+    if ($LASTEXITCODE -ne 0) { throw 'Whitespace validation failed' }
+} finally {
+    $env:EUI_LUA_LIBRARY = $previousLuaLibrary
+}
+```
+
+The override is process-scoped and restored afterward. WSL requires its own Linux Python and Lua library; a Windows DLL is not usable there. Run the Linux commands inside WSL, with any inherited Windows `EUI_LUA_LIBRARY` override unset. Specialized benchmark and source-audit consumers retain their own setup requirements. Existing optional external-source tests retain their conditional skips; a package pass does not imply those sources were available or establish in-game behavior.
+
 ## Release integration
 
 1. Create release/<version> from current main. List the selected task branches/commits.

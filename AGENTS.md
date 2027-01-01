@@ -1,10 +1,35 @@
 # Working on EUI AddonSkins
 
-Start with docs/DESIGN_AND_DEVELOPMENT.md for visual standards, reference implementations and the authoritative reading path. Read CONTRIBUTING.md and docs/RELEASING.md before changing code or preparing a release.
+Use the task reading paths below; docs/DESIGN_AND_DEVELOPMENT.md owns visual standards, reference choices and the guide authority map. Compliance with every applicable rule is mandatory; full-document reading is required only where specified below or when scope cannot be bounded safely. Reading fewer sections never reduces applicable validation.
+
+## Task reading paths
+
+Read this file in full. For every task, read Design's Task workflow and verification, Working procedures and publication boundary, and Completion criteria, applying them within the authorized scope. Before editing, read the sections for the selected task below. Combine paths when scope overlaps and expand them when scope changes.
+
+Here Design means docs/DESIGN_AND_DEVELOPMENT.md, Engineering means docs/ENGINEERING.md, Contributing means CONTRIBUTING.md, Release means docs/RELEASING.md, and Benchmarks means benchmarks/README.md. Section numbers below refer to Engineering.
+
+| Task | Required reading beyond the common sections |
+| --- | --- |
+| Small skin fix | Design: Visual identity, Architecture and consistency, closest Reference implementations entry and its relevant tests/exceptions. Engineering: 1, 5–8; 2 for callbacks/scans, 3 for shared/pooled widgets or menus, 4 for fonts/input/hooks, Scoped decoration ownership for traversal/decoration changes. Contributing: Branches; Shared code if a helper is affected. Release: Packaging. |
+| New skin | Full Design and Engineering. Contributing: Branches and Shared code. Release: Packaging. Benchmarks: relevant workload and interpretation rules when performance changes. |
+| Shared utility change | Full Engineering. Design: Visual identity, Architecture and consistency, relevant reference entry/tests/exceptions. Contributing: Branches and Shared code. Release: Packaging. Inspect all callers and relevant tests as required below. |
+| Performance audit | Engineering: 1, 2, 5–8 and other sections for the measured paths. Design: Architecture and consistency, plus Visual identity for affected UI. Benchmarks: prerequisites, selected workload and all interpretation/caveat paragraphs. Add the skin/shared path before implementing a fix. |
+| Release preparation | Full Contributing and Release. Engineering: 6–7 and the rules applicable to every selected change. Design: visual/architecture rules applicable to selected changes. Review relevant benchmark evidence and unresolved concerns. |
+| Documentation/tooling maintenance | Contributing: Branches and any rules affected by the change; owning guide sections. Add the runtime, performance or release paths if the scope reaches them. |
+
+Read Benchmarks' prerequisites, selected workload and interpretation/caveat paragraphs whenever comparative performance work is needed, including for skin/shared changes. Read Release's Versions and channels when version/channel metadata is involved, and the full release path before release preparation or publication. Read other sections whenever the work touches their subject; an uncertain boundary requires broader reading, not an exemption. Keep complete rule paragraphs, table rows, qualifications and exceptions together. Full-document reading remains appropriate for broad changes or unclear scope.
+
+## Efficient context and tools
+
+- Use `rg --files` for file discovery and `rg -n` with explicit paths/globs for targeted searches. Locate headings/symbols, then read bounded sections including relevant exceptions and callers. Batch independent read-only operations where practical.
+- Links identify authorities, not recursive reading requirements. Do not reload already supplied instructions or follow every reference. Read only relevant implementation references, API material and historical evidence.
+- Reuse loaded context unless task scope, source revision or relevant requirements change. Refresh affected material when they do. Routine reads need no formal log; retain task evidence and unresolved concerns required by the owning guides.
+- Run normal commands; use automatic RTK filtering when available. Do not assume a global RTK.md reference is expanded or loaded. Follow reported truncation recovery; recover raw output with `rtk bypass <cmd>` when filtering obscures required evidence (for example unexpected emptiness, garbling or an exit-code contradiction). This bypasses output filtering only, never sandbox permissions. RTK is optional for contributors and CI; no global configuration change is required.
+- Before API-dependent changes, establish the actual addon version and client. Verify Forever and Retail separately. If using optional wow-addon-dev, select the correct client target explicitly and load only relevant skills/API references. Otherwise use actual target source and client-specific API references. Verify signatures, security annotations, secret-value restrictions and compatibility; distinguish source declarations from demonstrated runtime behavior. Record relevant API evidence and uncertainty in the task report. Neither client proves the other, and no external plugin is required for contributors or CI.
 
 ## Engineering checks
 
-Read docs/ENGINEERING.md before adding a skin, changing shared utilities or reviewing performance. Use benchmarks/README.md to choose repeatable workloads. Historical reports in docs/history/development are evidence for earlier snapshots, not pending work. Carry forward unresolved concerns in the relevant task or release notes.
+Apply docs/ENGINEERING.md through the task reading paths before adding or revisiting a skin, changing shared utilities or reviewing performance. Use benchmarks/README.md to choose repeatable workloads when needed. Historical reports in docs/history/development are evidence for earlier snapshots, not pending work. Carry forward unresolved concerns in the relevant task or release notes.
 
 ## Branches and scope
 

@@ -2,7 +2,7 @@
 
 [Design & Development Standard](DESIGN_AND_DEVELOPMENT.md) owns visual guidance and reference choices; this guide owns the detailed engineering and regression checks.
 
-Use this guide for every new integration and when revisiting an existing skin. Keep addon-specific behaviour in its adapter. Changes to shared helpers need caller review and regression coverage for affected and unaffected integrations.
+Apply this guide for every new integration, existing-skin change, shared utility change and performance audit. Use [AGENTS.md's task reading paths](../AGENTS.md#task-reading-paths) for section selection; full-guide reading remains required for new skins and shared utility changes. All applicable checks remain mandatory, including when a task expands. Keep addon-specific behaviour in its adapter. Changes to shared helpers need caller review and regression coverage for affected and unaffected integrations.
 
 ## 1. Establish ownership and lifecycle
 

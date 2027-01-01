@@ -4,7 +4,7 @@ This is the starting point for adding or changing a skin. The goal is a cohesive
 
 ## Read before working
 
-Read [AGENTS.md](../AGENTS.md), this standard and the relevant sections of the guides below. Inspect the current target source and relevant implementation/tests before editing. A new session should not need the old conversation to establish these defaults.
+Use [AGENTS.md's task reading paths](../AGENTS.md#task-reading-paths) to select bounded sections of this standard and the guides below; do not reload already supplied instructions or recursively follow links. This table identifies rule authorities, not a requirement to read every linked document. All applicable rules remain binding. Inspect the current target source and relevant implementation/tests before editing. A new session should not need the old conversation to establish these defaults; reuse current, already loaded context within a session.
 
 | Subject | Authoritative document |
 | --- | --- |

@@ -1,6 +1,6 @@
 # Development
 
-Start with [the Design & Development Standard](docs/DESIGN_AND_DEVELOPMENT.md) for visual identity, implementation references and the authoritative reading path.
+Use [AGENTS.md's task reading paths](AGENTS.md#task-reading-paths) to select sections; already loaded instructions need not be reread. [The Design & Development Standard](docs/DESIGN_AND_DEVELOPMENT.md) owns visual identity, implementation references and the guide authority map. All applicable rules remain binding.
 
 ## Branches
 
@@ -40,4 +40,4 @@ These are starting points, not a replacement for checking callers. The automated
 
 If more development lands during release preparation, update the release branch and rerun the checks. An individual branch passing does not establish that the combined release passes.
 
-Read [the engineering checklist](docs/ENGINEERING.md) before adding a skin or changing shared callbacks. Historical reports remain in docs/history/development; retired branch heads are recorded in docs/history/BRANCHES.md for traceability.
+Apply [the engineering checklist](docs/ENGINEERING.md) using the task reading paths before adding or revisiting a skin or changing shared callbacks. Historical reports remain in docs/history/development; retired branch heads are recorded in docs/history/BRANCHES.md for traceability.

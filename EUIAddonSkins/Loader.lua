@@ -56,6 +56,7 @@ ns.skinCatalog = {
     {id = "TwitchEmotes", label = "TwitchEmotes", targets = {"TwitchEmotes"}},
     {id = "WhatsTraining", label = "What's Training?", targets = {"WhatsTraining"}},
     {id = "WorldQuestsList", label = "World Quests List", targets = {"WorldQuestsList"}},
+    {id = "WowSimsExporter", label = "WoWSims Exporter", targets = {"WowSimsExporter"}},
 }
 ns.skinCatalogByID = {}
 for _, entry in ipairs(ns.skinCatalog) do

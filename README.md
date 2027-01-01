@@ -55,6 +55,7 @@ EllesmereUI skins for World of Warcraft addons.
 - TwitchEmotes
 - What's Training?
 - World Quests List
+- WoWSims Exporter (WoW Forever; exporter, Saved Data, About and link-copy dialogs)
 
 Each skin is optional. Only installed, enabled targets appear in EUI settings; their skins activate when the target loads. Everything installs in one addon folder.
 

@@ -1,0 +1,16 @@
+# First-party text uses LF in the index and working tree on every platform.
+*.lua text eol=lf
+*.toc text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+/tests/manual/*.txt text eol=lf
+/.gitattributes text eol=lf
+/.gitignore text eol=lf
+/.pkgmeta text eol=lf
+
+# Keep upstream sources under their existing Git handling. Binary assets and
+# license files are deliberately outside the text patterns above.
+/source/** !text !eol
